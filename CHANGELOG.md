@@ -34,6 +34,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a sorting opt-out.
 - Preserved annotations, attached comments, JavaDoc, file footers, and line endings during reordering; fixed extra blank
   lines and comment indentation.
+- Recognized Unicode-escaped opt-out directives and leading type comment gaps. Comment-shaped annotation strings
+  in package and module descriptors no longer disable processing.
 - Null entries in YAML configuration collections now produce a configuration error.
 - TRACE logging no longer creates intermediate Java files under `debug/` or fails processing while writing them.
 

@@ -20,7 +20,7 @@ public class OptOutFormattingRangeResolver {
      * Resolves formatting exclusion ranges for fully-off types.
      *
      * @param optOuts the resolved opt-out modes for the source file
-     * @param serializedSourceWithSkippedTypeRanges the serialized source snapshot with preserved type ranges
+     * @param serializedSrcWithSkippedTypeRanges the serialized source snapshot with preserved type ranges
      * @return the source ranges that must stay untouched by the formatter
      */
     @NonNull

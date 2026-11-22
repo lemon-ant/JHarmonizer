@@ -53,13 +53,11 @@ abstract class AbstractSrcProcessingFlow implements IFlow {
     private final Sorter sorter;
 
     /**
-     * Processes a stream of source files through three explicit phases:
+     * Processes a stream of source files in three phases.
      * <ol>
-     *   <li><b>Pre-check</b> — delegates to {@link #preCheckSrcFiles} for any flow-specific
-     *       filtering (default: skips files when a JVM shutdown signal is detected).</li>
-     *   <li><b>Mapping</b> — applies per-file processing for each source file.</li>
-     *   <li><b>Post-processing</b> — delegates to {@link #postProcessResults} for any
-     *       flow-specific result-stream transformations.</li>
+     *   <li>Apply flow-specific filtering. By default, a JVM shutdown signal skips the remaining files.</li>
+     *   <li>Process each source file.</li>
+     *   <li>Apply flow-specific result-stream transformations.</li>
      * </ol>
      *
      * @param srcFiles the stream of source files to process

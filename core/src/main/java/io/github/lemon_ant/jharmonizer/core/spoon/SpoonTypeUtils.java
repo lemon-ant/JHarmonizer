@@ -82,8 +82,9 @@ public class SpoonTypeUtils {
         return declaringType.getTypeMembers().stream()
                 .filter(typeMember -> typeMember.getPosition() != null
                         && typeMember.getPosition().isValidPosition())
-                /* TODO(RECORDS_DISABLED): Remove this guard to start processing record implicit fields/components.
-                Disabled until the source printer can correctly print record headers/components. */
+                // TODO(RECORDS_DISABLED): Add record component ordering through CtRecord.getRecordComponents()
+                // once the source printer supports reordering the header. Keep generated members excluded:
+                // implicit declarations, including record backing fields, have no standalone source text.
                 .filter(typeMember -> !typeMember.isImplicit());
     }
 }

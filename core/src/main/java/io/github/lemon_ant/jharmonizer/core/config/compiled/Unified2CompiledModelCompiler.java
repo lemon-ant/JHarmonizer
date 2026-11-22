@@ -15,14 +15,16 @@ import lombok.experimental.UtilityClass;
  * <p>
  * This compiler performs the following steps:
  * - Compiles selector blocks (includes/excludes) into {@link CompiledMemberGroupSelectorBlock}
- * - Maps sorting behavior knobs to {@link CompiledMemberGroupSortingBehavior}
+ * - Maps sorting behavior knobs to {@link CompiledMemberGroup}
  * - Builds a DFS-ordered tree of {@link CompiledMemberGroup} nodes and assigns post-order indexes
  */
 @UtilityClass
 public class Unified2CompiledModelCompiler {
 
     /**
-     * Compiles a full Unified configuration into an Compiled configuration.
+     * Compiles the sorting rules and carries over the remaining processing settings.
+     * @param unifiedConfig strict unified configuration
+     * @return configuration used by the processing flow
      */
     @NonNull
     public static CompiledConfig compile(@NonNull UnifiedConfig unifiedConfig) {

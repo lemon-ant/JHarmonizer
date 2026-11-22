@@ -22,7 +22,7 @@ public class SpoonTypeTreeUtils {
 
     /**
      * Finds types whose valid ranges reported by Spoon contain the given offset.
-     * @param srcTypes indexed types from one source file
+     * @param srcTypes type declarations from one source file
      * @param srcOffset source offset to locate
      * @return unmodifiable list ordered by decreasing reported start, so inner types usually precede outer types
      */
@@ -41,17 +41,21 @@ public class SpoonTypeTreeUtils {
     }
 
     /**
-     * Indexes types for enclosing-type lookup, including local and anonymous classes.
-     * Canonical declaration indexes use only top-level and member types.
+     * Collects top-level, member, local, and anonymous type declarations in one source file.
+     * The source-file model's {@code getDeclaredTypes()} supplies only top-level roots. Spoon's
+     * {@code getElements()} includes each root and descends into its AST, including method bodies and
+     * expressions that can contain local or anonymous classes.
+     * Spoon also models generic parameters such as {@code T} in {@code Box<T>} as {@code CtType} nodes.
+     * The collection excludes these parameters, which have no type body.
      * @param compilationUnit original Spoon model of the source file
      * @return unmodifiable list of types in Spoon traversal order
      */
     @NonNull
-    // TODO I do not see indexing, I do not understand Scopes in the name, this is types finding
-    public static List<CtType<?>> collectSrcTypeScopes(@NonNull CtCompilationUnit compilationUnit) {
+    public static List<CtType<?>> collectSrcTypes(@NonNull CtCompilationUnit compilationUnit) {
+        TypeFilter<CtType<?>> typeFilter = new TypeFilter<>(CtType.class);
         return compilationUnit.getDeclaredTypes().stream()
-                .flatMap(rootType -> rootType.getElements(new TypeFilter<CtType<?>>(CtType.class)).stream())
-                .filter(typeScope -> !(typeScope instanceof CtTypeParameter))
+                .flatMap(rootType -> rootType.getElements(typeFilter).stream())
+                .filter(srcType -> !(srcType instanceof CtTypeParameter))
                 .toList();
     }
 

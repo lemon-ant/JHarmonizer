@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // These comments belong to ZebraCommentedType.
-/* Move them together with their type. */
-class ZebraCommentedType {
+/* Move them together with their type. */\u000a\u0020class ZebraCommentedType {
     int value;
 }
 

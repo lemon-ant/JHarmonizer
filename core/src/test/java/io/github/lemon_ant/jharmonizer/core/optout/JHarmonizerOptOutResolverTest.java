@@ -9,6 +9,8 @@ import io.github.lemon_ant.jharmonizer.core.translator.spoon.SpoonAstModel;
 import io.github.lemon_ant.jharmonizer.core.translator.spoon.SpoonParser;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import spoon.reflect.declaration.CtCompilationUnit;
 import spoon.reflect.declaration.CtType;
 
@@ -63,6 +65,23 @@ class JHarmonizerOptOutResolverTest {
         assertThat(spoonAstModel.getOptOuts().getFileOptOutMode()).contains(JHarmonizerOptOutMode.SORTING_OFF);
     }
 
+    @ParameterizedTest
+    @CsvSource({
+        "// \\u0040jharmonizer:sort-off, 1",
+        "// some text @jharmonizer:fully-off, 0",
+        "/** @jharmonizer:fully-off */, 0",
+        "// @jharmonizer:unknown, 0"
+    })
+    void parseJavaSrcResource_commentBeforeNestedType_skipsTypesWithApplicableDirectives(
+            String comment, int expectedSkippedTypes) {
+        // Given / When
+        String srcCode = "class Sample {\n%s\nclass Nested {}\n}".formatted(comment);
+        SpoonAstModel model = SpoonParser.parseJavaSrcFile(createSrcFile(srcCode, Path.of("Sample.java")));
+
+        // Then
+        assertThat(model.getOptOuts().getSortingSkippedTypes()).hasSize(expectedSkippedTypes);
+    }
+
     @Test
     void parseJavaSrcResource_commentOnlyFullyOff_resolveFileFullyOff() {
         // Given
@@ -93,6 +112,26 @@ class JHarmonizerOptOutResolverTest {
 
         // Then
         assertThat(spoonAstModel.getOptOuts().getFileOptOutMode()).contains(JHarmonizerOptOutMode.FULLY_OFF);
+    }
+
+    @Test
+    void parseJavaSrcResource_commentSpellingInsidePackageAnnotation_doesNotDisableSorting() {
+        // Given / When
+        String srcCode = "@Deprecated(since = \"/* @jharmonizer:fully-off */\") package demo;";
+        SpoonAstModel model = SpoonParser.parseJavaSrcFile(createSrcFile(srcCode, Path.of("package-info.java")));
+
+        // Then
+        assertThat(model.getOptOuts().getFileOptOutMode()).isEmpty();
+    }
+
+    @Test
+    void parseJavaSrcResource_escapedModuleComment_resolvesFileOptOut() {
+        // Given / When
+        String srcCode = "\\u002f\\u002f \\u0040jharmonizer:fully-off\\u000amodule demo.module {}";
+        SpoonAstModel model = SpoonParser.parseJavaSrcFile(createSrcFile(srcCode, Path.of("module-info.java")));
+
+        // Then
+        assertThat(model.getOptOuts().getFileOptOutMode()).contains(JHarmonizerOptOutMode.FULLY_OFF);
     }
 
     @Test

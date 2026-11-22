@@ -64,16 +64,16 @@ public class Dependencies<TNode> {
     /**
      * A single {@code provider → dependent} ordering constraint.
      *
-     * @param <TNode>   the type of items
-     * @param provider  the item that must appear first
-     * @param dependent the item that must appear after its provider
+     * @param <TNode> the type of items
      */
     @Value
     public static class Dependency<TNode> {
 
+        /** The item that must appear after its provider. */
         @NonNull
         TNode dependent;
 
+        /** The item that must appear first. */
         @NonNull
         TNode provider;
     }

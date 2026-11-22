@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package io.github.lemon_ant.jharmonizer.core.translator.spoon;
 
+import static io.github.lemon_ant.jharmonizer.core.utilities.JavaTokenSourceUtils.readTranslatedSource;
+
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
@@ -12,10 +14,9 @@ import spoon.reflect.code.CtComment;
 import spoon.reflect.code.CtComment.CommentType;
 import spoon.reflect.cu.SourcePosition;
 import spoon.reflect.declaration.CtCompilationUnit;
-import spoon.reflect.declaration.CtType;
 import spoon.reflect.declaration.CtTypeMember;
 
-/** Inspects explicit declarations, source boundaries and attached comments. */
+/** Inspects member source boundaries and attached comments for printing. */
 @UtilityClass
 class SpoonTypeMemberUtils {
 
@@ -38,23 +39,6 @@ class SpoonTypeMemberUtils {
     }
 
     /**
-     * Returns the explicit (source-positioned, non-implicit) type members of the given type.
-     *
-     * @param type the type declaration to inspect
-     * @return the list of explicit type members
-     */
-    @NonNull
-    static List<CtTypeMember> findExplicitTypeMembers(@NonNull CtType<?> type) {
-        return type.getTypeMembers().stream()
-                // Spoon creates implicit constructors which don't exist in the source code
-                .filter(typeMember -> typeMember.getPosition().isValidPosition())
-                /* TODO(RECORDS_DISABLED): Remove this guard when record headers/components are printed correctly.
-                Today implicit record fields/components still produce wrong source-printer output. */
-                .filter(typeMember -> !typeMember.isImplicit())
-                .toList();
-    }
-
-    /**
      * Finds comments adjacent to the first type that Spoon left outside its source range.
      * @param compilationUnit Spoon model of the source file containing the original comments
      * @param typeStart first type's original source start
@@ -74,14 +58,9 @@ class SpoonTypeMemberUtils {
         int firstJavaDocStart = typeStart;
         for (CtComment comment : commentsBeforeTypeInReverseSrcOrder) {
             SourcePosition commentPosition = comment.getPosition();
-            // TODO(UNICODE_COMMENT_GAPS): Recognize translated whitespace while preserving original source offsets.
-            // Java string notation: "/** B docs */\\u000aclass B {}\nclass A {}" must keep the JavaDoc with B.
-            // The raw gap fails here, leaving B's docs before A when A moves first. Also cover a gap of
-            // "\\u0020" or "\n\\u0020": escaped spaces and indentation must not detach the comment either.
-            if (!CommentGapPatterns.ADJACENT_COMMENT_GAP
-                    .matcher(srcCode)
-                    .region(commentPosition.getSourceEnd() + 1, firstCommentStart)
-                    .matches()) {
+            // An escaped line break or space can separate the comment from its declaration.
+            String gap = readTranslatedSource(srcCode, commentPosition.getSourceEnd() + 1, firstCommentStart);
+            if (!CommentGapPatterns.ADJACENT_COMMENT_GAP.matcher(gap).matches()) {
                 break;
             }
             firstCommentStart = commentPosition.getSourceStart();
@@ -89,7 +68,6 @@ class SpoonTypeMemberUtils {
                 firstJavaDocStart = firstCommentStart;
             }
         }
-        // TODO check that examples and description is valid
         // Without a package/import, Spoon can attach type comments to the source-file model (CtCompilationUnit).
         // The loop collected one adjacent block of any length, with no blank line or source text between its
         // comments and the first type. If only whitespace precedes this block, treat it as reaching the file start.
@@ -104,7 +82,8 @@ class SpoonTypeMemberUtils {
         // "// license\nclass A {}" -> typeStart: the license stays at the top of the file.
         // "// license\n/** A docs */\n// details\nclass A {}" -> firstJavaDocStart: JavaDoc and details move with A.
         // "// license\n\n// A docs\nclass A {}" -> firstCommentStart: the adjacent comment moves with A.
-        return srcCode.substring(0, firstCommentStart).isBlank() ? firstJavaDocStart : firstCommentStart;
+        // TODO Instead of translation of each substring, can we translate the entire file after reading from the disk?
+        return readTranslatedSource(srcCode, 0, firstCommentStart).isBlank() ? firstJavaDocStart : firstCommentStart;
     }
 
     /**
@@ -147,7 +126,6 @@ class SpoonTypeMemberUtils {
     @UtilityClass
     private static final class CommentGapPatterns {
 
-        // TODO Check that it's right
         /**
          * Matches the entire gap between a comment and the following comment or type declaration.
          * Allows spaces, tabs ({@code \t}), and form feeds ({@code \f}) around zero or one line separator:

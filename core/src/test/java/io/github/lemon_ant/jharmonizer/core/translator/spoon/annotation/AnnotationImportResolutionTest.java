@@ -34,38 +34,6 @@ class AnnotationImportResolutionTest {
     private static final URL WILDCARD_BEFORE_SINGLE_TYPE_IMPORT = requireClasspathResourceUrl(
             "/test-cases/core/spoon/valid/import-priority/WildcardBeforeSingleTypeImport.java");
 
-    @Test
-    void resolveAnnotationCanonicalTypeNameOrGroupKey_unavailableWildcardBeforeSingleType_retainsDefiniteImport() {
-        // Given
-        CtCompilationUnit compilationUnit =
-                parseCompilationUnitFromJavaFixtureResource(WILDCARD_BEFORE_SINGLE_TYPE_IMPORT);
-        CtType<?> consumerType = compilationUnit.getDeclaredTypes().getFirst();
-        Map<String, CtType<?>> declaredTypesByCanonicalName =
-                Map.of(formatCanonicalTypeName(consumerType.getReference()), consumerType);
-        int annotationSrcStartOffset = consumerType
-                .getField("value")
-                .getAnnotations()
-                .getFirst()
-                .getPosition()
-                .getSourceStart();
-        AnnotationDependencyKeyResolver dependencyResolver = new AnnotationDependencyKeyResolver(compilationUnit);
-
-        // When
-        SpoonTypeImportContext typeImportContext =
-                collectTypeImportContext(compilationUnit, declaredTypesByCanonicalName);
-        String dependencyKey =
-                dependencyResolver.resolveAnnotationCanonicalTypeNameOrGroupKey(annotationSrcStartOffset, "Deprecated");
-
-        // Then
-        // Assert the import order in the parsed model because it can differ from source order.
-        assertThat(typeImportContext.getWildcardImportsInModelOrder())
-                .singleElement()
-                .isSameAs(compilationUnit.getImports().getFirst());
-        assertThat(typeImportContext.getSrcOwnerTypesByWildcardImport()).isEmpty();
-        assertThat(typeImportContext.hasWildcardImports()).isTrue();
-        assertThat(dependencyKey).isEqualTo("java.lang.Deprecated");
-    }
-
     @ParameterizedTest
     @CsvSource({"DuplicateUnavailableStaticMembers, false", "ExplicitTypeWithDuplicateStaticMembers, true"})
     void resolveAnnotationTypeName_duplicateUnavailableMembers_preservesLookupCertainty(
@@ -159,5 +127,36 @@ class AnnotationImportResolutionTest {
         assertThat(typeNameResolutions)
                 .allSatisfy(typeNameResolution -> assertThat(typeNameResolution.isCanonicalTypeNameConfirmed())
                         .isTrue());
+    }
+
+    @Test
+    void resolveOriginalGroupKey_unavailableWildcardBeforeSingleType_retainsDefiniteImport() {
+        // Given
+        CtCompilationUnit compilationUnit =
+                parseCompilationUnitFromJavaFixtureResource(WILDCARD_BEFORE_SINGLE_TYPE_IMPORT);
+        CtType<?> consumerType = compilationUnit.getDeclaredTypes().getFirst();
+        Map<String, CtType<?>> declaredTypesByCanonicalName =
+                Map.of(formatCanonicalTypeName(consumerType.getReference()), consumerType);
+        int annotationSrcStartOffset = consumerType
+                .getField("value")
+                .getAnnotations()
+                .getFirst()
+                .getPosition()
+                .getSourceStart();
+        AnnotationDependencyKeyResolver dependencyResolver = new AnnotationDependencyKeyResolver(compilationUnit);
+
+        // When
+        SpoonTypeImportContext typeImportContext =
+                collectTypeImportContext(compilationUnit, declaredTypesByCanonicalName);
+        String dependencyKey = dependencyResolver.resolveOriginalGroupKey(annotationSrcStartOffset, "Deprecated");
+
+        // Then
+        // Assert the import order in the parsed model because it can differ from source order.
+        assertThat(typeImportContext.getWildcardImportsInModelOrder())
+                .singleElement()
+                .isSameAs(compilationUnit.getImports().getFirst());
+        assertThat(typeImportContext.getSrcOwnerTypesByWildcardImport()).isEmpty();
+        assertThat(typeImportContext.hasWildcardImports()).isTrue();
+        assertThat(dependencyKey).isEqualTo("java.lang.Deprecated");
     }
 }

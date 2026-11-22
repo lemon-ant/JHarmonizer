@@ -25,6 +25,10 @@ Directive matching is case-insensitive, so variants such as `@JHarmonizer:Fully-
 /* @jharmonizer:sort-off */
 ```
 
+Directive matching uses the payload of a Java source comment after Unicode translation. For example, the Java
+source spelling `// \u0040jharmonizer:sort-off` is equivalent to the line-comment example above. Comment-shaped text
+in an annotation string or text block has no effect.
+
 ## Supported scopes
 
 ### File scope
@@ -35,6 +39,9 @@ Place a directive at the beginning of the source file:
 - between `package` and the first `import`
 - between `import` statements and the first top-level type
 - at the beginning of a file with no `package` declaration
+
+For `package-info.java`, `module-info.java`, and comment-only source files, JHarmonizer scans comment tokens
+throughout the file.
 
 Behavior:
 
@@ -64,10 +71,7 @@ The following are intentionally not supported and are ignored:
 - any token other than `@jharmonizer:fully-off` and `@jharmonizer:sort-off`
 - directives inside method bodies or inside Javadoc
 
-Warnings are logged for the following file-scope cases: unrecognized directive tokens,
-Javadoc comments containing a directive token (`/** @jharmonizer:... */`),
-malformed directives where the token is not at the start of the comment payload, and multiple
-file-scope directives in the same file (the last one wins).
-For type-scope, parsing is silent for unrecognized or inapplicable comments; the only
-type-scope warning is emitted when a single type has multiple applicable opt-out directives
-(the last one wins).
+File and type resolution process applicable directives in source order. An applicable `fully-off` ends lookup at
+that scope. A directive that replaces an earlier applicable directive generates a warning.
+The file-level token scan also warns about unrecognized directives, directives in Javadoc, and directives that
+appear after other text in the same comment payload.

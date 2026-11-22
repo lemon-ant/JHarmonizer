@@ -143,11 +143,12 @@ public class RelocationDetector {
     /**
      * Builds an array of original-order indices for the given scope members.
      * Untracked positions (invalid source position or not present in the snapshot) are
-     * represented by {@link #UNTRACKED}.
+     * represented by {@link LongestIncreasingSubsequenceUtils#UNTRACKED UNTRACKED}.
      *
      * @param scopeMembers   the ordered members of one scope
      * @param originalIndex  map from type member to its position in the flat original-order snapshot
-     * @return original-order index per scope position, or {@link #UNTRACKED} when not mapped
+     * @return original-order index per scope position, or {@link LongestIncreasingSubsequenceUtils#UNTRACKED UNTRACKED}
+     *         when not mapped
      */
     private static int @NonNull [] computeOriginalIndices(
             List<? extends CtTypeMember> scopeMembers, Map<CtTypeMember, Integer> originalIndex) {
@@ -167,7 +168,8 @@ public class RelocationDetector {
      * into one chunk per run, and emits a {@link MemberRelocation} for each chunk.
      *
      * @param scopeMembers  the ordered members of one scope
-     * @param origIdx       original-order indices per scope position; {@link #UNTRACKED} for skip
+     * @param origIdx       original-order indices per scope position;
+     *                     {@link LongestIncreasingSubsequenceUtils#UNTRACKED UNTRACKED} for skip
      * @param inLis         mask marking scope positions that participate in the chosen LIS
      * @param relocations   accumulator for detected relocations
      */

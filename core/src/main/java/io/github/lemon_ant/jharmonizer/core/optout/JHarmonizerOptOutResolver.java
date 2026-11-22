@@ -73,7 +73,7 @@ public final class JHarmonizerOptOutResolver {
         CtComment previousTypeComment = null;
         for (CtComment leadingTypeComment : collectLeadingTypeComments(currentType)) {
             JHarmonizerOptOutMode currentMode =
-                    JHarmonizerOptOutCommentUtilities.parseTypeOptOutMode(leadingTypeComment);
+                    JHarmonizerOptOutCommentUtilities.parseTypeOptOutMode(srcFile.getSrcCode(), leadingTypeComment);
             if (currentMode == null) {
                 continue;
             }

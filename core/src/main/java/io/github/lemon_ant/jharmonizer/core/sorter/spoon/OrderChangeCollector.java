@@ -27,8 +27,7 @@ class OrderChangeCollector {
      */
     @NonNull
     static <TElement> ElementOrdering<TElement> collectOrderedElements(
-            @NonNull Iterator<TElement> elementsBeforeOrdering,
-            @NonNull Stream<TElement> orderedElements) {
+            @NonNull Iterator<TElement> elementsBeforeOrdering, @NonNull Stream<TElement> orderedElements) {
         ElementOrderAccumulator<TElement> accumulator = new ElementOrderAccumulator<>(elementsBeforeOrdering);
         orderedElements.forEachOrdered(accumulator::append);
         return new ElementOrdering<>(

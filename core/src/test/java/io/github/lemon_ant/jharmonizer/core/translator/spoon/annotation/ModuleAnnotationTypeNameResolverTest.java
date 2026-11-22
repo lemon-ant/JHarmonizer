@@ -67,8 +67,7 @@ class ModuleAnnotationTypeNameResolverTest {
         // When
         AnnotationTypeNameResolution resolution =
                 moduleResolver.resolveAnnotationTypeName(srcOffset, writtenAnnotationTypeName);
-        String dependencyKey = dependencyKeyResolver.resolveAnnotationCanonicalTypeNameOrGroupKey(
-                srcOffset, writtenAnnotationTypeName);
+        String dependencyKey = dependencyKeyResolver.resolveOriginalGroupKey(srcOffset, writtenAnnotationTypeName);
 
         // Then
         assertThat(moduleModel.getCompilationUnit().getImports()).isEmpty();

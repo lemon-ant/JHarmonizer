@@ -100,11 +100,12 @@ final class AnnotationTypeNameResolver {
             return createTerminalAnnotationTypeNameResolution(importLookup, writtenAnnotationTypeName);
         }
 
-        // 4. Validate a source AST binding against the path and imports: @demo.Derived.Tag -> demo.Base.Tag.
-        // The source scanner also supplies uses that Spoon's AST traversal can omit, such as String @Tag [] values.
-        // TODO Don't you think this stage is a part of the
+        // Stages 4 and 5 share the reference Spoon recorded for this occurrence of the annotation.
         CtTypeReference<?> annotationUseTypeReference =
                 annotationTypeReferencesBySrcStartOffset.get(annotationUseSrcStartOffset);
+
+        // 4. Check whether the written path and imports support the declaration Spoon found in this file.
+        // For example, @demo.Derived.Tag can refer to demo.Base.Tag inherited by Derived.
         CanonicalAnnotationTypeNameLookupResult srcBindingLookup =
                 annotationTypeNameFromDeclarationsResolver.confirmSrcBoundAnnotationTypeName(
                         annotationUseTypeReference, writtenAnnotationTypeName);
@@ -112,7 +113,8 @@ final class AnnotationTypeNameResolver {
             return createTerminalAnnotationTypeNameResolution(srcBindingLookup, writtenAnnotationTypeName);
         }
 
-        // 5. Select a fallback name, retaining the unconfirmed written spelling by default.
+        // 5. Select a fallback only after a conclusive miss. An absent declaration can still leave a usable
+        // same-package reference spelling. Rejecting a binding to an available declaration ends lookup above.
         return selectFallbackAnnotationTypeName(annotationUseTypeReference, writtenAnnotationTypeName);
     }
 

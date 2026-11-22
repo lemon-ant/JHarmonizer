@@ -35,27 +35,21 @@ final class AnnotationDependencyKeyResolver {
     @NonNull
     private final Set<String> canonicalSingleImportedTypeNames;
 
-    // TODO Comment needed
+    /** Top-level and member types declared in this source file, including ordinary types for kind validation. */
     @NonNull
     private final Map<String, CtType<?>> declaredTypesByCanonicalName;
 
-    /* TODO Add src examples of all cases. Previously it was as bellow
-     *
-     *  <ul>
-     *     <li>{@code p.Tag -> p.Tag}: no repeatable relationship is declared in this source file.
-     *         Terminal containers and external types whose metadata is not inspected also retain their own names.</li>
-     *     <li>{@code p.Tag -> p.TagGroups}: follows a source-declared chain such as
-     *         {@code Tag -> Tags -> TagGroups}; both {@code p.Tag} and {@code p.Tags} map to {@code p.TagGroups}.</li>
-     *     <li>{@code p.Tag -> ?.library.Derived.Tags}: the annotation is confirmed, but its container name is not.
-     *         Unconfirmed metadata terminals are values only; they receive no separate cache entry.</li>
-     * </ul>
-     * What is it Unconfirmed use keys bypass this cache?
-     *
-     * */
     /**
-     * Maps confirmed canonical annotation names to terminal dependency keys. A confirmed terminal has a self-entry.
-     * An unconfirmed container can appear as a value, as in {@code p.Tag -> ?.library.Derived.Tags}.
-     * Unconfirmed use keys bypass this cache.
+     * Maps confirmed canonical annotation names to terminal group keys. Examples for a source file in package {@code p}:
+     * <ul>
+     *     <li>{@code @interface Marker {}} gives {@code p.Marker -> p.Marker}.</li>
+     *     <li>{@code @Repeatable(Tags.class)} on {@code Tag} and {@code @Repeatable(TagGroups.class)} on
+     *         {@code Tags} give {@code p.Tag -> p.TagGroups} and {@code p.Tags -> p.TagGroups}.
+     *         The terminal container has the entry {@code p.TagGroups -> p.TagGroups}.</li>
+     *     <li>{@code @Repeatable(library.Tags.class)} on {@code Tag}, without a declaration or exact import for
+     *         {@code library.Tags}, gives {@code p.Tag -> ?.library.Tags}. The uncertain terminal is a value only.</li>
+     * </ul>
+     * An unconfirmed use such as {@code @library.Derived.Tag} returns {@code ?.library.Derived.Tag} directly.
      */
     @NonNull
     private final Map<String, String> rootGroupKeyByAnnotationCanonicalTypeName;
@@ -74,22 +68,27 @@ final class AnnotationDependencyKeyResolver {
                 SpoonImportUtils.collectTypeImportContext(compilationUnit, declaredTypesByCanonicalName);
         annotationTypeNameResolver = new AnnotationTypeNameResolver(compilationUnit, typeImportContext);
         canonicalSingleImportedTypeNames = typeImportContext.getCanonicalSingleTypeNames();
-        // Index every source annotation declaration. A defaulted @Tags container can hide its @Tag values,
-        // and an unconfirmed @Tag use still needs the Tag -> Tags relationship for alias matching.
-        // TODO Is it a warm up of the cache? Can we omit it?
+        // Discover every source repeatable relationship before scanning uses. In @Tags @Owner.Tag("direct"),
+        // @Tags can supply defaulted values and @Owner.Tag can be unconfirmed. Neither use discovers Tag -> Tags.
         declaredTypesByCanonicalName.entrySet().stream()
                 .filter(typeEntry -> typeEntry.getValue().isAnnotationType())
                 .map(Map.Entry::getKey)
-                .map(this::resolveRootGroupKey)
-                // Register terminal self-entries after traversal, including confirmed external containers.
-                // TODO Why do we do it??? Can it really be nested 2 times???
-                .filter(AnnotationDependencyKeyUtils::isConfirmedGroupKey)
-                .forEach(this::resolveRootGroupKey);
+                .forEach(annotationCanonicalTypeName -> {
+                    String rootGroupKey = resolveRootGroupKey(annotationCanonicalTypeName);
+                    if (AnnotationDependencyKeyUtils.isConfirmedGroupKey(rootGroupKey)) {
+                        // The traversal has established the terminal. Register it even if it is an imported
+                        // container, so the collector can validate every confirmed key it receives.
+                        rootGroupKeyByAnnotationCanonicalTypeName.putIfAbsent(rootGroupKey, rootGroupKey);
+                    }
+                });
     }
 
-    // TODO Need example of an original code, incoming groupKeysPerAnnotationInSrcOrder and result of processing
     /**
      * Expands the original keys of one adjacent annotation group using the file's repeatable relationships.
+     * For {@code @Owner.Tags @p.Sample.Owner.Tag("direct")}, suppose the first use is confirmed and the second is
+     * unconfirmed. The input is {@code [{p.Sample.Owner.Tags}, {?.p.Sample.Owner.Tag}]}. The source declaration
+     * {@code @Repeatable(Tags.class)} on {@code Owner.Tag} yields
+     * {@code [{p.Sample.Owner.Tags}, {?.p.Sample.Owner.Tag, p.Sample.Owner.Tags}]}.
      * @param groupKeysPerAnnotationInSrcOrder read-only list of read-only key sets, one per outer annotation,
      *                                       including keys from its nested arguments
      * @return read-only key sets in the original annotation order
@@ -109,9 +108,7 @@ final class AnnotationDependencyKeyResolver {
      * @return original dependency key for the annotation use
      */
     @NonNull
-    // TODO Rename it, the name doesn't reflect the logic
-    String resolveAnnotationCanonicalTypeNameOrGroupKey(
-            int annotationSrcStartOffset, @NonNull String writtenAnnotationTypeName) {
+    String resolveOriginalGroupKey(int annotationSrcStartOffset, @NonNull String writtenAnnotationTypeName) {
         AnnotationTypeNameResolution annotationTypeNameResolution =
                 annotationTypeNameResolver.resolveAnnotationTypeName(
                         annotationSrcStartOffset, writtenAnnotationTypeName);

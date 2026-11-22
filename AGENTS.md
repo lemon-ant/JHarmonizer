@@ -93,8 +93,10 @@ This file defines repository-wide conventions for coding agents working in this 
 - Use half-open `[start, endExclusive)` ranges in `SrcCodeUtils`; convert Spoon's inclusive end offsets at integration
   boundaries.
 - Keep parser-stage type-tree traversal, source type nesting, and enclosing-type selection in
-  `translator.spoon.SpoonTypeTreeUtils`. Keep annotation-only type-name formatting, prefix matching at segment
-  boundaries, and annotation-kind validation in the package-private `translator.spoon.annotation.SpoonTypeNameUtils`.
+  `translator.spoon.SpoonTypeTreeUtils`. Name generic type collection helpers for the declarations they collect.
+  Keep the enclosing-type lookup purpose in the caller. Keep annotation-only type-name formatting, prefix matching at
+  segment boundaries, and annotation-kind validation in the package-private
+  `translator.spoon.annotation.SpoonTypeNameUtils`.
   Keep only cross-stage main-type selection, effective member boundaries, and explicit source-member traversal in
   `core.spoon.SpoonTypeUtils`.
   Format nesting through recorded type-reference owner links, independently of declaration availability.
@@ -140,9 +142,10 @@ This file defines repository-wide conventions for coding agents working in this 
   external declarations.
 - In no-classpath annotation lookup, inspect lexical declarations and unavailable inherited scopes before trusting an
   AST reference to a source-declared type. Cache scope-independent facts without moving scope-dependent decisions.
-  Include local and anonymous classes in the enclosing-type scope index. Keep that index separate from canonical
-  declaration indexes. Annotation interfaces cannot be declared directly or indirectly inside local or anonymous
-  classes (JLS 9.6), so legal source annotation declarations remain covered by the top-level/member metadata index.
+  Include local and anonymous classes in the list used to find enclosing types by their source ranges. Keep that list
+  separate from canonical declaration indexes. Annotation interfaces cannot be declared directly or indirectly inside
+  local or anonymous classes (JLS 9.6), so the top-level/member metadata index covers legal source annotation
+  declarations.
   Follow inherited intermediate owners and check their own parent chains before resolving the next inherited segment.
   Search inheritance by the requested member name and stop each branch at a declaration that hides its ancestors;
   do not reject a resolved member solely because a hidden ancestor is unavailable.
@@ -427,6 +430,8 @@ This file defines repository-wide conventions for coding agents working in this 
 - When a piece of code intentionally keeps a non-obvious, previously reverted, or easy-to-"simplify" behavior because of
   an external constraint, leave a nearby comment that explains why it exists, what constraint it preserves, and why it
   should not be changed casually.
+- Retain TODOs that mark deferred work or a required recheck after a dependency upgrade until the stated work is
+  complete or the stated condition has been verified.
 - When debugging uncovers a non-obvious runtime/framework edge case (for example parser/evaluator recursion traps),
   document the guard/workaround with a nearby code comment so future refactors do not remove it accidentally.
 - Build and validate with JDK 21.

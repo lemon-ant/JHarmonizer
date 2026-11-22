@@ -49,27 +49,17 @@ class SpoonImportUtils {
                         .ifPresent(srcOwnerType -> srcOwnerTypesByWildcardImport.put(typeImport, srcOwnerType));
                 continue;
             }
-            if (typeImport instanceof CtUnresolvedImport unresolvedImport && unresolvedImport.isStatic()) {
-                // An owner from another file/library can be unavailable in this single-file, no-classpath model.
-                // E.g. import static library.Owner.Tag; stays unresolved; Tag could be a type, field, or method.
-                // Without its declaration, no canonical annotation identity can be established: keep a lookup blocker.
-                // a.Owner.Tag and b.Owner.Tag both block Tag; the full imports remain in the source model.
-                String writtenStaticImportName = unresolvedImport.getUnresolvedReference();
-                unresolvableStaticMemberSimpleNames.add(
-                        writtenStaticImportName.substring(writtenStaticImportName.lastIndexOf('.') + 1));
-                continue;
-            }
             String canonicalSingleTypeName = extractCanonicalSingleImportTypeName(typeImport);
             if (canonicalSingleTypeName == null) {
-                // TODO Check that it's right
-                // Wildcards and unresolved static imports were handled above; resolved fields and methods remain:
-                // import static java.lang.Integer.MAX_VALUE; -> CtFieldReference
+                // Wildcards were handled above. These single static imports provide no definite type reference.
+                // import static java.lang.Integer.MAX_VALUE;     -> CtFieldReference
                 // import static java.util.Collections.emptyList; -> CtExecutableReference
-                // Spoon can omit a co-imported inherited type: Base declares annotation Deprecated, while
-                // Owner extends Base declares field Deprecated; import static Owner.Deprecated can appear only
-                // as a field reference. Keep its simple name as a blocker, without inventing a type identity.
-                unresolvableStaticMemberSimpleNames.add(
-                        typeImport.getReference().getSimpleName());
+                // import static library.Owner.Tag;               -> CtUnresolvedImport if Owner is unavailable
+                // class Base { @interface Deprecated {} }
+                // class Owner extends Base { static int Deprecated; }
+                // "import static p.Owner.Deprecated;" imports both the field and Base.Deprecated in Java.
+                // Spoon 11.5.0 records only the field. Keep its name so lookup cannot guess java.lang.Deprecated.
+                unresolvableStaticMemberSimpleNames.add(extractStaticMemberImportSimpleName(typeImport));
                 continue;
             }
             canonicalSingleTypeNames.add(canonicalSingleTypeName);
@@ -120,24 +110,42 @@ class SpoonImportUtils {
                         && unresolvedImport.getUnresolvedReference().endsWith(".*");
     }
 
+    /** Reads the simple name from a field, method, or unresolved single static import. */
+    @NonNull
+    private static String extractStaticMemberImportSimpleName(CtImport typeImport) {
+        if (typeImport instanceof CtUnresolvedImport unresolvedImport && unresolvedImport.isStatic()) {
+            // An unavailable owner can contribute a type, field, or method. For library.Owner.Tag, keep Tag.
+            // getReference() is null here. Read Tag from the written name library.Owner.Tag.
+            String writtenName = unresolvedImport.getUnresolvedReference();
+            return writtenName.substring(writtenName.lastIndexOf('.') + 1);
+        }
+        CtImportKind importKind = typeImport.getImportKind();
+        if (importKind == CtImportKind.FIELD || importKind == CtImportKind.METHOD) {
+            return typeImport.getReference().getSimpleName();
+        }
+        throw new IllegalStateException("Unexpected Java 21 import kind: " + importKind + " for " + typeImport);
+    }
+
     /** Finds an available source owner for an import already classified as a wildcard. */
     @Nullable
     private static CtType<?> findSrcWildcardImportOwnerType(
             Map<String, CtType<?>> declaredTypesByCanonicalName, CtImport wildcardImport) {
         if (wildcardImport.getReference()
                 instanceof CtTypeMemberWildcardImportReference wildcardAllStaticTypeMembersImport) {
-            // import static java.lang.annotation.ElementType.*; -> CtTypeMemberWildcardImportReference
-            // Our parser loads one source file, so an import owner's source declaration belongs to this file.
-            // Keep the type reference's getDeclaration(): external owners return null, not classpath shadows.
+            // For "import static p.Owner.*;", getDeclaration() returns the class Owner if this file declares it.
+            // Annotation lookup can then inspect its nested types, such as Owner.Tag.
+            // For "import static java.lang.annotation.ElementType.*;", Spoon recognizes the enum from the JDK,
+            // but its declaration is outside this file, so getDeclaration() returns null.
             return wildcardAllStaticTypeMembersImport.getTypeReference().getDeclaration();
         }
         if (wildcardImport instanceof CtUnresolvedImport unresolvedImport) {
-            // TODO When  and how??? When it will be CtTypeMemberWildcardImportReference when CtUnresolvedImport
-            // Spoon 11.5.0 preserves import p.Owner.* as unresolved even for a source-declared Owner.
-            String writtenOwnerTypeName = unresolvedImport.getUnresolvedReference();
-            // Remove the trailing ".*" (two characters): "p.Owner.*" becomes "p.Owner".
-            // The source declaration index needs the owner's type name, without the wildcard suffix.
-            String canonicalOwnerTypeName = writtenOwnerTypeName.substring(0, writtenOwnerTypeName.length() - 2);
+            // For "import p.Owner.*;", Spoon 11.5.0 looks up p.Owner only as a package and can leave the import
+            // unresolved even when this file declares class Owner in package p. If Owner declares @interface Tag,
+            // that import makes Owner.Tag available as Tag.
+            // Strip ".*" and look for the possible type name "p.Owner" among this file's declarations.
+            String writtenName = unresolvedImport.getUnresolvedReference();
+            String canonicalOwnerTypeName = writtenName.substring(0, writtenName.length() - ".*".length());
+            // A missing entry means this file supplies no type to inspect. Return null in that case.
             return declaredTypesByCanonicalName.get(canonicalOwnerTypeName);
         }
         // The remaining wildcard form is a package import: import java.util.*; -> CtPackageReference.

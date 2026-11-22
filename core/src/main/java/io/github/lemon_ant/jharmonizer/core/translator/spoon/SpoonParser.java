@@ -8,6 +8,8 @@ import io.github.lemon_ant.jharmonizer.core.optout.JHarmonizerOptOuts;
 import io.github.lemon_ant.jharmonizer.core.spoon.SpoonTypeUtils;
 import io.github.lemon_ant.jharmonizer.core.translator.SpoonModelBuildException;
 import io.github.lemon_ant.jharmonizer.core.translator.spoon.annotation.AnnotationSourceScanner;
+import io.github.lemon_ant.jharmonizer.core.translator.spoon.annotation.AnnotationSrcGroup;
+import java.util.List;
 import lombok.NonNull;
 import lombok.experimental.UtilityClass;
 import spoon.Launcher;
@@ -50,15 +52,17 @@ public class SpoonParser {
         CtCompilationUnit compilationUnit = extractCompilationUnit(srcFile, launcher);
         CtType<?> mainType = SpoonTypeUtils.findMainType(compilationUnit);
         JHarmonizerOptOuts optOuts = JHarmonizerOptOutResolver.resolve(srcFile, compilationUnit);
-        // TODO What does it mean?
-        // Spoon can return null for virtual source text. Scan the supplied text using the original AST.
+        // TODO It doesn't work String originalSrcCode = compilationUnit.getOriginalSourceCode();
+        // Investigate why Spoon cannot supply the original source text here.
+        String srcCode = srcFile.getSrcCode();
+        List<AnnotationSrcGroup> originalAnnotationSrcGroups = AnnotationSourceScanner.scan(srcCode, compilationUnit);
         return SpoonAstModel.builder()
-                .originalAnnotationSrcGroups(AnnotationSourceScanner.scan(srcFile.getSrcCode(), compilationUnit))
+                .originalAnnotationSrcGroups(originalAnnotationSrcGroups)
                 .originalMemberOrder(SpoonTypeTreeUtils.streamDeclaredHierarchy(compilationUnit)
                         .toList())
                 .compilationUnit(compilationUnit)
                 .mainType(mainType)
-                .srcCode(srcFile.getSrcCode())
+                .srcCode(srcCode)
                 .optOuts(optOuts)
                 .path(srcFile.getPath())
                 .build();

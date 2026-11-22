@@ -17,6 +17,7 @@ import lombok.experimental.UtilityClass;
 @UtilityClass
 class AnnotationOrderPreservationKeyCollector {
     private static final int MIN_GROUP_KEYS_FOR_ALIAS_EXPANSION = 2;
+    private static final int ORIGINAL_GROUP_KEY_COUNT = 1;
 
     /**
      * Expands unconfirmed keys by matching simple names against the group's original keys and both ends
@@ -35,8 +36,7 @@ class AnnotationOrderPreservationKeyCollector {
                 collectCandidateGroupKeys(rootGroupKeyByAnnotationTypeName, groupKeysPerAnnotationInSrcOrder);
         // Every singleton candidate set contains only its original key.
         if (candidateGroupKeysByInputGroupKey.values().stream()
-                .allMatch(candidateGroupKeys ->
-                        candidateGroupKeys.size() == /*TODO Introduce a constant with a meaningful name*/ 1)) {
+                .allMatch(candidateGroupKeys -> candidateGroupKeys.size() == ORIGINAL_GROUP_KEY_COUNT)) {
             return groupKeysPerAnnotationInSrcOrder;
         }
         return groupKeysPerAnnotationInSrcOrder.stream()
@@ -104,9 +104,8 @@ class AnnotationOrderPreservationKeyCollector {
                 .allMatch(groupKey -> originalGroupKeys.containsAll(candidateGroupKeysByInputGroupKey.get(groupKey)))) {
             return originalGroupKeys;
         }
-        // TODO Add examples
-        // Expand only original keys. An ambiguous use can share keys with two confirmed types while
-        // each confirmed type retains its own set.
+        // In @First.Tag @Second.Tag @library.Derived.Tag, suppose only the last use is unconfirmed.
+        // Its set gains p.First.Tag and p.Second.Tag. The first two sets keep their separate singleton keys.
         Set<String> expandedGroupKeys = new HashSet<>(originalGroupKeys);
         originalGroupKeys.forEach(
                 groupKey -> expandedGroupKeys.addAll(candidateGroupKeysByInputGroupKey.get(groupKey)));

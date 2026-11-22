@@ -30,8 +30,6 @@ import lombok.experimental.UtilityClass;
 import org.eclipse.jdt.core.compiler.IScanner;
 import org.eclipse.jdt.core.compiler.ITerminalSymbols;
 import org.eclipse.jdt.core.compiler.InvalidInputException;
-import org.eclipse.jdt.internal.compiler.classfmt.ClassFileConstants;
-import org.eclipse.jdt.internal.core.util.PublicScanner;
 import org.jspecify.annotations.Nullable;
 import spoon.reflect.declaration.CtCompilationUnit;
 
@@ -41,9 +39,6 @@ import spoon.reflect.declaration.CtCompilationUnit;
  * Lexical discovery includes these uses, while available Spoon bindings help resolve their type names.
  */
 @UtilityClass
-// Lexer APIs and prepared fragment types belong to this parser, which shares one token cursor.
-// TODO Remove this suppression
-@SuppressWarnings("PMD.ExcessiveImports")
 public class AnnotationSourceScanner {
 
     /** Two line separators leave the blank line that separates comment blocks. */
@@ -178,20 +173,7 @@ public class AnnotationSourceScanner {
         private Parsing(String srcCode, CtCompilationUnit compilationUnit) throws InvalidInputException {
             this.srcCode = srcCode;
             annotationDependencyKeyResolver = new AnnotationDependencyKeyResolver(compilationUnit);
-            // PublicScanner supplies JDT tokens without the Eclipse platform classes required by ToolFactory.
-            scanner = new PublicScanner(
-                    true,
-                    false,
-                    false,
-                    // Source and compliance levels match SpoonParser.
-                    ClassFileConstants.JDK21,
-                    ClassFileConstants.JDK21,
-                    null,
-                    null,
-                    true,
-                    false,
-                    false);
-            scanner.setSource(srcCode.toCharArray());
+            scanner = JavaTokenSourceUtils.createCommentTokenScanner(srcCode);
             readNextToken();
             // Comments before the first Java token belong to the file/declaration preamble.
             leadingCommentStart = scanner.getCurrentTokenStartPosition();
@@ -279,9 +261,8 @@ public class AnnotationSourceScanner {
                     ParsedAnnotationTypeName nestedTypeName = parseAnnotationTypeName();
                     arguments.append(nestedTypeName.getWrittenTypeName());
                     // Nested values can link an explicit container to direct uses even without library metadata.
-                    nestedOrderPreservationGroupKeys.add(
-                            annotationDependencyKeyResolver.resolveAnnotationCanonicalTypeNameOrGroupKey(
-                                    nestedAnnotationStart, nestedTypeName.getWrittenTypeName()));
+                    nestedOrderPreservationGroupKeys.add(annotationDependencyKeyResolver.resolveOriginalGroupKey(
+                            nestedAnnotationStart, nestedTypeName.getWrittenTypeName()));
                     continue;
                 }
                 arguments.append(readCurrentTokenText());
@@ -329,8 +310,7 @@ public class AnnotationSourceScanner {
             int tokenSrcLengthThroughAnnotation = annotationTypeName.getCumulativeTokenSrcLengthAtEnd();
             Set<String> orderPreservationGroupKeys = new HashSet<>();
             String orderPreservationGroupKey =
-                    annotationDependencyKeyResolver.resolveAnnotationCanonicalTypeNameOrGroupKey(
-                            start, writtenTypeName);
+                    annotationDependencyKeyResolver.resolveOriginalGroupKey(start, writtenTypeName);
             orderPreservationGroupKeys.add(orderPreservationGroupKey);
             String annotationArguments = null;
             ParsedAnnotationArguments parsedAnnotationArguments = parseAnnotationArguments();

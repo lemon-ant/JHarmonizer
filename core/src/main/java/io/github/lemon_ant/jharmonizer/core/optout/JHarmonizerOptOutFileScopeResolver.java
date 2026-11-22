@@ -26,7 +26,7 @@ final class JHarmonizerOptOutFileScopeResolver {
     private final SrcFile srcFile;
 
     /**
-     * Resolves file-scope opt-out mode with AST-first logic and raw-source fallback.
+     * Resolves file-scope opt-out mode with Spoon comments or lexical comment tokens.
      *
      * @param srcFile source file associated with the parsed Spoon model
      * @param compilationUnit Spoon model of the source file
@@ -73,7 +73,7 @@ final class JHarmonizerOptOutFileScopeResolver {
         return fileOptOutMode;
     }
 
-    private boolean requiresRawSrcFallback() {
+    private boolean requiresCommentTokenScan() {
         CtCompilationUnit.UNIT_TYPE unitType = compilationUnit.getUnitType();
         if (unitType == CtCompilationUnit.UNIT_TYPE.PACKAGE_DECLARATION
                 || unitType == CtCompilationUnit.UNIT_TYPE.MODULE_DECLARATION) {
@@ -85,8 +85,8 @@ final class JHarmonizerOptOutFileScopeResolver {
 
     @Nullable
     private JHarmonizerOptOutMode resolveFileOptOutMode() {
-        if (requiresRawSrcFallback()) {
-            return resolveFromRawSrc();
+        if (requiresCommentTokenScan()) {
+            return resolveFromCommentTokens();
         }
         return resolveFromAstComments();
     }
@@ -100,22 +100,21 @@ final class JHarmonizerOptOutFileScopeResolver {
                                 comment -> comment.getPosition().getSourceStart()))
                         .map(comment -> new FileScopeOptOutCandidate(
                                 JHarmonizerOptOutCommentUtilities.formatLocation(srcFile, comment.getPosition()),
-                                JHarmonizerOptOutCommentUtilities.parseTypeOptOutMode(comment)))
+                                JHarmonizerOptOutCommentUtilities.parseTypeOptOutMode(srcFile.getSrcCode(), comment)))
                         .toList();
         return resolveFromCandidates(fileComments);
     }
 
     @Nullable
-    private JHarmonizerOptOutMode resolveFromRawSrc() {
-        List<FileScopeOptOutCandidate> rawFileComments =
-                JHarmonizerOptOutCommentUtilities.collectRawCommentsByRegex(srcFile.getSrcCode()).stream()
-                        .map(rawCommentMatch -> new FileScopeOptOutCandidate(
-                                JHarmonizerOptOutCommentUtilities.formatLocation(
-                                        srcFile, rawCommentMatch.getCommentOffset()),
+    private JHarmonizerOptOutMode resolveFromCommentTokens() {
+        List<FileScopeOptOutCandidate> fileComments =
+                JHarmonizerOptOutCommentUtilities.collectSrcComments(srcFile.getSrcCode()).stream()
+                        .map(comment -> new FileScopeOptOutCandidate(
+                                JHarmonizerOptOutCommentUtilities.formatLocation(srcFile, comment.getCommentOffset()),
                                 JHarmonizerOptOutCommentUtilities.parseFileScopeOptOutMode(
-                                        rawCommentMatch.getRawComment(), rawCommentMatch.getCommentOffset(), srcFile)))
+                                        comment.getTranslatedComment(), comment.getCommentOffset(), srcFile)))
                         .toList();
-        return resolveFromCandidates(rawFileComments);
+        return resolveFromCandidates(fileComments);
     }
 
     @Value

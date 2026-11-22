@@ -6,40 +6,34 @@ import static io.github.lemon_ant.jharmonizer.core.files_handler.SrcFileCreator.
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.lemon_ant.jharmonizer.core.files_handler.SrcFile;
-import io.github.lemon_ant.jharmonizer.core.optout.JHarmonizerOptOutCommentUtilities.RawCommentMatch;
+import io.github.lemon_ant.jharmonizer.core.optout.JHarmonizerOptOutCommentUtilities.SrcComment;
 import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.Test;
-import spoon.reflect.code.CtComment;
-import spoon.reflect.code.CtComment.CommentType;
-import spoon.reflect.factory.Factory;
-import spoon.reflect.factory.FactoryImpl;
-import spoon.support.DefaultCoreFactory;
-import spoon.support.StandardEnvironment;
 
 class JHarmonizerOptOutCommentUtilitiesTest {
 
     @Test
-    void collectRawCommentsByRegex_emptySource_returnsEmptyList() {
+    void collectSrcComments_emptySource_returnsEmptyList() {
         // When
-        List<RawCommentMatch> rawCommentMatches = JHarmonizerOptOutCommentUtilities.collectRawCommentsByRegex("");
+        List<SrcComment> comments = JHarmonizerOptOutCommentUtilities.collectSrcComments("");
 
         // Then
-        assertThat(rawCommentMatches).isEmpty();
+        assertThat(comments).isEmpty();
     }
 
     @Test
-    void collectRawCommentsByRegex_srcWithLineAndBlockComments_returnsAllComments() {
+    void collectSrcComments_srcWithLineAndBlockComments_returnsAllComments() {
         // Given
         String srcCode = "// line comment\nclass A { /* block comment */ }";
 
         // When
-        List<RawCommentMatch> rawCommentMatches = JHarmonizerOptOutCommentUtilities.collectRawCommentsByRegex(srcCode);
+        List<SrcComment> comments = JHarmonizerOptOutCommentUtilities.collectSrcComments(srcCode);
 
         // Then
-        assertThat(rawCommentMatches).hasSize(2);
-        assertThat(rawCommentMatches.get(0).getRawComment()).isEqualTo("// line comment\n");
-        assertThat(rawCommentMatches.get(1).getRawComment()).isEqualTo("/* block comment */");
+        assertThat(comments).hasSize(2);
+        assertThat(comments.get(0).getTranslatedComment()).isEqualTo("// line comment\n");
+        assertThat(comments.get(1).getTranslatedComment()).isEqualTo("/* block comment */");
     }
 
     @Test
@@ -141,45 +135,6 @@ class JHarmonizerOptOutCommentUtilitiesTest {
         // When
         JHarmonizerOptOutMode result =
                 JHarmonizerOptOutCommentUtilities.parseFileScopeOptOutMode("// @jharmonizer:unknown-mode", 0, srcFile);
-
-        // Then
-        assertThat(result).isNull();
-    }
-
-    @Test
-    void parseTypeOptOutMode_directiveNotAtStart_returnsNull() {
-        // Given
-        Factory factory = new FactoryImpl(new DefaultCoreFactory(), new StandardEnvironment());
-        CtComment comment = factory.createComment("some text @jharmonizer:fully-off", CommentType.INLINE);
-
-        // When
-        JHarmonizerOptOutMode result = JHarmonizerOptOutCommentUtilities.parseTypeOptOutMode(comment);
-
-        // Then
-        assertThat(result).isNull();
-    }
-
-    @Test
-    void parseTypeOptOutMode_javadocComment_returnsNull() {
-        // Given
-        Factory factory = new FactoryImpl(new DefaultCoreFactory(), new StandardEnvironment());
-        CtComment javadocComment = factory.createComment("@jharmonizer:fully-off", CommentType.JAVADOC);
-
-        // When
-        JHarmonizerOptOutMode result = JHarmonizerOptOutCommentUtilities.parseTypeOptOutMode(javadocComment);
-
-        // Then
-        assertThat(result).isNull();
-    }
-
-    @Test
-    void parseTypeOptOutMode_unknownToken_returnsNull() {
-        // Given
-        Factory factory = new FactoryImpl(new DefaultCoreFactory(), new StandardEnvironment());
-        CtComment comment = factory.createComment("@jharmonizer:invalid-mode", CommentType.INLINE);
-
-        // When
-        JHarmonizerOptOutMode result = JHarmonizerOptOutCommentUtilities.parseTypeOptOutMode(comment);
 
         // Then
         assertThat(result).isNull();

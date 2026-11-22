@@ -2,12 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 package io.github.lemon_ant.jharmonizer.core.translator.spoon.annotation;
 
-import static io.github.lemon_ant.jharmonizer.core.translator.spoon.annotation.SpoonTypeNameUtils.formatCanonicalTypeName;
-
 import java.util.ArrayDeque;
-import java.util.HashMap;
+import java.util.Collections;
 import java.util.HashSet;
-import java.util.Map;
+import java.util.IdentityHashMap;
 import java.util.Queue;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -38,14 +36,14 @@ class SpoonTypeInheritanceUtils {
      * @return a unique declaration, a conclusive miss, or an unresolved result for an unavailable or ambiguous search
      */
     @NonNull
-    @SuppressWarnings("PMD.UseConcurrentHashMap")
     static InheritedMemberTypeLookupResult findInheritedMemberTypeDeclaration(
             @NonNull CtCompilationUnit compilationUnit, @NonNull CtType<?> ownerType, @NonNull String memberTypeName) {
         Queue<CtTypeReference<?>> parentTypesToVisit = new ArrayDeque<>();
         streamParentTypeReferences(ownerType).forEach(parentTypesToVisit::add);
         Set<String> visitedTypeNames = new HashSet<>();
         visitedTypeNames.add(ownerType.getQualifiedName());
-        Map<String, CtType<?>> inheritedDeclarationsByCanonicalName = new HashMap<>();
+        // Spoon's structural equals can consider separate declarations of @interface Tag {} equal.
+        Set<CtType<?>> inheritedDeclarations = Collections.newSetFromMap(new IdentityHashMap<>());
         while (!parentTypesToVisit.isEmpty()) {
             CtType<?> parentDeclaration = findSrcParentTypeDeclaration(compilationUnit, parentTypesToVisit.remove());
             if (parentDeclaration == null) {
@@ -54,10 +52,13 @@ class SpoonTypeInheritanceUtils {
             CtType<?> declaredMemberType = parentDeclaration.getNestedType(memberTypeName);
             if (declaredMemberType != null) {
                 if (!declaredMemberType.hasModifier(ModifierKind.PRIVATE)) {
-                    // TODO What does it means reached through several inheritance paths
-                    // Canonical names deduplicate a declaration reached through several inheritance paths.
-                    inheritedDeclarationsByCanonicalName.put(
-                            formatCanonicalTypeName(declaredMemberType.getReference()), declaredMemberType);
+                    // interface Root { @interface Tag {} }
+                    // interface Left extends Root {}
+                    // interface Right extends Root {}
+                    // class Owner implements Left, Right {}
+                    // Looking up Owner.Tag queues Root once through Left and again through Right.
+                    // Both visits return the same Root.Tag node, so the set contains one not duplicated declaration.
+                    inheritedDeclarations.add(declaredMemberType);
                 }
                 // A private Parent.Inner is not inherited but still hides Grandparent.Inner (JLS 8.5).
                 // Any direct declaration ends this branch; do not inspect its owner's ancestors.
@@ -67,19 +68,17 @@ class SpoonTypeInheritanceUtils {
                 streamParentTypeReferences(parentDeclaration).forEach(parentTypesToVisit::add);
             }
         }
-        return computeInheritedMemberTypeLookupResult(
-                /* TODO Pass collection of values */ inheritedDeclarationsByCanonicalName);
+        return convertDeclarationsToLookupResult(inheritedDeclarations);
     }
 
-    /** Converts canonical candidates into absence, one declaration, or ambiguity. */
+    /** Converts distinct declarations into absence, one declaration, or ambiguity. */
     @NonNull
-    // TODO Rename the method, this is a real converter
-    private static InheritedMemberTypeLookupResult computeInheritedMemberTypeLookupResult(
-            Map<String, CtType<?>> inheritedDeclarationsByCanonicalName) {
-        if (inheritedDeclarationsByCanonicalName.size() > MAX_UNAMBIGUOUS_DECLARATIONS) {
+    private static InheritedMemberTypeLookupResult convertDeclarationsToLookupResult(
+            Set<CtType<?>> inheritedDeclarations) {
+        if (inheritedDeclarations.size() > MAX_UNAMBIGUOUS_DECLARATIONS) {
             return InheritedMemberTypeLookupResult.UNRESOLVED;
         }
-        return inheritedDeclarationsByCanonicalName.values().stream()
+        return inheritedDeclarations.stream()
                 .findFirst()
                 .map(inheritedDeclaration -> new InheritedMemberTypeLookupResult(inheritedDeclaration, false))
                 .orElse(InheritedMemberTypeLookupResult.NOT_FOUND);

@@ -38,15 +38,12 @@ public class AnnotationSrcGroupRenderer {
             AnnotationSrcGap gap = sourceGaps.get(slotIndex);
             replacement.append(annotation.getSrcCode());
             if (annotation.getEndExclusive() == gap.getStart()) {
-                // TODO What does it mean???
-                // Stable source offsets also recognize fragments recreated during dependency-key preparation.
+                // The fragment ends where its own gap starts in the original source.
                 replacement.append(gap.getSrcCode());
                 continue;
             }
-            // TODO Add understandable src examples
-            // Sorting chooses the annotation/gap pair after scanning: in @A // note\r\n@B\n@C class Sample {},
-            // moving A to B's slot reuses its LF gap; moving A to C's inline slot needs A's CRLF.
-            // One fixed separator string on A cannot represent both placements.
+            // Swapping @A // note\r\n@B\n yields @B\r\n@A // note\n using the LF after B's original slot.
+            // Swapping @A // note\r\n@B<space> yields @B\r\n@A // note\r\n using A's own CRLF to end its comment.
             AnnotationGapLayout layout =
                     gap.getMovedLayoutsByRequiredSeparatorCount().get(annotation.getTrailingLineSeparatorCount());
             if (layout.isAnnotationSeparatorsRequired()) {

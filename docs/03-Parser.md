@@ -46,15 +46,19 @@ Flow: SortingResult → SpoonPrintingInput → SpoonSrcPrinter → Formatter
 | `SpoonParser`                        | Entry point. Wraps the source in a `VirtualFile`, builds a `Launcher` with `complianceLevel = 21`, and assembles the `SpoonAstModel`. |
 | `SpoonAstModel`                      | Typed processing context with the mutable Spoon AST, immutable annotation groups, original source, opt-outs, and source-order snapshot. |
 | `SpoonPrintingInput`                 | Post-parse printing context with the shared working AST, source data, skipped types, and selected annotation orders. |
-| `JHarmonizerOptOutResolver`          | Resolves file-scope and type-scope opt-out directives from the parsed `CtCompilationUnit`.            |
+| `JHarmonizerOptOutResolver`          | Resolves file-scope and type-scope opt-out directives from the original source and the parsed `CtCompilationUnit`. |
 | `SpoonTypeTreeUtils`                  | Traverses source type trees and enclosing types; captures the original DFS order of `CtTypeMember`s with `streamDeclaredHierarchy`. |
 | `SpoonSrcPrinter` / `SrcPrinterOutput` | Standalone source-fragment printing and member layout; see [source printer](source-printer.md). |
 | `SpoonModelBuildException`           | Wraps Spoon parse failures with the offending source path and a human-readable diagnostic.            |
 
 ## Annotation groups
 
-The parser supplies the original source and Spoon model to `AnnotationSourceScanner`. The scanner uses Java tokens
-to find adjacent annotation uses, including array-dimension and receiver annotations omitted by Spoon. For each group
+The parser supplies the original source and Spoon model to `AnnotationSourceScanner`. Spoon's original-source accessor
+reads from disk, so a path used for an in-memory `VirtualFile` can have no corresponding source or different
+contents. [Spoon 11.5.0 source accessor](https://github.com/INRIA/spoon/blob/v11.5.0/src/main/java/spoon/support/reflect/declaration/CtCompilationUnitImpl.java#L301)
+
+The scanner uses Java tokens to find adjacent annotation uses, including array-dimension and receiver annotations
+omitted by Spoon. For each group
 it records the exact annotation text, source ranges, sorting criteria, and order-preservation keys. It also records
 the gaps and prepares the whitespace needed when an annotation moves.
 

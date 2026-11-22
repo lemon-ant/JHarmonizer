@@ -16,6 +16,7 @@ import java.lang.annotation.Repeatable;
 import java.net.URL;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.NonNull;
@@ -129,6 +130,25 @@ class AnnotationDependencyKeyResolverTest {
     private static final URL WILDCARD_PACKAGE_NAME_SHADOWING = requireClasspathResourceUrl(
             "/test-cases/core/spoon/invalid/wildcard-package-name-shadowing/package-info.java");
 
+    @ParameterizedTest
+    @MethodSource("externalRepeatableContainerCases")
+    void collectConservativeOrderPreservationGroupKeys_externalContainer_acceptsRootWithoutDirectLookup(
+            @NonNull URL fixture, @NonNull String expectedGroupKey) {
+        // Given
+        SpoonAstModel parsedModel = parseAstModelFromJavaFixtureResource(fixture);
+        int stampSrcOffset = parsedModel.getSrcCode().indexOf("@Stamp(\"a\")");
+        AnnotationDependencyKeyResolver resolver =
+                new AnnotationDependencyKeyResolver(parsedModel.getCompilationUnit());
+        String stampDependencyKey = resolver.resolveOriginalGroupKey(stampSrcOffset, "Stamp");
+
+        // When
+        List<Set<String>> groupKeys =
+                resolver.collectConservativeOrderPreservationGroupKeys(List.of(Set.of(stampDependencyKey)));
+
+        // Then
+        assertThat(groupKeys).containsExactly(Set.of(expectedGroupKey));
+    }
+
     @Test
     void parseJavaSrcFile_knownNonAnnotationLookup_rejectsFile() {
         assertThatThrownBy(() -> parseAstModelFromJavaFixtureResource(ANNOTATION_TYPE_KIND_VALIDATION))
@@ -138,7 +158,7 @@ class AnnotationDependencyKeyResolverTest {
     }
 
     @Test
-    void resolveAnnotationTypeNameOrRootContainerTypeName_competingUnavailableWildcardScope_preservesUnknownIdentity() {
+    void resolveOriginalGroupKey_competingUnavailableWildcardScope_preservesUnknownIdentity() {
         // Given
         SpoonAstModel parsedModel = parseAstModelFromJavaFixtureResource(COMPETING_WILDCARD_ANNOTATION_BINDINGS);
         CtCompilationUnit parsedCompilationUnit = parsedModel.getCompilationUnit();
@@ -148,7 +168,7 @@ class AnnotationDependencyKeyResolverTest {
                 requirePackageAnnotationAtSrcOffset(parsedCompilationUnit, annotationSrcStartOffset);
 
         // When
-        String identity = resolver.resolveAnnotationCanonicalTypeNameOrGroupKey(annotationSrcStartOffset, "Tag");
+        String identity = resolver.resolveOriginalGroupKey(annotationSrcStartOffset, "Tag");
 
         // Then
         assertSourceAnnotationBinding(
@@ -157,8 +177,7 @@ class AnnotationDependencyKeyResolverTest {
     }
 
     @Test
-    void
-            resolveAnnotationTypeNameOrRootContainerTypeName_directDeclarationWithUnavailableOwnerParent_resolvesDeclaredType() {
+    void resolveOriginalGroupKey_directDeclarationWithUnavailableOwnerParent_resolvesDeclaredType() {
         // Given
         SpoonAstModel parsedModel = parseAstModelFromJavaFixtureResource(UNAVAILABLE_TREE_ANNOTATION_PARENT);
         CtCompilationUnit parsedCompilationUnit = parsedModel.getCompilationUnit();
@@ -167,28 +186,10 @@ class AnnotationDependencyKeyResolverTest {
         int annotationSrcStartOffset = parsedModel.getSrcCode().indexOf("@" + writtenTypeName);
 
         // When
-        String identity =
-                resolver.resolveAnnotationCanonicalTypeNameOrGroupKey(annotationSrcStartOffset, writtenTypeName);
+        String identity = resolver.resolveOriginalGroupKey(annotationSrcStartOffset, writtenTypeName);
 
         // Then
         assertThat(identity).isEqualTo("annotationtreeunavailable.UnavailableTreeAnnotationOwner.Direct.Tag");
-    }
-
-    @ParameterizedTest
-    @MethodSource("externalRepeatableContainerCases")
-    void resolveAnnotationTypeNameOrRootContainerTypeName_externalContainer_usesCanonicalImportEvidenceBeforeUse(
-            @NonNull URL fixture, @NonNull String expectedGroupKey) {
-        // Given
-        SpoonAstModel parsedModel = parseAstModelFromJavaFixtureResource(fixture);
-        int stampSrcOffset = parsedModel.getSrcCode().indexOf("@Stamp(\"a\")");
-        AnnotationDependencyKeyResolver resolver =
-                new AnnotationDependencyKeyResolver(parsedModel.getCompilationUnit());
-
-        // When
-        String stampDependencyKey = resolver.resolveAnnotationCanonicalTypeNameOrGroupKey(stampSrcOffset, "Stamp");
-
-        // Then
-        assertThat(stampDependencyKey).isEqualTo(expectedGroupKey);
     }
 
     @ParameterizedTest
@@ -196,7 +197,7 @@ class AnnotationDependencyKeyResolverTest {
         "UnavailableChainEnclosingDerived, inherited, Tag",
         "UnavailableChainConsumer, qualified, UnavailableChainOwnerDerived.Inner.Tag"
     })
-    void resolveAnnotationTypeNameOrRootContainerTypeName_hiddenUnavailableFieldAncestor_resolvesSourceContainer(
+    void resolveOriginalGroupKey_hiddenUnavailableFieldAncestor_resolvesSourceContainer(
             @NonNull String ownerTypeName, @NonNull String fieldName, @NonNull String writtenTypeName) {
         // Given
         SpoonAstModel parsedModel = parseAstModelFromJavaFixtureResource(MULTIHOP_UNAVAILABLE_ANNOTATION_BINDING);
@@ -205,8 +206,8 @@ class AnnotationDependencyKeyResolverTest {
         CtAnnotation<?> annotationUse = requireFieldAnnotation(parsedCompilationUnit, ownerTypeName, fieldName);
 
         // When
-        String identity = resolver.resolveAnnotationCanonicalTypeNameOrGroupKey(
-                annotationUse.getPosition().getSourceStart(), writtenTypeName);
+        String identity =
+                resolver.resolveOriginalGroupKey(annotationUse.getPosition().getSourceStart(), writtenTypeName);
 
         // Then
         assertSourceAnnotationBinding(
@@ -219,7 +220,7 @@ class AnnotationDependencyKeyResolverTest {
         "UnavailableTreeAnnotationDerived.Tag, annotationtreeunavailable.UnavailableTreeAnnotationBase.Tag",
         "UnavailableTreeAnnotationOwner.Derived.Tag, annotationtreeunavailable.UnavailableTreeAnnotationOwner.Base.Tag"
     })
-    void resolveAnnotationTypeNameOrRootContainerTypeName_hiddenUnavailableOwnerParent_resolvesDeclaredType(
+    void resolveOriginalGroupKey_hiddenUnavailableOwnerParent_resolvesDeclaredType(
             @NonNull String writtenTypeName, @NonNull String expectedSourceTypeName) {
         // Given
         SpoonAstModel parsedModel = parseAstModelFromJavaFixtureResource(UNAVAILABLE_TREE_ANNOTATION_PARENT);
@@ -230,8 +231,7 @@ class AnnotationDependencyKeyResolverTest {
                 requirePackageAnnotationAtSrcOffset(parsedCompilationUnit, annotationSrcStartOffset);
 
         // When
-        String identity =
-                resolver.resolveAnnotationCanonicalTypeNameOrGroupKey(annotationSrcStartOffset, writtenTypeName);
+        String identity = resolver.resolveOriginalGroupKey(annotationSrcStartOffset, writtenTypeName);
 
         // Then
         assertThat(SpoonTypeTreeUtils.collectEnclosingSrcTypes(
@@ -253,7 +253,7 @@ class AnnotationDependencyKeyResolverTest {
                 "UnavailableChainOwnerDerived.Inner.Tag",
                 "annotationchainunavailable.UnavailableChainOwnerDerived.Inner.Tag"
             })
-    void resolveAnnotationTypeNameOrRootContainerTypeName_hiddenUnavailablePackageAncestor_resolvesSourceContainer(
+    void resolveOriginalGroupKey_hiddenUnavailablePackageAncestor_resolvesSourceContainer(
             @NonNull String writtenTypeName) {
         // Given
         SpoonAstModel parsedModel = parseAstModelFromJavaFixtureResource(MULTIHOP_UNAVAILABLE_ANNOTATION_BINDING);
@@ -264,8 +264,7 @@ class AnnotationDependencyKeyResolverTest {
                 requirePackageAnnotationAtSrcOffset(parsedCompilationUnit, annotationSrcStartOffset);
 
         // When
-        String identity =
-                resolver.resolveAnnotationCanonicalTypeNameOrGroupKey(annotationSrcStartOffset, writtenTypeName);
+        String identity = resolver.resolveOriginalGroupKey(annotationSrcStartOffset, writtenTypeName);
 
         // Then
         assertSourceAnnotationBinding(
@@ -275,8 +274,33 @@ class AnnotationDependencyKeyResolverTest {
         assertThat(identity).isEqualTo("annotationchainunavailable.UnavailableChainAnnotationBase.Tags");
     }
 
+    @ParameterizedTest
+    @CsvSource({
+        "ExplicitTypeAfterStaticMember, Deprecated, java.lang.Deprecated",
+        "ExplicitTypeBeforeStaticMember, Deprecated, java.lang.Deprecated",
+        "UnresolvedStaticMember, Deprecated, ?.Deprecated",
+        "ResolvedStaticMemberImports, Deprecated, java.lang.Deprecated",
+        "ResolvedStaticMemberImports, SuppressWarnings, java.lang.SuppressWarnings"
+    })
+    void resolveOriginalGroupKey_importPriority_returnsExpectedIdentity(
+            @NonNull String fixtureName, @NonNull String writtenTypeName, @NonNull String expectedIdentity) {
+        // Given
+        URL fixtureResource =
+                requireClasspathResourceUrl("/test-cases/core/spoon/valid/import-priority/" + fixtureName + ".java");
+        SpoonAstModel parsedModel = parseAstModelFromJavaFixtureResource(fixtureResource);
+        AnnotationDependencyKeyResolver resolver =
+                new AnnotationDependencyKeyResolver(parsedModel.getCompilationUnit());
+        int annotationSrcStartOffset = parsedModel.getSrcCode().indexOf("@" + writtenTypeName);
+
+        // When
+        String identity = resolver.resolveOriginalGroupKey(annotationSrcStartOffset, writtenTypeName);
+
+        // Then
+        assertThat(identity).isEqualTo(expectedIdentity);
+    }
+
     @Test
-    void resolveAnnotationTypeNameOrRootContainerTypeName_importedOrdinaryHomonym_resolvesInheritedAnnotation() {
+    void resolveOriginalGroupKey_importedOrdinaryHomonym_resolvesInheritedAnnotation() {
         // Given
         CtCompilationUnit parsedCompilationUnit =
                 parseCompilationUnitFromJavaFixtureResource(IMPORTED_ORDINARY_TYPE_SHADOWING);
@@ -288,8 +312,8 @@ class AnnotationDependencyKeyResolverTest {
         AnnotationDependencyKeyResolver resolver = new AnnotationDependencyKeyResolver(parsedCompilationUnit);
 
         // When
-        String identity = resolver.resolveAnnotationCanonicalTypeNameOrGroupKey(
-                annotationUse.getPosition().getSourceStart(), "Entry");
+        String identity =
+                resolver.resolveOriginalGroupKey(annotationUse.getPosition().getSourceStart(), "Entry");
 
         // Then
         assertSourceAnnotationBinding(
@@ -302,8 +326,7 @@ class AnnotationDependencyKeyResolverTest {
     }
 
     @Test
-    void
-            resolveAnnotationTypeNameOrRootContainerTypeName_inheritedArrayAnnotationWithoutAstUse_resolvesSourceContainer() {
+    void resolveOriginalGroupKey_inheritedArrayAnnotationWithoutAstUse_resolvesSourceContainer() {
         // Given
         SpoonAstModel parsedModel = parseAstModelFromJavaFixtureResource(MULTIHOP_ANNOTATION_BINDING);
         CtCompilationUnit parsedCompilationUnit = parsedModel.getCompilationUnit();
@@ -312,8 +335,7 @@ class AnnotationDependencyKeyResolverTest {
         int annotationSrcStartOffset = parsedModel.getSrcCode().lastIndexOf("@" + writtenTypeName);
 
         // When
-        String identity =
-                resolver.resolveAnnotationCanonicalTypeNameOrGroupKey(annotationSrcStartOffset, writtenTypeName);
+        String identity = resolver.resolveOriginalGroupKey(annotationSrcStartOffset, writtenTypeName);
 
         // Then
         assertThat(parsedCompilationUnit.getDeclaredTypes().stream()
@@ -325,7 +347,7 @@ class AnnotationDependencyKeyResolverTest {
     }
 
     @Test
-    void resolveAnnotationTypeNameOrRootContainerTypeName_inheritedIntermediateOwner_resolvesDeclaredType() {
+    void resolveOriginalGroupKey_inheritedIntermediateOwner_resolvesDeclaredType() {
         // Given
         SpoonAstModel parsedModel = parseAstModelFromJavaFixtureResource(INHERITED_ANNOTATION_OWNER_BINDING);
         CtCompilationUnit parsedCompilationUnit = parsedModel.getCompilationUnit();
@@ -336,8 +358,7 @@ class AnnotationDependencyKeyResolverTest {
                 requirePackageAnnotationAtSrcOffset(parsedCompilationUnit, annotationSrcStartOffset);
 
         // When
-        String identity =
-                resolver.resolveAnnotationCanonicalTypeNameOrGroupKey(annotationSrcStartOffset, writtenTypeName);
+        String identity = resolver.resolveOriginalGroupKey(annotationSrcStartOffset, writtenTypeName);
 
         // Then
         assertThat(SpoonTypeTreeUtils.streamAllTypes(parsedCompilationUnit))
@@ -352,7 +373,7 @@ class AnnotationDependencyKeyResolverTest {
         "diamond, MemberDiamondOwner.Tag, annotationmemberbranches.MemberDiamondRoot.Tag",
         "hiddenAncestor, MemberHidingOwner.Inner.Tag, annotationmemberbranches.MemberVisibleBranch.Inner.Tag"
     })
-    void resolveAnnotationTypeNameOrRootContainerTypeName_inheritedMemberBranches_resolvesUniqueVisibleDeclaration(
+    void resolveOriginalGroupKey_inheritedMemberBranches_resolvesUniqueVisibleDeclaration(
             @NonNull String fieldName, @NonNull String writtenTypeName, @NonNull String expectedTypeName) {
         // Given
         SpoonAstModel parsedModel = parseAstModelFromJavaFixtureResource(INHERITED_MEMBER_TYPE_BRANCHES);
@@ -362,8 +383,8 @@ class AnnotationDependencyKeyResolverTest {
                 requireFieldAnnotation(parsedCompilationUnit, "InheritedMemberTypeBranches", fieldName);
 
         // When
-        String identity = resolver.resolveAnnotationCanonicalTypeNameOrGroupKey(
-                annotationUse.getPosition().getSourceStart(), writtenTypeName);
+        String identity =
+                resolver.resolveOriginalGroupKey(annotationUse.getPosition().getSourceStart(), writtenTypeName);
 
         // Then
         assertSourceAnnotationBinding(parsedCompilationUnit, annotationUse, expectedTypeName);
@@ -372,9 +393,8 @@ class AnnotationDependencyKeyResolverTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"InheritedTreeAnnotationDerived.Tag", "InheritedTreeAnnotationOwner.NestedDerived.Tag"})
-    void
-            resolveAnnotationTypeNameOrRootContainerTypeName_inheritedPackageAnnotationInSourceTree_resolvesSourceContainer(
-                    @NonNull String writtenTypeName) {
+    void resolveOriginalGroupKey_inheritedPackageAnnotationInSourceTree_resolvesSourceContainer(
+            @NonNull String writtenTypeName) {
         // Given
         SpoonAstModel parsedModel = parseAstModelFromJavaFixtureResource(INHERITED_TREE_ANNOTATION_BINDING);
         CtCompilationUnit parsedCompilationUnit = parsedModel.getCompilationUnit();
@@ -384,8 +404,7 @@ class AnnotationDependencyKeyResolverTest {
                 requirePackageAnnotationAtSrcOffset(parsedCompilationUnit, annotationSrcStartOffset);
 
         // When
-        String identity =
-                resolver.resolveAnnotationCanonicalTypeNameOrGroupKey(annotationSrcStartOffset, writtenTypeName);
+        String identity = resolver.resolveOriginalGroupKey(annotationSrcStartOffset, writtenTypeName);
 
         // Then
         assertThat(SpoonTypeTreeUtils.collectEnclosingSrcTypes(
@@ -405,7 +424,7 @@ class AnnotationDependencyKeyResolverTest {
         "selfName, SelfNameDerived, SelfNameBase.SelfNameDerived, SelfNameDerived",
         "qualifiedName, QualifiedNameDerived.Tag, QualifiedNameBase.QualifiedNameDerived.Tag, QualifiedNameDerived.Tag"
     })
-    void resolveAnnotationTypeNameOrRootContainerTypeName_knownNonAnnotationLookup_rejectsBeforeCaching(
+    void resolveOriginalGroupKey_knownNonAnnotationLookup_rejectsBeforeCaching(
             @NonNull String fieldName,
             @NonNull String writtenTypeName,
             @NonNull String boundTypeName,
@@ -422,10 +441,10 @@ class AnnotationDependencyKeyResolverTest {
                 "Expected an annotation declaration, but resolved source type " + fixtureTypePrefix + resolvedTypeName;
 
         // When
-        Throwable initialFailure = catchThrowable(
-                () -> resolver.resolveAnnotationCanonicalTypeNameOrGroupKey(annotationSrcStartOffset, writtenTypeName));
-        Throwable repeatedFailure = catchThrowable(
-                () -> resolver.resolveAnnotationCanonicalTypeNameOrGroupKey(annotationSrcStartOffset, writtenTypeName));
+        Throwable initialFailure =
+                catchThrowable(() -> resolver.resolveOriginalGroupKey(annotationSrcStartOffset, writtenTypeName));
+        Throwable repeatedFailure =
+                catchThrowable(() -> resolver.resolveOriginalGroupKey(annotationSrcStartOffset, writtenTypeName));
 
         // Then
         assertSourceAnnotationBinding(parsedCompilationUnit, annotationUse, fixtureTypePrefix + boundTypeName);
@@ -437,7 +456,7 @@ class AnnotationDependencyKeyResolverTest {
 
     @ParameterizedTest
     @CsvSource({"local, LocalBase.Tag", "anonymous, AnonymousBase.Tag"})
-    void resolveAnnotationTypeNameOrRootContainerTypeName_localAndAnonymousInheritance_resolvesSourceAnnotation(
+    void resolveOriginalGroupKey_localAndAnonymousInheritance_resolvesSourceAnnotation(
             @NonNull String fieldName, @NonNull String boundTypeName) {
         // Given
         CtCompilationUnit parsedCompilationUnit =
@@ -448,16 +467,37 @@ class AnnotationDependencyKeyResolverTest {
         String expectedTypeName = "annotationtypekindvalidation.AnnotationTypeKindValidation." + boundTypeName;
 
         // When
-        String identity = resolver.resolveAnnotationCanonicalTypeNameOrGroupKey(
-                annotationUse.getPosition().getSourceStart(), "Tag");
+        String identity =
+                resolver.resolveOriginalGroupKey(annotationUse.getPosition().getSourceStart(), "Tag");
 
         // Then
         assertSourceAnnotationBinding(parsedCompilationUnit, annotationUse, expectedTypeName);
         assertThat(identity).isEqualTo(expectedTypeName);
     }
 
+    @ParameterizedTest
+    @CsvSource({"shortName, Tag", "qualifiedName, java.lang.Deprecated"})
+    void resolveOriginalGroupKey_matchingCanonicalNameWithUnavailableSupertype_preservesUnknownIdentity(
+            @NonNull String fieldName, @NonNull String writtenTypeName) {
+        // Given
+        SpoonAstModel parsedModel = parseAstModelFromJavaFixtureResource(INHERITED_NAME_SHADOWING);
+        CtCompilationUnit parsedCompilationUnit = parsedModel.getCompilationUnit();
+        CtType<?> annotationOwner = parsedCompilationUnit.getDeclaredTypes().getFirst();
+        CtAnnotation<?> annotationUse =
+                annotationOwner.getField(fieldName).getAnnotations().getFirst();
+        AnnotationDependencyKeyResolver resolver = new AnnotationDependencyKeyResolver(parsedCompilationUnit);
+
+        // When
+        String identity =
+                resolver.resolveOriginalGroupKey(annotationUse.getPosition().getSourceStart(), writtenTypeName);
+
+        // Then
+        assertThat(formatCanonicalTypeName(annotationUse.getAnnotationType())).isEqualTo(writtenTypeName);
+        assertThat(identity).isEqualTo("?." + writtenTypeName);
+    }
+
     @Test
-    void resolveAnnotationTypeNameOrRootContainerTypeName_multihopEnclosingInheritance_resolvesSourceContainer() {
+    void resolveOriginalGroupKey_multihopEnclosingInheritance_resolvesSourceContainer() {
         // Given
         SpoonAstModel parsedModel = parseAstModelFromJavaFixtureResource(MULTIHOP_ANNOTATION_BINDING);
         CtCompilationUnit parsedCompilationUnit = parsedModel.getCompilationUnit();
@@ -466,8 +506,8 @@ class AnnotationDependencyKeyResolverTest {
                 requireFieldAnnotation(parsedCompilationUnit, "MultiHopEnclosingDerived", "value");
 
         // When
-        String identity = resolver.resolveAnnotationCanonicalTypeNameOrGroupKey(
-                annotationUse.getPosition().getSourceStart(), "Tag");
+        String identity =
+                resolver.resolveOriginalGroupKey(annotationUse.getPosition().getSourceStart(), "Tag");
 
         // Then
         assertSourceAnnotationBinding(
@@ -482,7 +522,7 @@ class AnnotationDependencyKeyResolverTest {
                 "annotationmultihop.MultiHopOwnerDerived.Inner.Tag",
                 "Derived.Inner.Tag"
             })
-    void resolveAnnotationTypeNameOrRootContainerTypeName_multihopInheritedPackageAnnotation_resolvesSourceContainer(
+    void resolveOriginalGroupKey_multihopInheritedPackageAnnotation_resolvesSourceContainer(
             @NonNull String writtenTypeName) {
         // Given
         SpoonAstModel parsedModel = parseAstModelFromJavaFixtureResource(MULTIHOP_ANNOTATION_BINDING);
@@ -493,8 +533,7 @@ class AnnotationDependencyKeyResolverTest {
                 requirePackageAnnotationAtSrcOffset(parsedCompilationUnit, annotationSrcStartOffset);
 
         // When
-        String identity =
-                resolver.resolveAnnotationCanonicalTypeNameOrGroupKey(annotationSrcStartOffset, writtenTypeName);
+        String identity = resolver.resolveOriginalGroupKey(annotationSrcStartOffset, writtenTypeName);
 
         // Then
         assertThat(SpoonTypeTreeUtils.collectEnclosingSrcTypes(
@@ -506,7 +545,7 @@ class AnnotationDependencyKeyResolverTest {
     }
 
     @Test
-    void resolveAnnotationTypeNameOrRootContainerTypeName_privateWildcardTypeCandidate_rejectsLookup() {
+    void resolveOriginalGroupKey_privateWildcardTypeCandidate_rejectsLookup() {
         // Given
         CtCompilationUnit parsedCompilationUnit =
                 parseCompilationUnitFromJavaFixtureResource(WILDCARD_ORDINARY_TYPE_SHADOWING);
@@ -515,8 +554,8 @@ class AnnotationDependencyKeyResolverTest {
         AnnotationDependencyKeyResolver resolver = new AnnotationDependencyKeyResolver(parsedCompilationUnit);
 
         // When
-        Throwable failure = catchThrowable(() -> resolver.resolveAnnotationCanonicalTypeNameOrGroupKey(
-                annotationUse.getPosition().getSourceStart(), "Tag"));
+        Throwable failure = catchThrowable(() ->
+                resolver.resolveOriginalGroupKey(annotationUse.getPosition().getSourceStart(), "Tag"));
 
         // Then
         assertSourceAnnotationBinding(
@@ -530,8 +569,7 @@ class AnnotationDependencyKeyResolverTest {
     }
 
     @Test
-    void
-            resolveAnnotationTypeNameOrRootContainerTypeName_qualifiedInheritedPackageAnnotation_resolvesSourceContainer() {
+    void resolveOriginalGroupKey_qualifiedInheritedPackageAnnotation_resolvesSourceContainer() {
         // Given
         SpoonAstModel parsedModel = parseAstModelFromJavaFixtureResource(PACKAGE_ANNOTATION_BINDING);
         CtCompilationUnit parsedCompilationUnit = parsedModel.getCompilationUnit();
@@ -544,8 +582,7 @@ class AnnotationDependencyKeyResolverTest {
                 parsedCompilationUnit.getDeclaredTypes().getFirst().getNestedType("Tag");
 
         // When
-        String identity =
-                resolver.resolveAnnotationCanonicalTypeNameOrGroupKey(annotationSrcStartOffset, writtenTypeName);
+        String identity = resolver.resolveOriginalGroupKey(annotationSrcStartOffset, writtenTypeName);
 
         // Then
         assertThat(SpoonTypeTreeUtils.collectEnclosingSrcTypes(
@@ -576,7 +613,7 @@ class AnnotationDependencyKeyResolverTest {
         "unavailableAnnotation, ImportedOnlyTag, annotationimportdependencies.ImportedOnlyTag",
         "platformAnnotation, Deprecated, java.lang.Deprecated"
     })
-    void resolveAnnotationTypeNameOrRootContainerTypeName_singleTypeImports_returnsExpectedIdentity(
+    void resolveOriginalGroupKey_singleTypeImports_returnsExpectedIdentity(
             @NonNull String fieldName, @NonNull String writtenTypeName, @NonNull String expectedIdentity) {
         // Given
         SpoonAstModel parsedModel = parseAstModelFromJavaFixtureResource(SINGLE_IMPORT_ANNOTATION_IDENTITIES);
@@ -594,8 +631,8 @@ class AnnotationDependencyKeyResolverTest {
                 .orElseThrow(() -> new IllegalStateException("No single type import named " + importedSimpleName));
 
         // When
-        String identity = resolver.resolveAnnotationCanonicalTypeNameOrGroupKey(
-                annotationUse.getPosition().getSourceStart(), writtenTypeName);
+        String identity =
+                resolver.resolveOriginalGroupKey(annotationUse.getPosition().getSourceStart(), writtenTypeName);
 
         // Then
         assertThat(identity).isEqualTo(expectedIdentity);
@@ -625,7 +662,7 @@ class AnnotationDependencyKeyResolverTest {
     }
 
     @Test
-    void resolveAnnotationTypeNameOrRootContainerTypeName_sourceAndJdkWildcardOwners_preservesUnknownIdentity() {
+    void resolveOriginalGroupKey_sourceAndJdkWildcardOwners_preservesUnknownIdentity() {
         // Given
         SpoonAstModel parsedModel = parseAstModelFromJavaFixtureResource(WILDCARD_OWNER_SOURCE_DECLARATIONS);
         CtCompilationUnit parsedCompilationUnit = parsedModel.getCompilationUnit();
@@ -645,8 +682,7 @@ class AnnotationDependencyKeyResolverTest {
                                 SpoonTypeNameUtils::formatCanonicalTypeName, ownerTypeReference -> ownerTypeReference));
 
         // When
-        String identity =
-                resolver.resolveAnnotationCanonicalTypeNameOrGroupKey(annotationSrcStartOffset, writtenTypeName);
+        String identity = resolver.resolveOriginalGroupKey(annotationSrcStartOffset, writtenTypeName);
 
         // Then
         assertThat(parsedCompilationUnit.getImports())
@@ -673,8 +709,7 @@ class AnnotationDependencyKeyResolverTest {
     @ParameterizedTest
     @ValueSource(
             strings = {"CompetingAnnotationDerived.Tag", "annotationcompetingparents.CompetingAnnotationDerived.Tag"})
-    void resolveAnnotationTypeNameOrRootContainerTypeName_unavailableCompetingParent_preservesUnknownIdentity(
-            @NonNull String writtenTypeName) {
+    void resolveOriginalGroupKey_unavailableCompetingParent_preservesUnknownIdentity(@NonNull String writtenTypeName) {
         // Given
         SpoonAstModel parsedModel = parseAstModelFromJavaFixtureResource(COMPETING_INHERITED_ANNOTATION_BRANCH);
         CtCompilationUnit parsedCompilationUnit = parsedModel.getCompilationUnit();
@@ -684,8 +719,7 @@ class AnnotationDependencyKeyResolverTest {
                 requirePackageAnnotationAtSrcOffset(parsedCompilationUnit, annotationSrcStartOffset);
 
         // When
-        String identity =
-                resolver.resolveAnnotationCanonicalTypeNameOrGroupKey(annotationSrcStartOffset, writtenTypeName);
+        String identity = resolver.resolveOriginalGroupKey(annotationSrcStartOffset, writtenTypeName);
 
         // Then
         assertSourceAnnotationBinding(
@@ -698,7 +732,7 @@ class AnnotationDependencyKeyResolverTest {
         "RequiredParentFieldOwner, inherited, Tag",
         "RequiredParentFieldConsumer, qualified, RequiredParentOwnerDerived.Inner.Tag"
     })
-    void resolveAnnotationTypeNameOrRootContainerTypeName_unavailableRequiredFieldParent_preservesUnknownIdentity(
+    void resolveOriginalGroupKey_unavailableRequiredFieldParent_preservesUnknownIdentity(
             @NonNull String ownerTypeName, @NonNull String fieldName, @NonNull String writtenTypeName) {
         // Given
         SpoonAstModel parsedModel = parseAstModelFromJavaFixtureResource(REQUIRED_INHERITED_ANNOTATION_PARENT);
@@ -707,8 +741,8 @@ class AnnotationDependencyKeyResolverTest {
         CtAnnotation<?> annotationUse = requireFieldAnnotation(parsedCompilationUnit, ownerTypeName, fieldName);
 
         // When
-        String identity = resolver.resolveAnnotationCanonicalTypeNameOrGroupKey(
-                annotationUse.getPosition().getSourceStart(), writtenTypeName);
+        String identity =
+                resolver.resolveOriginalGroupKey(annotationUse.getPosition().getSourceStart(), writtenTypeName);
 
         // Then
         assertThat(annotationUse.getAnnotationType().getDeclaration()).isNull();
@@ -723,7 +757,7 @@ class AnnotationDependencyKeyResolverTest {
                 "RequiredParentOwnerDerived.Inner.Tag",
                 "annotationrequiredparents.RequiredParentOwnerDerived.Inner.Tag"
             })
-    void resolveAnnotationTypeNameOrRootContainerTypeName_unavailableRequiredPackageParent_preservesUnconfirmedIdentity(
+    void resolveOriginalGroupKey_unavailableRequiredPackageParent_preservesUnconfirmedIdentity(
             @NonNull String writtenTypeName) {
         // Given
         SpoonAstModel parsedModel = parseAstModelFromJavaFixtureResource(REQUIRED_INHERITED_ANNOTATION_PARENT);
@@ -734,8 +768,7 @@ class AnnotationDependencyKeyResolverTest {
                 requirePackageAnnotationAtSrcOffset(parsedCompilationUnit, annotationSrcStartOffset);
 
         // When
-        String identity =
-                resolver.resolveAnnotationCanonicalTypeNameOrGroupKey(annotationSrcStartOffset, writtenTypeName);
+        String identity = resolver.resolveOriginalGroupKey(annotationSrcStartOffset, writtenTypeName);
 
         // Then
         assertThat(packageAnnotation.getAnnotationType().getDeclaration()).isNull();
@@ -745,7 +778,7 @@ class AnnotationDependencyKeyResolverTest {
 
     @ParameterizedTest
     @MethodSource("wildcardHiddenAncestorCases")
-    void resolveAnnotationTypeNameOrRootContainerTypeName_wildcardHiddenUnavailableAncestor_resolvesSourceContainer(
+    void resolveOriginalGroupKey_wildcardHiddenUnavailableAncestor_resolvesSourceContainer(
             @NonNull URL fixture, @NonNull String expectedTypeName, @NonNull String expectedContainerTypeName) {
         // Given
         SpoonAstModel parsedModel = parseAstModelFromJavaFixtureResource(fixture);
@@ -757,8 +790,7 @@ class AnnotationDependencyKeyResolverTest {
                 requirePackageAnnotationAtSrcOffset(parsedCompilationUnit, annotationSrcStartOffset);
 
         // When
-        String identity =
-                resolver.resolveAnnotationCanonicalTypeNameOrGroupKey(annotationSrcStartOffset, writtenTypeName);
+        String identity = resolver.resolveOriginalGroupKey(annotationSrcStartOffset, writtenTypeName);
 
         // Then
         assertSourceAnnotationBinding(parsedCompilationUnit, packageAnnotation, expectedTypeName);
@@ -766,8 +798,7 @@ class AnnotationDependencyKeyResolverTest {
     }
 
     @Test
-    void
-            resolveAnnotationTypeNameOrRootContainerTypeName_wildcardOwnerMatchesWrittenQualifier_resolvesImportedMember() {
+    void resolveOriginalGroupKey_wildcardOwnerMatchesWrittenQualifier_resolvesImportedMember() {
         // Given
         SpoonAstModel parsedModel = parseAstModelFromJavaFixtureResource(WILDCARD_IMPORTED_MEMBER_SCOPE);
         CtCompilationUnit parsedCompilationUnit = parsedModel.getCompilationUnit();
@@ -778,8 +809,7 @@ class AnnotationDependencyKeyResolverTest {
                 requirePackageAnnotationAtSrcOffset(parsedCompilationUnit, annotationSrcStartOffset);
 
         // When
-        String identity =
-                resolver.resolveAnnotationCanonicalTypeNameOrGroupKey(annotationSrcStartOffset, writtenTypeName);
+        String identity = resolver.resolveOriginalGroupKey(annotationSrcStartOffset, writtenTypeName);
 
         // Then
         assertSourceAnnotationBinding(
@@ -790,7 +820,7 @@ class AnnotationDependencyKeyResolverTest {
     }
 
     @Test
-    void resolveAnnotationTypeNameOrRootContainerTypeName_wildcardTypeShadowsPackagePrefix_preservesUnknownIdentity() {
+    void resolveOriginalGroupKey_wildcardTypeShadowsPackagePrefix_preservesUnknownIdentity() {
         // Given
         SpoonAstModel parsedModel = parseAstModelFromJavaFixtureResource(WILDCARD_PACKAGE_NAME_SHADOWING);
         CtCompilationUnit parsedCompilationUnit = parsedModel.getCompilationUnit();
@@ -801,59 +831,11 @@ class AnnotationDependencyKeyResolverTest {
                 requirePackageAnnotationAtSrcOffset(parsedCompilationUnit, annotationSrcStartOffset);
 
         // When
-        String identity =
-                resolver.resolveAnnotationCanonicalTypeNameOrGroupKey(annotationSrcStartOffset, writtenTypeName);
+        String identity = resolver.resolveOriginalGroupKey(annotationSrcStartOffset, writtenTypeName);
 
         // Then
         assertSourceAnnotationBinding(
                 parsedCompilationUnit, packageAnnotation, "annotationwildcardshadow.WildcardShadowAnnotationBase.Tag");
-        assertThat(identity).isEqualTo("?." + writtenTypeName);
-    }
-
-    @ParameterizedTest
-    @CsvSource({
-        "ExplicitTypeAfterStaticMember, Deprecated, java.lang.Deprecated",
-        "ExplicitTypeBeforeStaticMember, Deprecated, java.lang.Deprecated",
-        "UnresolvedStaticMember, Deprecated, ?.Deprecated",
-        "ResolvedStaticMemberImports, Deprecated, java.lang.Deprecated",
-        "ResolvedStaticMemberImports, SuppressWarnings, java.lang.SuppressWarnings"
-    })
-    void resolveOrderPreservationGroupKey_importPriority_returnsExpectedIdentity(
-            @NonNull String fixtureName, @NonNull String writtenTypeName, @NonNull String expectedIdentity) {
-        // Given
-        URL fixtureResource =
-                requireClasspathResourceUrl("/test-cases/core/spoon/valid/import-priority/" + fixtureName + ".java");
-        SpoonAstModel parsedModel = parseAstModelFromJavaFixtureResource(fixtureResource);
-        AnnotationDependencyKeyResolver resolver =
-                new AnnotationDependencyKeyResolver(parsedModel.getCompilationUnit());
-        int annotationSrcStartOffset = parsedModel.getSrcCode().indexOf("@" + writtenTypeName);
-
-        // When
-        String identity =
-                resolver.resolveAnnotationCanonicalTypeNameOrGroupKey(annotationSrcStartOffset, writtenTypeName);
-
-        // Then
-        assertThat(identity).isEqualTo(expectedIdentity);
-    }
-
-    @ParameterizedTest
-    @CsvSource({"shortName, Tag", "qualifiedName, java.lang.Deprecated"})
-    void resolveOrderPreservationGroupKey_matchingCanonicalNameWithUnavailableSupertype_preservesUnknownIdentity(
-            @NonNull String fieldName, @NonNull String writtenTypeName) {
-        // Given
-        SpoonAstModel parsedModel = parseAstModelFromJavaFixtureResource(INHERITED_NAME_SHADOWING);
-        CtCompilationUnit parsedCompilationUnit = parsedModel.getCompilationUnit();
-        CtType<?> annotationOwner = parsedCompilationUnit.getDeclaredTypes().getFirst();
-        CtAnnotation<?> annotationUse =
-                annotationOwner.getField(fieldName).getAnnotations().getFirst();
-        AnnotationDependencyKeyResolver resolver = new AnnotationDependencyKeyResolver(parsedCompilationUnit);
-
-        // When
-        String identity = resolver.resolveAnnotationCanonicalTypeNameOrGroupKey(
-                annotationUse.getPosition().getSourceStart(), writtenTypeName);
-
-        // Then
-        assertThat(formatCanonicalTypeName(annotationUse.getAnnotationType())).isEqualTo(writtenTypeName);
         assertThat(identity).isEqualTo("?." + writtenTypeName);
     }
 
@@ -980,7 +962,7 @@ class AnnotationDependencyKeyResolverTest {
         }
 
         @Test
-        void resolveOrderPreservationGroupKey_parsedRepeatableMetadata_sharesContainerKey() {
+        void resolveOriginalGroupKey_parsedRepeatableMetadata_sharesContainerKey() {
             // Given
             AnnotationDependencyKeyResolver resolver = new AnnotationDependencyKeyResolver(compilationUnit);
             List<CtAnnotation<?>> explicitContainerAnnotations =
@@ -993,11 +975,11 @@ class AnnotationDependencyKeyResolverTest {
                     .getFirst();
 
             // When
-            String containerKey = resolver.resolveAnnotationCanonicalTypeNameOrGroupKey(
+            String containerKey = resolver.resolveOriginalGroupKey(
                     containerAnnotation.getPosition().getSourceStart(), "Tags");
-            String repeatedKey = resolver.resolveAnnotationCanonicalTypeNameOrGroupKey(
+            String repeatedKey = resolver.resolveOriginalGroupKey(
                     repeatedAnnotation.getPosition().getSourceStart(), "Tag");
-            String qualifiedKey = resolver.resolveAnnotationCanonicalTypeNameOrGroupKey(
+            String qualifiedKey = resolver.resolveOriginalGroupKey(
                     qualifiedAnnotation.getPosition().getSourceStart(), "RepeatableAnnotationRuntimeOrder.Tag");
 
             // Then

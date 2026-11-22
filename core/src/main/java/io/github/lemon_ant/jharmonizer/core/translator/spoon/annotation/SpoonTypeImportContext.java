@@ -18,11 +18,11 @@ import spoon.reflect.declaration.CtType;
 @Getter(AccessLevel.PACKAGE)
 class SpoonTypeImportContext {
 
-    // TODO  Comment
+    /** Canonical names from definite single-type imports, used to confirm repeatable-container metadata identities. */
     @NonNull
     Set<String> canonicalSingleTypeNames;
 
-    // TODO  Comment
+    /** Definite single-type imports indexed by their final simple name for use-site lookup. */
     @NonNull
     Map<String, CtImport> singleTypeImportsBySimpleName;
 

@@ -117,12 +117,16 @@ For a confirmed type name, `computeRootGroupKey` walks the chain as follows.
    name. For example, a reference spelled through an unavailable inherited owner may still be an alias.
 
 External declarations can supply terminal names. The resolver reads repeatable metadata only from declarations in
-the current file. A source chain `Tag → Tags → TagGroups` gives all three types the `TagGroups` key. A malformed
-class literal, inconsistent references, or a cycle fails processing for that file. These invalid shapes are tested
-with deliberately modified Spoon models. [Metadata tests][metadata-tests]
+the current file. In the [nested container fixture][nested-container], `Tag` declares `@Repeatable(Tags.class)`
+and `Tags` declares `@Repeatable(TagGroups.class)`. The fragment `@Tags({@Tag("first")})` and the following
+fragment `@TagGroups({@Tags({@Tag("second"), @Tag("third")})})` both get the `TagGroups` key. A malformed class
+literal, inconsistent references, or a cycle fails processing for that file. These invalid shapes are tested with
+deliberately modified Spoon models. [Metadata tests][metadata-tests]
 
-The cache maps confirmed canonical names to terminal keys after a successful traversal. Each confirmed terminal also
-maps to itself. Unconfirmed terminals appear only as values, as in `demo.Tag → ?.library.Tags`.
+The cache maps confirmed canonical names to terminal keys after a successful traversal. The collector checks that each
+confirmed key passed to it maps to itself. The resolver registers this self-mapping after traversal, including for an
+imported container that appears only in metadata. Unconfirmed terminals appear only as values, as in
+`demo.Tag → ?.library.Tags`.
 
 A source `@Repeatable(library.Stamps.class)` and an unconfirmed `@library.Stamps` can share `?.library.Stamps`.
 An exact `import library.Stamps` allows `@Stamp` and `@Stamps` to share the confirmed key `library.Stamps`.
@@ -206,6 +210,7 @@ groups and whole annotation fragments, so nested argument arrays keep their orig
 [annotated-element]: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/reflect/AnnotatedElement.html
 [spelling-collision]: ../core/src/test/resources/test-cases/core/spoon/valid/qualified-annotation-spelling-collision/QualifiedAnnotationSpellingCollision.java
 [metadata-tests]: ../core/src/test/java/io/github/lemon_ant/jharmonizer/core/translator/spoon/annotation/AnnotationDependencyKeyResolverTest.java
+[nested-container]: ../core/src/test/resources/test-cases/core/e2e/reorder/40-nested-repeatable-annotation-order/input/NestedRepeatableAnnotationOrder.java
 [external-container]: ../core/src/test/resources/test-cases/core/spoon/valid/external-repeatable-container/ExternalRepeatableContainerUse.java
 [imported-container]: ../core/src/test/resources/test-cases/core/spoon/valid/imported-external-repeatable-container/ImportedExternalRepeatableContainer.java
 [defaulted-array]: ../core/src/test/resources/test-cases/core/e2e/reorder/44-defaulted-array-repeatable-container/input/DefaultedArrayRepeatableContainer.java

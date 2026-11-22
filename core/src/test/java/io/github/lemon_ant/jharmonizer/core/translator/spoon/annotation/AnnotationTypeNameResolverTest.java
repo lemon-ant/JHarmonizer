@@ -157,10 +157,8 @@ class AnnotationTypeNameResolverTest {
                 resolver.resolveAnnotationTypeName(containerSrcOffset, "Stamps");
         AnnotationTypeNameResolution stampTypeNameResolution =
                 resolver.resolveAnnotationTypeName(stampSrcOffset, "Stamp");
-        String stampDependencyKey =
-                dependencyResolver.resolveAnnotationCanonicalTypeNameOrGroupKey(stampSrcOffset, "Stamp");
-        String containerDependencyKey =
-                dependencyResolver.resolveAnnotationCanonicalTypeNameOrGroupKey(containerSrcOffset, "Stamps");
+        String stampDependencyKey = dependencyResolver.resolveOriginalGroupKey(stampSrcOffset, "Stamp");
+        String containerDependencyKey = dependencyResolver.resolveOriginalGroupKey(containerSrcOffset, "Stamps");
 
         // Then
         assertThat(containerUse.getAnnotationType().getDeclaration()).isNull();
@@ -193,8 +191,7 @@ class AnnotationTypeNameResolverTest {
         // When
         AnnotationTypeNameResolution typeNameResolution =
                 resolver.resolveAnnotationTypeName(srcOffset, writtenTypeName);
-        String dependencyKey =
-                dependencyResolver.resolveAnnotationCanonicalTypeNameOrGroupKey(srcOffset, writtenTypeName);
+        String dependencyKey = dependencyResolver.resolveOriginalGroupKey(srcOffset, writtenTypeName);
 
         // Then
         assertThat(annotationUse.getAnnotationType().getDeclaration()).isNotNull();
@@ -226,9 +223,8 @@ class AnnotationTypeNameResolverTest {
         Comparator<AnnotationDescriptor> nameComparator = Comparator.comparing(AnnotationDescriptor::getName);
 
         // When
-        String containerDependencyKey =
-                dependencyResolver.resolveAnnotationCanonicalTypeNameOrGroupKey(containerSrcOffset, "Owner.Tags");
-        String tagDependencyKey = dependencyResolver.resolveAnnotationCanonicalTypeNameOrGroupKey(tagSrcOffset, "Tag");
+        String containerDependencyKey = dependencyResolver.resolveOriginalGroupKey(containerSrcOffset, "Owner.Tags");
+        String tagDependencyKey = dependencyResolver.resolveOriginalGroupKey(tagSrcOffset, "Tag");
         Map<Integer, List<AnnotationSrcFragment>> annotationOrderByGroupSrcStart =
                 sortAnnotationGroups(List.of(originalGroup), nameComparator);
 
@@ -280,7 +276,7 @@ class AnnotationTypeNameResolverTest {
 
         // When
         AnnotationTypeNameResolution typeNameResolution = resolver.resolveAnnotationTypeName(srcOffset, "Tag");
-        String dependencyKey = dependencyResolver.resolveAnnotationCanonicalTypeNameOrGroupKey(srcOffset, "Tag");
+        String dependencyKey = dependencyResolver.resolveOriginalGroupKey(srcOffset, "Tag");
 
         // Then
         assertScannedUse(localScopeModel, srcOffset);
@@ -304,8 +300,7 @@ class AnnotationTypeNameResolverTest {
         // When
         AnnotationTypeNameResolution typeNameResolution =
                 resolver.resolveAnnotationTypeName(srcOffset, writtenTypeName);
-        String dependencyKey =
-                dependencyResolver.resolveAnnotationCanonicalTypeNameOrGroupKey(srcOffset, writtenTypeName);
+        String dependencyKey = dependencyResolver.resolveOriginalGroupKey(srcOffset, writtenTypeName);
 
         // Then
         // LocalAnnotationBase.Tag is declared in another fixture file; Spoon instead guesses a top-level Tag.
@@ -348,8 +343,7 @@ class AnnotationTypeNameResolverTest {
         // When
         AnnotationTypeNameResolution typeNameResolution =
                 resolver.resolveAnnotationTypeName(srcOffset, writtenTypeName);
-        String dependencyKey =
-                dependencyResolver.resolveAnnotationCanonicalTypeNameOrGroupKey(srcOffset, writtenTypeName);
+        String dependencyKey = dependencyResolver.resolveOriginalGroupKey(srcOffset, writtenTypeName);
 
         // Then
         assertThat(parsedModel.getCompilationUnit().getImports())
@@ -391,8 +385,7 @@ class AnnotationTypeNameResolverTest {
         // When
         AnnotationTypeNameResolution typeNameResolution =
                 resolver.resolveAnnotationTypeName(srcOffset, writtenTypeName);
-        String dependencyKey =
-                dependencyResolver.resolveAnnotationCanonicalTypeNameOrGroupKey(srcOffset, writtenTypeName);
+        String dependencyKey = dependencyResolver.resolveOriginalGroupKey(srcOffset, writtenTypeName);
 
         // Then
         assertThat(parsedModel.getCompilationUnit().getDeclaredTypes())
@@ -428,9 +421,8 @@ class AnnotationTypeNameResolverTest {
         AnnotationTypeNameResolution stampTypeNameResolution =
                 resolver.resolveAnnotationTypeName(stampSrcOffset, "Stamp");
         String containerDependencyKey =
-                dependencyResolver.resolveAnnotationCanonicalTypeNameOrGroupKey(containerSrcOffset, containerTypeName);
-        String stampDependencyKey =
-                dependencyResolver.resolveAnnotationCanonicalTypeNameOrGroupKey(stampSrcOffset, "Stamp");
+                dependencyResolver.resolveOriginalGroupKey(containerSrcOffset, containerTypeName);
+        String stampDependencyKey = dependencyResolver.resolveOriginalGroupKey(stampSrcOffset, "Stamp");
         List<Set<String>> dependencyKeys = dependencyResolver.collectConservativeOrderPreservationGroupKeys(
                 List.of(Set.of(containerDependencyKey), Set.of(stampDependencyKey)));
 
@@ -500,8 +492,7 @@ class AnnotationTypeNameResolverTest {
         // When
         AnnotationTypeNameResolution typeNameResolution =
                 moduleResolver.resolveAnnotationTypeName(srcOffset, writtenTypeName);
-        String dependencyKey =
-                dependencyResolver.resolveAnnotationCanonicalTypeNameOrGroupKey(srcOffset, writtenTypeName);
+        String dependencyKey = dependencyResolver.resolveOriginalGroupKey(srcOffset, writtenTypeName);
 
         // Then
         assertThat(moduleModel.getCompilationUnit().getDeclaredTypes()).isEmpty();
@@ -553,8 +544,7 @@ class AnnotationTypeNameResolverTest {
         // When
         AnnotationTypeNameResolution typeNameResolution =
                 resolver.resolveAnnotationTypeName(srcOffset, writtenTypeName);
-        String dependencyKey =
-                dependencyResolver.resolveAnnotationCanonicalTypeNameOrGroupKey(srcOffset, writtenTypeName);
+        String dependencyKey = dependencyResolver.resolveOriginalGroupKey(srcOffset, writtenTypeName);
 
         // Then
         assertScannedUse(parsedModel, srcOffset);
@@ -582,10 +572,8 @@ class AnnotationTypeNameResolverTest {
                 resolver.resolveAnnotationTypeName(srcOffset, writtenTypeName);
         AnnotationTypeNameResolution directTypeNameResolution =
                 resolver.resolveAnnotationTypeName(directSrcOffset, directTypeName);
-        String dependencyKey =
-                dependencyResolver.resolveAnnotationCanonicalTypeNameOrGroupKey(srcOffset, writtenTypeName);
-        String directDependencyKey =
-                dependencyResolver.resolveAnnotationCanonicalTypeNameOrGroupKey(directSrcOffset, directTypeName);
+        String dependencyKey = dependencyResolver.resolveOriginalGroupKey(srcOffset, writtenTypeName);
+        String directDependencyKey = dependencyResolver.resolveOriginalGroupKey(directSrcOffset, directTypeName);
         List<Set<String>> dependencyKeys = dependencyResolver.collectConservativeOrderPreservationGroupKeys(
                 List.of(Set.of(dependencyKey), Set.of(directDependencyKey)));
 
@@ -621,8 +609,7 @@ class AnnotationTypeNameResolverTest {
         // When
         AnnotationTypeNameResolution typeNameResolution =
                 resolver.resolveAnnotationTypeName(srcOffset, writtenTypeName);
-        String dependencyKey =
-                dependencyResolver.resolveAnnotationCanonicalTypeNameOrGroupKey(srcOffset, writtenTypeName);
+        String dependencyKey = dependencyResolver.resolveOriginalGroupKey(srcOffset, writtenTypeName);
 
         // Then
         assertThat(simpleModuleModel.getCompilationUnit().getDeclaredModule().getAnnotations())
@@ -649,8 +636,7 @@ class AnnotationTypeNameResolverTest {
         // When
         AnnotationTypeNameResolution typeNameResolution =
                 resolver.resolveAnnotationTypeName(srcOffset, writtenTypeName);
-        String dependencyKey =
-                dependencyResolver.resolveAnnotationCanonicalTypeNameOrGroupKey(srcOffset, writtenTypeName);
+        String dependencyKey = dependencyResolver.resolveOriginalGroupKey(srcOffset, writtenTypeName);
 
         // Then
         assertThat(SpoonTypeTreeUtils.streamAllTypes(srcQualifiedArrayModel.getCompilationUnit()))
@@ -695,8 +681,7 @@ class AnnotationTypeNameResolverTest {
         // When
         AnnotationTypeNameResolution typeNameResolution =
                 typeResolver.resolveAnnotationTypeName(srcOffset, writtenTypeName);
-        String dependencyKey =
-                dependencyResolver.resolveAnnotationCanonicalTypeNameOrGroupKey(srcOffset, writtenTypeName);
+        String dependencyKey = dependencyResolver.resolveOriginalGroupKey(srcOffset, writtenTypeName);
 
         // Then
         assertThat(boundTypeName).isEqualTo("lombok.EqualsAndHashCode.Exclude");
@@ -725,8 +710,7 @@ class AnnotationTypeNameResolverTest {
         // When
         AnnotationTypeNameResolution typeNameResolution =
                 resolver.resolveAnnotationTypeName(srcOffset, writtenTypeName);
-        String dependencyKey =
-                dependencyResolver.resolveAnnotationCanonicalTypeNameOrGroupKey(srcOffset, writtenTypeName);
+        String dependencyKey = dependencyResolver.resolveOriginalGroupKey(srcOffset, writtenTypeName);
 
         // Then
         assertThat(parsedModel.getCompilationUnit().getImports()).isEmpty();
@@ -754,8 +738,7 @@ class AnnotationTypeNameResolverTest {
         // When
         AnnotationTypeNameResolution typeNameResolution =
                 resolver.resolveAnnotationTypeName(srcOffset, writtenTypeName);
-        String dependencyKey =
-                dependencyResolver.resolveAnnotationCanonicalTypeNameOrGroupKey(srcOffset, writtenTypeName);
+        String dependencyKey = dependencyResolver.resolveOriginalGroupKey(srcOffset, writtenTypeName);
 
         // Then
         assertThat(parsedModel.getCompilationUnit().getDeclaredPackage().isUnnamedPackage())

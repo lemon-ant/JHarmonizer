@@ -15,7 +15,7 @@ import io.github.lemon_ant.jharmonizer.core.sorter.spoon.dependency_graph.Member
 import io.github.lemon_ant.jharmonizer.core.spoon.SpoonTypeUtils;
 import io.github.lemon_ant.jharmonizer.core.translator.spoon.SpoonAstModel;
 import io.github.lemon_ant.jharmonizer.core.translator.spoon.annotation.AnnotationSrcGroup.AnnotationSrcFragment;
-import java.io.File;
+import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -28,7 +28,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.Value;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.BooleanUtils;
-import org.jspecify.annotations.Nullable;
 import spoon.reflect.declaration.CtCompilationUnit;
 import spoon.reflect.declaration.CtType;
 import spoon.reflect.declaration.CtTypeMember;
@@ -58,9 +57,9 @@ public class SpoonSorter {
         CtCompilationUnit compilationUnit = claimCompilationUnitForSorting(spoonAstModel);
         Set<CtType<?>> sortingSkippedTypes = spoonAstModel.getOptOuts().getSortingSkippedTypes();
         boolean membersReordered = reorderTopLevelTypes(compilationUnit, compiledConfig.getTopLevelTypesOrdering());
-        File srcFile = compilationUnit.getFile();
+        Path srcPath = spoonAstModel.getPath();
         for (CtType<?> type : compilationUnit.getDeclaredTypes()) {
-            membersReordered |= sortTypeRecursively(type, sortingSkippedTypes, srcFile);
+            membersReordered |= sortTypeRecursively(srcPath, type, sortingSkippedTypes);
         }
         Map<Integer, List<AnnotationSrcFragment>> sortedAnnotationSrcFragmentsByGroupSrcStart =
                 SpoonAnnotationSorter.sort(
@@ -92,7 +91,6 @@ public class SpoonSorter {
     }
 
     @NonNull
-    // TODO Move to the ComparatorUtils?
     private static Comparator<CtType<?>> createTopLevelTypesComparator(
             CompiledTopLevelTypesOrdering compiledTopLevelTypesOrdering,
             CtType<?> mainType,
@@ -137,8 +135,7 @@ public class SpoonSorter {
                 createTopLevelTypesComparator(compiledTopLevelTypesOrdering, mainType, orderingComparator);
 
         ElementOrdering<CtType<?>> declaredTypeOrdering = OrderChangeCollector.collectOrderedElements(
-                declaredTypes.iterator(),
-                declaredTypes.stream().sorted(declaredTypeComparator));
+                declaredTypes.iterator(), declaredTypes.stream().sorted(declaredTypeComparator));
         compilationUnit.setDeclaredTypes(declaredTypeOrdering.getElementsInSortedOrder());
         return declaredTypeOrdering.isReordered();
     }
@@ -170,10 +167,7 @@ public class SpoonSorter {
     }
 
     /** Sorts nested types before the current type's member groups. An excluded type skips its entire subtree. */
-    private boolean sortTypeRecursively(
-            CtType<?> currentType,
-            Set<CtType<?>> sortingSkippedTypes, /*TODO We use only srcFile.getPath*/
-            @Nullable File srcFile) {
+    private boolean sortTypeRecursively(Path srcPath, CtType<?> currentType, Set<CtType<?>> sortingSkippedTypes) {
         if (sortingSkippedTypes.contains(currentType)) {
             return false;
         }
@@ -189,13 +183,13 @@ public class SpoonSorter {
         if (log.isDebugEnabled()) {
             log.debug(
                     "Root group selected: file={}, class={}, group={}",
-                    srcFile != null ? srcFile.getPath() : "<virtual>",
+                    srcPath,
                     currentType.getQualifiedName(),
                     rootMemberGroup.getName() != null ? rootMemberGroup.getName() : "<unnamed>");
         }
         boolean nestedMembersReordered = false;
         for (CtType<?> nestedType : currentType.getNestedTypes()) {
-            nestedMembersReordered |= sortTypeRecursively(nestedType, sortingSkippedTypes, srcFile);
+            nestedMembersReordered |= sortTypeRecursively(srcPath, nestedType, sortingSkippedTypes);
         }
         if (currentType.getTypeMembers().size() <= MAX_MEMBERS_WITHOUT_SORTING) {
             return nestedMembersReordered;

@@ -30,7 +30,8 @@ The printer generates layout and keeps the copied source text, including declara
 | `SpoonSrcPrinter` | Stateless serialization entry point with explicit configuration |
 | `SpoonSrcPrinter.Serialization` | Per-call state, declaration layout, member spacing and boundaries, skipped-type ranges |
 | `SrcPrinterOutput` | Source slices and tails, annotation-group replacements, indentation, line separator detection, output offsets |
-| `SpoonTypeMemberUtils` | Explicit members, effective source boundaries and comment attribution |
+| `SpoonTypeUtils` | Explicit source members and effective member starts shared across stages |
+| `SpoonTypeMemberUtils` | Effective member ends and comment attribution for printing |
 | `SrcCodeUtils` | Shared source-fragment boundary operations |
 | `SpoonGroupSeparatorUtils` | Assigning separators and resolving their kind and header text |
 
@@ -52,6 +53,13 @@ directly. Interior line endings remain unchanged; generated lines use the domina
 CRLF, LF, CR tie precedence. The complete serialized source is not cached.
 
 Each call creates a private `Serialization` with its own configuration reference, output buffer and range map.
+
+When Spoon leaves leading comments outside the first type's reported range, the printer finds the adjacent
+comment block. A blank line separates the block from the type. In a block reaching the beginning of the file,
+comments before the first JavaDoc stay in the file preamble, while that JavaDoc and the comments after it move with
+the type. A block without JavaDoc stays in the preamble if it reaches the beginning of the file. Adjacency uses Java
+whitespace after Unicode translation. For example, the original spelling `/** docs */\u000a\u0020class B {}`
+contains one line break and one space, and the printer preserves both escapes when moving the comment with `B`.
 
 ## Annotation group rendering
 

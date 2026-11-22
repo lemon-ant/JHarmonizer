@@ -106,10 +106,12 @@ tries eligible types from the latest reported start to the earliest, normally in
 inside `Outer.Inner` normally yields `[Outer.Inner, Outer]`. A package or module annotation normally yields an empty
 list. An annotation on a type declaration can precede the type's reported start and fall outside the list.
 
-Local and anonymous classes can contribute visible inherited types. The resolver includes them in the enclosing-type
-index. The separate index of canonical declarations starts at top-level types and follows declared member types.
-Java permits annotation interfaces as top-level or member declarations and prohibits declarations within local or
-anonymous types, including indirect nesting. [JLS §9.6].
+Local and anonymous classes can contribute visible inherited types. The resolver checks their ranges as well.
+`CtCompilationUnit.getDeclaredTypes()` supplies the top-level roots. The collector walks Spoon's AST under each root
+to reach local classes inside blocks and anonymous classes inside expressions. The separate index of canonical
+declarations starts at top-level types and follows declared member types. Java permits annotation interfaces as
+top-level or member declarations and prohibits declarations within local or anonymous types, including indirect
+nesting. [JLS §9.6].
 
 In the local and anonymous class fixture, the outer class's field uses the top-level `Tag`. For fields in two classes
 that extend an unavailable `LocalAnnotationBase`, stage 1 retains unconfirmed `Tag` before the resolver can reach the
@@ -215,6 +217,12 @@ compiles and uses `unavailable.library.Deprecated`. Spoon 11.5.0 on JDK 21, pars
 mode, can report `java.lang.Deprecated` for the use. The ordinary single import still gives the resolver
 `unavailable.library.Deprecated`.
 
+The single static import `import static annotationimports.InheritedStaticImportTypeAndField.Owner.Tag;` introduces
+both a field `Tag` declared by `Owner` and an annotation type `Tag` inherited from `Base`. The source compiles with
+`@Tag`. Spoon 11.5.0 records only the field reference because its import builder checks the owner's directly declared
+nested types. The resolver treats `Tag` as a blocker because the field reference leaves annotation identity
+uncertain. [Inherited static import fixture], [Spoon import builder].
+
 ## 4. Confirm Spoon's binding to a declaration in this file
 
 Stage 4 looks up the AST binding by the offset of the annotation use and calls `getDeclaration()` on its type
@@ -235,10 +243,16 @@ A binding to a source declaration still needs evidence that the written path den
 3. Confirm the AST binding only when the package-qualified path or at least one wildcard owner found the same
    canonical annotation name and no check blocked it. Otherwise return `UNRESOLVED`.
 
-The parser indexes source owners by import identity. A wildcard member reference supplies its owner declaration.
-Spoon 11.5.0 can leave `import demo.Owner.*;` unresolved even when the file declares `Owner`. The parser then looks
-up `demo.Owner` in the source declaration index. The written path starts at an imported member of that owner.
-[Spoon import builder].
+The parser indexes source owners by import identity. The written path starts at an imported member of the owner.
+Spoon 11.5.0 builds the following model forms. [Spoon import builder].
+
+| Import example | Spoon representation | Source owner preparation |
+|---|---|---|
+| `import static annotationwildcarddeclarations.WildcardAnnotationOwners.*;` | `CtTypeMemberWildcardImportReference` for the available owner | The reference supplies the owner declaration from the same file. [Source wildcard owners fixture] |
+| `import static java.lang.annotation.ElementType.*;` | `CtTypeMemberWildcardImportReference` for the available JDK type | The reference has no declaration in the source model. [Source wildcard owners fixture] |
+| `import annotationordinarywildcard.WildcardOwner.*;` | `CtUnresolvedImport` because Spoon looks for a package with that name | Remove the wildcard suffix and find the declared type in the source index. [Ordinary wildcard fixture] |
+| `import static wildcardshadowlibrary.ImportedAnnotationOwner.*;` | `CtUnresolvedImport` because the owner is unavailable | No source declaration matches the owner name. [Wildcard shadowing fixture] |
+| `import java.util.*;` | `CtPackageReference` for the resolved package | The import has no declaring owner type. |
 
 In the package binding fixture, `@annotationbindings.PackageAnnotationDerived.Tag` has no enclosing type. Stage 2
 has no top-level type named `annotationbindings`, and stage 3 has no matching import. Stage 4 strips the package
@@ -331,6 +345,9 @@ identity remain unconfirmed. [JLS §6.5.4–6.5.5].
 [Competing branch fixture]: ../core/src/test/resources/test-cases/core/spoon/invalid/competing-inherited-annotation-branch/package-info.java
 [Multi-hop fixture]: ../core/src/test/resources/test-cases/core/spoon/valid/multihop-annotation-binding/package-info.java
 [Import-priority fixture]: ../core/src/test/resources/test-cases/core/spoon/valid/import-priority/ExplicitTypeAfterStaticMember.java
+[Inherited static import fixture]: ../core/src/test/resources/test-cases/core/spoon/valid/import-priority/InheritedStaticImportTypeAndField.java
+[Source wildcard owners fixture]: ../core/src/test/resources/test-cases/core/spoon/valid/wildcard-owner-source-declarations/package-info.java
+[Ordinary wildcard fixture]: ../core/src/test/resources/test-cases/core/spoon/invalid/ordinary-wildcard-unavailable-annotation-binding/package-info.java
 [Package binding fixture]: ../core/src/test/resources/test-cases/core/spoon/valid/package-annotation-binding/package-info.java
 [Wildcard shadowing fixture]: ../core/src/test/resources/test-cases/core/spoon/invalid/wildcard-package-name-shadowing/package-info.java
 [Module package-owner test]: ../core/src/test/java/io/github/lemon_ant/jharmonizer/core/translator/spoon/annotation/ModuleAnnotationTypeNameResolverTest.java

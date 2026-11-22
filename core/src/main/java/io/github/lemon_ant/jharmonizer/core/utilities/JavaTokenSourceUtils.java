@@ -11,14 +11,27 @@ import lombok.Getter;
 import lombok.NonNull;
 import lombok.Value;
 import lombok.experimental.UtilityClass;
+import org.eclipse.jdt.core.compiler.IScanner;
 import org.eclipse.jdt.core.compiler.ITerminalSymbols;
+import org.eclipse.jdt.internal.compiler.classfmt.ClassFileConstants;
+import org.eclipse.jdt.internal.core.util.PublicScanner;
 
 /**
- * Measures original Java token spellings in UTF-16 code units and reads text-block tokens.
- * Both operations require complete token ranges from the JDT lexer.
+ * Creates Java token scanners and reads or measures validated source ranges.
  */
 @UtilityClass
 public class JavaTokenSourceUtils {
+    private static final char BACKSLASH = '\\';
+
+    /** Creates a Java 21 scanner that emits comments and skips whitespace. */
+    @NonNull
+    public static IScanner createCommentTokenScanner(@NonNull String srcCode) {
+        // PublicScanner supplies JDT tokens without the Eclipse platform classes required by ToolFactory.
+        IScanner scanner = new PublicScanner(
+                true, false, false, ClassFileConstants.JDK21, ClassFileConstants.JDK21, null, null, true, false, false);
+        scanner.setSource(srcCode.toCharArray());
+        return scanner;
+    }
 
     /**
      * Measures the original token spelling, excluding line-comment terminators and incidental text-block
@@ -60,15 +73,31 @@ public class JavaTokenSourceUtils {
                 + translatedText.substring(3, translatedText.length() - 3).stripIndent() + "\"\"\"";
     }
 
-    /** Measures comment text in original UTF-16 units, excluding physical or Unicode-escaped line terminators. */
-    private static int measureLineCommentSrcLength(String srcCode, int start, int endExclusive) {
+    /**
+     * Reads a validated source range after Java Unicode translation.
+     * The start must be a lexical boundary where no preceding backslash can affect translation.
+     */
+    @NonNull
+    public static String readTranslatedSource(@NonNull String srcCode, int start, int endExclusive) {
+        if (findFirstBackslash(srcCode, start, endExclusive) < endExclusive) {
+            return translateTokenSource(srcCode, start, endExclusive).getTranslatedText();
+        }
+        return srcCode.substring(start, endExclusive);
+    }
+
+    private static int findFirstBackslash(String srcCode, int start, int endExclusive) {
         int backslashOffset = start;
-        while (backslashOffset < endExclusive && srcCode.charAt(backslashOffset) != '\\') {
+        while (backslashOffset < endExclusive && srcCode.charAt(backslashOffset) != BACKSLASH) {
             backslashOffset++;
         }
+        return backslashOffset;
+    }
+
+    /** Measures comment text in original UTF-16 units, excluding physical or Unicode-escaped line terminators. */
+    private static int measureLineCommentSrcLength(String srcCode, int start, int endExclusive) {
         // Java string notation: "// note\n" has raw length 8; "// note\\u000a" and "// note\\u000d" have length 13.
         // Each measures 7. "// note\\u000d\\u000a" has raw length 19 and also measures 7, excluding both escapes.
-        if (backslashOffset == endExclusive) {
+        if (findFirstBackslash(srcCode, start, endExclusive) == endExclusive) {
             // No backslashes means Unicode translation leaves this token unchanged; its original offsets suffice.
             // Trim the physical CR/LF suffix directly in the original source without translating or mapping offsets.
             return findTrailingLineSeparatorsStart(start, endExclusive, srcCode) - start;
@@ -136,7 +165,7 @@ public class JavaTokenSourceUtils {
             // Two raw backslashes before u0041 remain literal; a backslash produced by an escape is not recursive.
             // Java string notation: "\\u0061" -> "a"; "\\\\u0061" -> "\\\\u0061";
             // "\\u005c\\u0061" -> "\\a", but "\\u005cu0061" -> "\\u0061" without another translation pass.
-            if (character == '\\'
+            if (character == BACKSLASH
                     && (precedingUnicodeEscape || consecutiveBackslashes % 2 == 0)
                     && srcOffset < endExclusive
                     && srcCode.charAt(srcOffset) == 'u') {
@@ -152,7 +181,7 @@ public class JavaTokenSourceUtils {
                 precedingUnicodeEscape = false;
             }
             translatedText.append(character);
-            consecutiveBackslashes = character == '\\' ? consecutiveBackslashes + 1 : 0;
+            consecutiveBackslashes = character == BACKSLASH ? consecutiveBackslashes + 1 : 0;
         }
         srcOffsets[translatedText.length()] = endExclusive;
         return new TranslatedTokenSource(srcOffsets, translatedText.toString());

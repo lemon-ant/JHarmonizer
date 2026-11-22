@@ -22,32 +22,31 @@ import spoon.reflect.reference.CtTypeReference;
 /** Resolves annotation names through declared and inherited member types in one source file. */
 final class AnnotationTypeNameFromDeclarationsResolver {
 
+    /** Original Spoon model used for top-level lookup, package recognition, and source parent identity checks. */
     @NonNull
-    // TODO Comment
     private final CtCompilationUnit compilationUnit;
 
     /** Available source owners indexed by their original imports; an absent entry denotes an unavailable owner. */
     @NonNull
     private final Map<CtImport, CtType<?>> srcOwnerTypesByWildcardImport;
 
-    // TODO Check the comment rightness
-    /** All type visibility scopes, including local and anonymous types omitted from canonical declaration indexes. */
+    /** Type declarations checked for range containment, including local and anonymous classes. */
     @NonNull
-    private final List<CtType<?>> srcTypeScopes;
+    private final List<CtType<?>> srcTypes;
 
     /** All wildcard imports in the order supplied by Spoon. */
     @NonNull
     private final List<CtImport> wildcardImportsInModelOrder;
 
     /**
-     * Prepares source type scopes and retains the required wildcard-import facts from the shared SpoonTypeImportContext.
+     * Collects source types for enclosing-type lookup and retains the wildcard-import facts.
      * @param compilationUnit original Spoon model of the source file
      * @param typeImportContext prepared import facts from the same original source-file model
      */
     AnnotationTypeNameFromDeclarationsResolver(
             @NonNull CtCompilationUnit compilationUnit, @NonNull SpoonTypeImportContext typeImportContext) {
         this.compilationUnit = compilationUnit;
-        srcTypeScopes = SpoonTypeTreeUtils.collectSrcTypeScopes(compilationUnit);
+        srcTypes = SpoonTypeTreeUtils.collectSrcTypes(compilationUnit);
         wildcardImportsInModelOrder = typeImportContext.getWildcardImportsInModelOrder();
         srcOwnerTypesByWildcardImport = typeImportContext.getSrcOwnerTypesByWildcardImport();
     }
@@ -92,7 +91,7 @@ final class AnnotationTypeNameFromDeclarationsResolver {
     CanonicalAnnotationTypeNameLookupResult resolveCanonicalAnnotationTypeNameInEnclosingTypes(
             int annotationUseSrcStartOffset, @NonNull String writtenAnnotationTypeName) {
         List<CtType<?>> enclosingTypesInInnerToOuterOrder =
-                SpoonTypeTreeUtils.collectEnclosingSrcTypes(srcTypeScopes, annotationUseSrcStartOffset);
+                SpoonTypeTreeUtils.collectEnclosingSrcTypes(srcTypes, annotationUseSrcStartOffset);
         // Any annotation use inside an indexed type's valid Spoon-reported range enters this loop, including
         // ordinary field, method, parameter and type-use annotations; nested types are not required.
         // class Example { @Tag int value; } gives [Example]; inside Outer.Inner the list is [Outer.Inner, Outer].
@@ -103,7 +102,7 @@ final class AnnotationTypeNameFromDeclarationsResolver {
             // In Outer.Inner extends lib.Base, an unavailable Base.Tag can shadow Outer.Tag.
             // Resolve the written path in this scope before moving outward or accepting a later AST binding.
             CanonicalAnnotationTypeNameLookupResult enclosingTypeLookup =
-                    resolveCanonicalAnnotationTypeNameInSrcTypeScope(enclosingType, writtenAnnotationTypeName);
+                    resolveCanonicalAnnotationTypeNameFromLookupType(enclosingType, writtenAnnotationTypeName);
             if (enclosingTypeLookup.isTerminal()) {
                 return enclosingTypeLookup;
             }
@@ -125,7 +124,7 @@ final class AnnotationTypeNameFromDeclarationsResolver {
                 .filter(srcType -> startsWithTypeName(writtenAnnotationTypeName, srcType.getSimpleName()))
                 .findFirst();
         return srcPathRootType
-                .map(ctType -> resolveCanonicalAnnotationTypeNameInSrcTypeScope(ctType, writtenAnnotationTypeName))
+                .map(rootType -> resolveCanonicalAnnotationTypeNameFromLookupType(rootType, writtenAnnotationTypeName))
                 .orElse(CanonicalAnnotationTypeNameLookupResult.NOT_FOUND);
     }
 
@@ -155,12 +154,12 @@ final class AnnotationTypeNameFromDeclarationsResolver {
                 return false;
             }
             // Wildcard lookup begins with a member of the imported owner.
-            CanonicalAnnotationTypeNameLookupResult importedScopeLookup =
+            CanonicalAnnotationTypeNameLookupResult importedMemberLookup =
                     resolveAnnotationTypeNameInSrcTypeHierarchy(importedOwnerType, writtenAnnotationTypeName, false);
-            if (!importedScopeLookup.isTerminal()) {
+            if (!importedMemberLookup.isTerminal()) {
                 continue;
             }
-            if (!boundTypeName.equals(importedScopeLookup.getCanonicalAnnotationTypeName())) {
+            if (!boundTypeName.equals(importedMemberLookup.getCanonicalAnnotationTypeName())) {
                 return false;
             }
             hasSrcDeclarationMatchingBoundTypeName = true;
@@ -175,11 +174,11 @@ final class AnnotationTypeNameFromDeclarationsResolver {
      */
     @NonNull
     private CanonicalAnnotationTypeNameLookupResult resolveAnnotationTypeNameInSrcTypeHierarchy(
-            CtType<?> scopeType, String relativeAnnotationTypeName, boolean scopeTypeMatchesWrittenPrefix) {
-        CtType<?> currentOwnerType = scopeType;
+            CtType<?> initialLookupType, String relativeAnnotationTypeName, boolean lookupTypeMatchesWrittenPrefix) {
+        CtType<?> currentOwnerType = initialLookupType;
         // Tracks matched written-name segments, not merely visited/resolved superclasses.
         // The caller may already have matched and removed the initial owner's prefix, e.g. "Owner.".
-        boolean hasMatchedPath = scopeTypeMatchesWrittenPrefix;
+        boolean hasMatchedPath = lookupTypeMatchesWrittenPrefix;
         for (String nestedMemberTypeName : relativeAnnotationTypeName.split("\\.")) {
             CtType<?> declaredMemberType = currentOwnerType.getNestedType(nestedMemberTypeName);
             if (declaredMemberType == null) {
@@ -217,6 +216,24 @@ final class AnnotationTypeNameFromDeclarationsResolver {
         return new CanonicalAnnotationTypeNameLookupResult(currentOwnerType);
     }
 
+    /**
+     * Resolves the complete annotation name; intermediate owners may be ordinary types.
+     */
+    @NonNull
+    private CanonicalAnnotationTypeNameLookupResult resolveCanonicalAnnotationTypeNameFromLookupType(
+            CtType<?> initialLookupType, String writtenAnnotationTypeName) {
+        if (writtenAnnotationTypeName.equals(initialLookupType.getSimpleName())) {
+            return new CanonicalAnnotationTypeNameLookupResult(initialLookupType);
+        }
+        String lookupTypePrefix = initialLookupType.getSimpleName() + '.';
+        boolean hasMatchedPath = writtenAnnotationTypeName.startsWith(lookupTypePrefix);
+        String relativeAnnotationTypeName = hasMatchedPath
+                ? writtenAnnotationTypeName.substring(lookupTypePrefix.length())
+                : writtenAnnotationTypeName;
+        return resolveAnnotationTypeNameInSrcTypeHierarchy(
+                initialLookupType, relativeAnnotationTypeName, hasMatchedPath);
+    }
+
     @NonNull
     private CanonicalAnnotationTypeNameLookupResult
             resolveCanonicalAnnotationTypeNameInSrcRootTypeTreesWithPackagePrefix(
@@ -231,21 +248,5 @@ final class AnnotationTypeNameFromDeclarationsResolver {
                 ? resolveCanonicalAnnotationTypeNameInSrcRootTypeTrees(
                         writtenPackageQualifiedAnnotationTypeName.substring(packagePrefix.length()))
                 : CanonicalAnnotationTypeNameLookupResult.NOT_FOUND;
-    }
-
-    /**
-     * Resolves the complete annotation name; intermediate owners may be ordinary types.
-     */
-    @NonNull
-    private CanonicalAnnotationTypeNameLookupResult resolveCanonicalAnnotationTypeNameInSrcTypeScope(
-            CtType<?> scopeType, String writtenAnnotationTypeName) {
-        if (writtenAnnotationTypeName.equals(scopeType.getSimpleName())) {
-            return new CanonicalAnnotationTypeNameLookupResult(scopeType);
-        }
-        String scopePrefix = scopeType.getSimpleName() + '.';
-        boolean hasMatchedPath = writtenAnnotationTypeName.startsWith(scopePrefix);
-        String relativeAnnotationTypeName =
-                hasMatchedPath ? writtenAnnotationTypeName.substring(scopePrefix.length()) : writtenAnnotationTypeName;
-        return resolveAnnotationTypeNameInSrcTypeHierarchy(scopeType, relativeAnnotationTypeName, hasMatchedPath);
     }
 }

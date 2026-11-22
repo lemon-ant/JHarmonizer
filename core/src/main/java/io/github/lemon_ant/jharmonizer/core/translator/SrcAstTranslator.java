@@ -82,7 +82,6 @@ public final class SrcAstTranslator {
         SpoonAstModel spoonASTModel = parsingTimedResult.getResult();
         CtCompilationUnit compilationUnit = spoonASTModel.getCompilationUnit();
 
-        // TODO It doesn't work String originalSrcCode = compilationUnit.getOriginalSourceCode();
         // Summarize the existing subtree counts in one pass without aggregate type/member lists.
         // Spoon includes each type itself and implicit members; nested subtrees contribute to each enclosing count.
         IntSummaryStatistics memberCountsByType = streamAllTypes(compilationUnit)

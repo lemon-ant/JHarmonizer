@@ -6,8 +6,8 @@ import static io.github.lemon_ant.jharmonizer.core.config.unified.UnifiedSeparat
 import static io.github.lemon_ant.jharmonizer.core.config.unified.UnifiedSeparator.NEW_LINE;
 import static io.github.lemon_ant.jharmonizer.core.spoon.SpoonGroupSeparatorUtils.resolveSeparator;
 import static io.github.lemon_ant.jharmonizer.core.spoon.SpoonTypeUtils.findEffectiveMemberStart;
+import static io.github.lemon_ant.jharmonizer.core.spoon.SpoonTypeUtils.streamExplicitSrcTypeMembers;
 import static io.github.lemon_ant.jharmonizer.core.translator.spoon.SpoonTypeMemberUtils.findEffectiveMemberEnd;
-import static io.github.lemon_ant.jharmonizer.core.translator.spoon.SpoonTypeMemberUtils.findExplicitTypeMembers;
 import static io.github.lemon_ant.jharmonizer.core.translator.spoon.SpoonTypeMemberUtils.findLeadingTypeCommentStart;
 import static io.github.lemon_ant.jharmonizer.core.translator.spoon.SpoonTypeMemberUtils.hasLeadingCommentOnSeparateLine;
 import static io.github.lemon_ant.jharmonizer.core.translator.spoon.SpoonTypeMemberUtils.hasMatchingLeadingComment;
@@ -122,7 +122,7 @@ public final class SpoonSrcPrinter {
                 sortingSkippedTypeRanges.put(type, new SrcCharacterRange(start, srcPrinterOutput.getPrintedLength()));
                 return;
             }
-            List<CtTypeMember> members = findExplicitTypeMembers(type);
+            List<CtTypeMember> members = streamExplicitSrcTypeMembers(type).toList();
             if (members.isEmpty()) {
                 srcPrinterOutput.printFragment(typeStart, position.getSourceEnd());
                 return;
