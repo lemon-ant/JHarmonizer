@@ -100,16 +100,16 @@ public class MemberRelocationPrinter {
                 ? firstMember.getDeclaringType().getQualifiedName()
                 : "<file root>";
         sb.append(String.format("  [%d] %s:", index, typeName));
-        if (relocation.getSortedPredecessor() != null) {
+        CtTypeMember sortedPredecessor = relocation.getSortedPredecessor();
+        if (sortedPredecessor != null) {
             sb.append(lineSeparator())
-                    .append(String.format(
-                            "        %s", renderDeclarationHeader(relocation.getSortedPredecessor(), style)));
+                    .append(String.format("        %s", renderDeclarationHeader(sortedPredecessor, style)));
         }
         appendChunkLines(sb, relocation.getRelocatedMembers(), style);
-        if (relocation.getSortedSuccessor() != null) {
+        CtTypeMember sortedSuccessor = relocation.getSortedSuccessor();
+        if (sortedSuccessor != null) {
             sb.append(lineSeparator())
-                    .append(String.format(
-                            "        %s", renderDeclarationHeader(relocation.getSortedSuccessor(), style)));
+                    .append(String.format("        %s", renderDeclarationHeader(sortedSuccessor, style)));
         }
     }
 }

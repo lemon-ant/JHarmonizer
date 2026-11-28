@@ -56,7 +56,7 @@ push branches without needing write access to the upstream repository.
 | Requirement | Version |
 |-------------|---------|
 | JDK         | 21 (required by Maven Enforcer) |
-| Maven       | 3.6.3 or newer |
+| Maven       | 3.9.9 or newer |
 
 The simplest way to get the right JDK is via [SDKMAN!](https://sdkman.io/):
 

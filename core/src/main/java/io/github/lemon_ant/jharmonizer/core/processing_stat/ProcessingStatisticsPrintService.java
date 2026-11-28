@@ -107,19 +107,20 @@ public class ProcessingStatisticsPrintService {
                 unexpectedErrorCount > 0 ? ", " + unexpectedErrorCount + " unexpected error(s)" : "");
     }
 
-    private static void addSizeBoundaryPaths(
-            @NonNull List<String> reportLines, @NonNull AggregatedProcessingStatistic stats) {
-        if (stats.getSmallestFile() == null && stats.getLargestFile() == null) {
+    private static void addSizeBoundaryPaths(List<String> reportLines, AggregatedProcessingStatistic stats) {
+        FileProcessingStatistic smallestFile = stats.getSmallestFile();
+        FileProcessingStatistic largestFile = stats.getLargestFile();
+        if (smallestFile == null && largestFile == null) {
             return;
         }
         reportLines.add("Size boundary files:");
-        if (stats.getSmallestFile() != null) {
-            reportLines.add("- Min size file: "
-                    + abbreviatePathForDisplay(stats.getSmallestFile().getPath(), DETAIL_PATH_MAX_LENGTH));
+        if (smallestFile != null) {
+            reportLines.add(
+                    "- Min size file: " + abbreviatePathForDisplay(smallestFile.getPath(), DETAIL_PATH_MAX_LENGTH));
         }
-        if (stats.getLargestFile() != null) {
-            reportLines.add("- Max size file: "
-                    + abbreviatePathForDisplay(stats.getLargestFile().getPath(), DETAIL_PATH_MAX_LENGTH));
+        if (largestFile != null) {
+            reportLines.add(
+                    "- Max size file: " + abbreviatePathForDisplay(largestFile.getPath(), DETAIL_PATH_MAX_LENGTH));
         }
     }
 

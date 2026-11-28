@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package io.github.lemon_ant.jharmonizer.core;
 
+import static org.apache.commons.lang3.ObjectUtils.isNotEmpty;
 import static org.apache.commons.lang3.StringUtils.isNotBlank;
 
 import io.github.lemon_ant.jharmonizer.core.config.ConfigurationManager;
@@ -23,6 +24,7 @@ import io.github.lemon_ant.jharmonizer.core.processing_stat.PathDisplayFormatUti
 import io.github.lemon_ant.jharmonizer.core.processing_stat.ProcessingStatisticsMode;
 import io.github.lemon_ant.jharmonizer.core.processing_stat.ProcessingStatisticsPrintService;
 import io.github.lemon_ant.jharmonizer.core.sorter.Sorter;
+import io.github.lemon_ant.jharmonizer.core.spoon.MemberRelocation;
 import io.github.lemon_ant.jharmonizer.core.translator.spoon.MemberRelocationPrinter;
 import io.github.lemon_ant.jharmonizer.core.translator.spoon.PrinterConfig;
 import io.github.lemon_ant.jharmonizer.core.utilities.JvmShutdownSignal;
@@ -216,10 +218,9 @@ public final class SrcProcessor {
     }
 
     private static void logOrderingAndFormattingViolations(FileProcessingResult fileProcessingResult) {
-        if (fileProcessingResult.getMemberRelocations() != null
-                && !fileProcessingResult.getMemberRelocations().isEmpty()) {
-            log.error(MemberRelocationPrinter.printRelocations(
-                    fileProcessingResult.getPath(), fileProcessingResult.getMemberRelocations()));
+        Collection<MemberRelocation> memberRelocations = fileProcessingResult.getMemberRelocations();
+        if (isNotEmpty(memberRelocations)) {
+            log.error(MemberRelocationPrinter.printRelocations(fileProcessingResult.getPath(), memberRelocations));
         }
         String diff = fileProcessingResult.getDiff();
         if (isNotBlank(diff)) {

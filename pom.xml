@@ -56,30 +56,30 @@ SPDX-License-Identifier: Apache-2.0
     <properties>
         <!-- Late-bound by Surefire so JaCoCo can inject its test agent without leaving an unresolved @{argLine}. -->
         <argLine/>
-        <central-publishing-maven-plugin.version>0.10.0</central-publishing-maven-plugin.version>
+        <central-publishing-maven-plugin.version>0.12.0</central-publishing-maven-plugin.version>
         <!-- Late-bound by Failsafe so integration-test coverage can inject its agent without unresolved placeholders. -->
         <failsafeArgLine/>
         <glob-path-finder.version>1.1.0</glob-path-finder.version>
-        <jackson.version>2.21.3</jackson.version>
-        <jacoco-maven-plugin.version>0.8.14</jacoco-maven-plugin.version>
+        <jackson.version>2.23.0</jackson.version>
+        <jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
         <jacoco.minimum.branch.coverage>0.85</jacoco.minimum.branch.coverage>
         <jacoco.minimum.line.coverage>0.85</jacoco.minimum.line.coverage>
         <jharmonizer-maven-plugin.version>1.0.1</jharmonizer-maven-plugin.version>
         <jmh.version>1.37</jmh.version>
-        <jspecify.version>1.0.0</jspecify.version>
-        <license-maven-plugin.version>5.0.0</license-maven-plugin.version>
+        <jspecify.version>1.0.1</jspecify.version>
+        <license-maven-plugin.version>5.1.2</license-maven-plugin.version>
         <lombok-maven-plugin.version>1.18.20.0</lombok-maven-plugin.version>
-        <lombok.version>1.18.46</lombok.version>
+        <lombok.version>1.18.48</lombok.version>
         <maven-clean-plugin.version>3.5.0</maven-clean-plugin.version>
-        <maven-dependency-plugin.version>3.9.0</maven-dependency-plugin.version>
-        <maven-deploy-plugin.version>3.1.4</maven-deploy-plugin.version>
+        <maven-dependency-plugin.version>3.11.0</maven-dependency-plugin.version>
+        <maven-deploy-plugin.version>3.2.0</maven-deploy-plugin.version>
         <maven-gpg-plugin.version>3.2.8</maven-gpg-plugin.version>
-        <maven-install-plugin.version>3.1.4</maven-install-plugin.version>
+        <maven-install-plugin.version>3.2.0</maven-install-plugin.version>
         <maven-javadoc-plugin.version>3.12.0</maven-javadoc-plugin.version>
         <maven-pmd-plugin.version>3.28.0</maven-pmd-plugin.version>
         <maven-project-info-reports-plugin.version>3.9.0</maven-project-info-reports-plugin.version>
         <maven-resources-plugin.version>3.5.0</maven-resources-plugin.version>
-        <maven-site-plugin.version>3.21.0</maven-site-plugin.version>
+        <maven-site-plugin.version>3.22.0</maven-site-plugin.version>
         <maven-source-plugin.version>3.4.0</maven-source-plugin.version>
         <maven.compiler.release>17</maven.compiler.release>
         <maven.compiler.testRelease>21</maven.compiler.testRelease>
@@ -91,15 +91,15 @@ SPDX-License-Identifier: Apache-2.0
             and remains compatible when dynamic attach is disabled by default.
         -->
         <mockito.agent.argLine>"-javaagent:${maven.repo.local}/org/mockito/mockito-core/${mockito.version}/mockito-core-${mockito.version}.jar"</mockito.agent.argLine>
-        <mockito.version>5.23.0</mockito.version>
-        <palantir-java-format.version>2.100.0</palantir-java-format.version>
-        <pmd.version>7.24.0</pmd.version>
+        <mockito.version>5.25.0</mockito.version>
+        <palantir-java-format.version>2.103.0</palantir-java-format.version>
+        <pmd.version>7.30.0</pmd.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <sortpom-maven-plugin.version>4.0.0</sortpom-maven-plugin.version>
         <!-- When changing this version, follow docs/TODO.md#rechecking-spoon-workarounds-on-upgrade. -->
         <spoon.version>11.5.0</spoon.version>
-        <spotbugs-maven-plugin.version>4.9.8.3</spotbugs-maven-plugin.version>
-        <spotbugs.version>4.9.8</spotbugs.version>
+        <spotbugs-maven-plugin.version>4.10.5.0</spotbugs-maven-plugin.version>
+        <spotbugs.version>4.10.5</spotbugs.version>
     </properties>
 
     <dependencyManagement>
@@ -112,11 +112,8 @@ SPDX-License-Identifier: Apache-2.0
                 <scope>import</scope>
             </dependency>
             <!--
-                Temporary transitive vulnerability workaround: at least one transitive dependency path still resolves
-                Jackson modules below this project's patched Jackson 2.21.3 line.
-                Import the BOM here so all Jackson modules stay pinned to 2.21.3 until that upstream dependency tree
-                is updated and no longer forces an older Jackson version. Remove this override once all direct
-                dependency trees stop resolving Jackson below 2.21.3.
+                Spoon and Palantir Java Format request older Jackson 2.x modules. Align them with the YAML parser
+                through the BOM until both upstream dependency trees use the same patched Jackson release.
             -->
             <dependency>
                 <groupId>com.fasterxml.jackson</groupId>
@@ -138,12 +135,12 @@ SPDX-License-Identifier: Apache-2.0
             <dependency>
                 <groupId>org.slf4j</groupId>
                 <artifactId>slf4j-api</artifactId>
-                <version>2.0.17</version>
+                <version>2.0.20</version>
             </dependency>
             <dependency>
                 <groupId>org.junit.jupiter</groupId>
                 <artifactId>junit-jupiter</artifactId>
-                <version>6.0.3</version>
+                <version>6.1.3</version>
             </dependency>
             <dependency>
                 <groupId>org.assertj</groupId>
@@ -158,7 +155,7 @@ SPDX-License-Identifier: Apache-2.0
             <dependency>
                 <groupId>org.apache.commons</groupId>
                 <artifactId>commons-lang3</artifactId>
-                <version>3.20.0</version>
+                <version>3.22.0</version>
             </dependency>
             <dependency>
                 <groupId>org.projectlombok</groupId>
@@ -169,7 +166,7 @@ SPDX-License-Identifier: Apache-2.0
             <dependency>
                 <groupId>ch.qos.logback</groupId>
                 <artifactId>logback-classic</artifactId>
-                <version>1.5.32</version>
+                <version>1.6.8</version>
                 <scope>runtime</scope>
             </dependency>
             <dependency>
@@ -242,7 +239,7 @@ SPDX-License-Identifier: Apache-2.0
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-jar-plugin</artifactId>
-                    <version>3.5.0</version>
+                    <version>3.5.1</version>
                 </plugin>
                 <plugin>
                     <artifactId>maven-resources-plugin</artifactId>
@@ -251,7 +248,7 @@ SPDX-License-Identifier: Apache-2.0
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-compiler-plugin</artifactId>
-                    <version>3.15.0</version>
+                    <version>3.16.0</version>
                     <configuration>
                         <proc>full</proc>
                         <testRelease>${maven.compiler.testRelease}</testRelease>
@@ -262,13 +259,17 @@ SPDX-License-Identifier: Apache-2.0
                     <version>${maven-install-plugin.version}</version>
                 </plugin>
                 <plugin>
+                    <artifactId>maven-dependency-plugin</artifactId>
+                    <version>${maven-dependency-plugin.version}</version>
+                </plugin>
+                <plugin>
                     <artifactId>maven-deploy-plugin</artifactId>
                     <version>${maven-deploy-plugin.version}</version>
                 </plugin>
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-surefire-plugin</artifactId>
-                    <version>3.5.5</version>
+                    <version>3.6.1</version>
                 </plugin>
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
@@ -429,12 +430,12 @@ SPDX-License-Identifier: Apache-2.0
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-enforcer-plugin</artifactId>
-                <version>3.6.2</version>
+                <version>3.7.0</version>
                 <dependencies>
                     <dependency>
                         <groupId>org.codehaus.mojo</groupId>
                         <artifactId>extra-enforcer-rules</artifactId>
-                        <version>1.12.0</version>
+                        <version>1.13.0</version>
                     </dependency>
                 </dependencies>
                 <executions>
@@ -446,7 +447,7 @@ SPDX-License-Identifier: Apache-2.0
                         <configuration>
                             <rules>
                                 <requireMavenVersion>
-                                    <version>3.6.3</version>
+                                    <version>3.9.9</version>
                                 </requireMavenVersion>
                                 <requireJavaVersion>
                                     <version>21</version>

@@ -76,7 +76,7 @@ SPDX-License-Identifier: Apache-2.0
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-failsafe-plugin</artifactId>
-                <version>3.5.5</version>
+                <version>3.6.1</version>
                 <configuration>
                     <!-- Populated by JaCoCo's integration-test agent so Failsafe runs can contribute coverage data.
                          -Dstdout.encoding=UTF-8 keeps the IT test JVM's logback encoder in UTF-8 so any

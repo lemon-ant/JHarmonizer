@@ -31,7 +31,7 @@ jobs:
           echo "sha=${{ github.event.workflow_run.head_sha }}" >> release-info.txt
 
       - name: Upload release info artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-tag-info
           path: release-info.txt
@@ -77,8 +77,9 @@ jobs:
           echo "CLI: $CLI"
 
       - name: Set up Java ${{ matrix.java }} (${{ matrix.vendor }})
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
+          problem-matcher: true
           distribution: ${{ matrix.vendor }}
           java-version: ${{ matrix.java }}
 

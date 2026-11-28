@@ -20,11 +20,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Java 21 (baseline)
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
+          problem-matcher: true
           distribution: temurin
           java-version: '21'
           cache: maven
@@ -75,21 +76,21 @@ jobs:
           echo "Runner compiled:" && ls -l runner
 
       - name: Upload dist
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: jharmonizer-dist
           path: dist/*
           if-no-files-found: error
 
       - name: Upload runtime deps
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: jharmonizer-deps-runtime
           path: deps/*
           if-no-files-found: error
 
       - name: Upload precompiled runner classes
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: jharmonizer-runner
           path: runner/*

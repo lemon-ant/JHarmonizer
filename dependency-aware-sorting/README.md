@@ -228,6 +228,5 @@ Benchmark scenarios in `SortingBenchmark`:
 
 ## Requirements
 
-- Java 17+ (no Java-21-specific syntax is used, so the project compiles and runs on
-  Java 17 as well as Java 21)
-- Maven 3.8+
+- Runtime: Java 17 or newer.
+- Building from source: JDK 21 and Maven 3.9.9 or newer.

@@ -104,12 +104,13 @@ abstract class BaseCommand implements Callable<Integer> {
     @SuppressWarnings("PMD.AvoidCatchingGenericException")
     public final Integer call() {
         Path effectiveBaseDir = baseDir != null ? baseDir : Path.of(".");
-        Path absoluteBaseDir = toAbsoluteNormalizedPath(effectiveBaseDir);
+        Path absoluteBaseDir = effectiveBaseDir.toAbsolutePath().normalize();
         if (!Files.isDirectory(absoluteBaseDir)) {
             log.error("Base directory does not exist or is not a directory: {}", absoluteBaseDir);
             return ExitCodes.PROCESSING_ERROR;
         }
-        Path effectiveConfigFilePath = toAbsoluteNormalizedPath(configFilePath);
+        Path effectiveConfigFilePath =
+                configFilePath == null ? null : configFilePath.toAbsolutePath().normalize();
         if (effectiveConfigFilePath != null && !Files.isRegularFile(effectiveConfigFilePath)) {
             log.error("Config file does not exist or is not a regular file: {}", effectiveConfigFilePath);
             return ExitCodes.PROCESSING_ERROR;
@@ -236,11 +237,6 @@ abstract class BaseCommand implements Callable<Integer> {
         encoder.stop();
         encoder.setPattern(VERBOSE_LOG_PATTERN);
         encoder.start();
-    }
-
-    @Nullable
-    private static Path toAbsoluteNormalizedPath(@Nullable Path path) {
-        return path == null ? null : path.toAbsolutePath().normalize();
     }
 
     private int processWithFlow(CommandOptions commandOptions) {

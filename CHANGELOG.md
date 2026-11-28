@@ -26,7 +26,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Annotation sorting is enabled by default: declaration length, name length, alphabetical name, then argument text.
   Use `annotations-ordering: []` to preserve source order; file and type sorting opt-outs also apply.
 - Faster source printing with reduced memory allocation.
-- Updated Java parsing and formatting engines: Spoon 11.5.0 and Palantir Java Formatter 2.100.0.
+- Updated the Java parser to Spoon 11.5.0 and Palantir Java Format to 2.103.0.
+- Updated Jackson to 2.23.0 for YAML configuration, java-diff-utils to 4.18 for source diffs, and Logback to 1.6.8
+  for CLI logging.
+- Building JHarmonizer from source now explicitly requires Maven 3.9.9 or newer.
 
 ### Fixed
 
