@@ -14,11 +14,12 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.NonNull;
 import lombok.Value;
+import lombok.With;
 import org.jspecify.annotations.Nullable;
 
 /**
  * Aggregated result of processing one source file through a flow.
- * Captures per-phase statistics (parsing, sorting, serialization, formatting),
+ * Captures per-phase statistics (preprocessing, parsing, sorting, serialization, formatting),
  * the outcome status, detected element relocations, and a unified diff string.
  *
  * <p>The {@code stopRequested} flag signals that the entire processing pipeline
@@ -49,6 +50,10 @@ public class FileProcessingResult {
 
     @NonNull
     Path path;
+
+    /* TODO With is really strange, we need to have an immutable model */
+    @With(AccessLevel.PACKAGE)
+    long preprocessingTimeInNanos;
 
     @NonNull
     SerializationStatistic serializationStatistic;

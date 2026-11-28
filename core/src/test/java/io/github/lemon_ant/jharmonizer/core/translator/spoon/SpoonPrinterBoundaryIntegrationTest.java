@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package io.github.lemon_ant.jharmonizer.core.translator.spoon;
 
-import static io.github.lemon_ant.jharmonizer.core.files_handler.SrcFileCreator.createSrcFile;
+import static io.github.lemon_ant.jharmonizer.core.files_handler.SrcFileCreator.createUnicodeTranslatedSrcFile;
 import static io.github.lemon_ant.jharmonizer.core.spoon.SpoonGroupSeparatorUtils.markHeader;
 import static io.github.lemon_ant.jharmonizer.core.testutils.SpoonTestCaseUtils.requireTypeMemberBySimpleName;
 import static io.github.lemon_ant.jharmonizer.core.testutils.TestCaseResourceUtils.readClasspathResourceAsString;
@@ -28,14 +28,14 @@ import spoon.reflect.declaration.CtType;
 class SpoonPrinterBoundaryIntegrationTest {
 
     @NonNull
-    private String inputSrcCode;
+    private String fixtureSrcCode;
 
     @NonNull
     private final PrinterConfig printerConfig = new PrinterConfig(true, true, true);
 
     @BeforeAll
     void setUp() {
-        inputSrcCode = readClasspathResourceAsString(
+        fixtureSrcCode = readClasspathResourceAsString(
                 "/test-cases/core/e2e/printer/scenarios/05-combined-boundaries/input/BoundarySample.java");
     }
 
@@ -44,16 +44,17 @@ class SpoonPrinterBoundaryIntegrationTest {
     void serialize_combinedSeparatorsAndOptOut_mapsPreservedFragment(
             @NonNull String style, @NonNull String lineSeparator, int trailingLineTerminators) {
         // Given
-        String srcCode = inputSrcCode.stripTrailing().replace("\n", lineSeparator)
+        String originalSrcCode = fixtureSrcCode.stripTrailing().replace("\n", lineSeparator)
                 + lineSeparator.repeat(trailingLineTerminators);
-        SpoonAstModel model = SpoonParser.parseJavaSrcFile(createSrcFile(srcCode, Path.of("BoundarySample.java")));
+        SpoonAstModel model = SpoonParser.parseJavaSrcFile(
+                createUnicodeTranslatedSrcFile(Path.of("BoundarySample.java"), originalSrcCode));
         CtType<?> mainType = model.getMainType().orElseThrow();
         markHeader(requireTypeMemberBySimpleName(mainType.getTypeMembers(), "first"), "Fields");
         markHeader(requireTypeMemberBySimpleName(mainType.getTypeMembers(), "Nested"), "Nested types");
         SourcePosition preservedPosition = requireTypeMemberBySimpleName(mainType.getTypeMembers(), "Preserved")
                 .getPosition();
         String preservedFragment =
-                srcCode.substring(preservedPosition.getSourceStart(), preservedPosition.getSourceEnd() + 1)
+                originalSrcCode.substring(preservedPosition.getSourceStart(), preservedPosition.getSourceEnd() + 1)
                         + lineSeparator;
         SpoonPrintingInput printingInput = new SpoonPrintingInput(model, Map.of());
 

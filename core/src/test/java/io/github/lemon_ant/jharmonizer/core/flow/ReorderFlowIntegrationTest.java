@@ -9,7 +9,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.lemon_ant.jharmonizer.core.config.ConfigurationManager;
 import io.github.lemon_ant.jharmonizer.core.config.compiled.CompiledConfig;
-import io.github.lemon_ant.jharmonizer.core.files_handler.SrcFile;
+import io.github.lemon_ant.jharmonizer.core.files_handler.OriginalSrcFile;
 import io.github.lemon_ant.jharmonizer.core.formatter.Formatter;
 import io.github.lemon_ant.jharmonizer.core.sorter.Sorter;
 import io.github.lemon_ant.jharmonizer.core.translator.spoon.PrinterConfig;
@@ -50,12 +50,14 @@ class ReorderFlowIntegrationTest {
         // Given
         String alreadyFormattedSrcCode = "class A {\n    void a() {}\n\n    void b() {}\n}\n";
         Path javaFilePath = writeJavaFile("A.java", alreadyFormattedSrcCode);
-        SrcFile srcFile = createSrcFile(alreadyFormattedSrcCode, javaFilePath);
+        OriginalSrcFile originalSrcFile = createSrcFile(alreadyFormattedSrcCode, javaFilePath);
         ReorderFlow reorderFlow = createFlow(false);
 
         // When
-        FileProcessingResult fileProcessingResult =
-                reorderFlow.processStream(Stream.of(srcFile)).findFirst().orElseThrow();
+        FileProcessingResult fileProcessingResult = reorderFlow
+                .processStream(Stream.of(originalSrcFile))
+                .findFirst()
+                .orElseThrow();
 
         // Then
         assertThat(fileProcessingResult.getFileProcessingStatus()).isEqualTo(FileProcessingStatus.UNCHANGED);
@@ -67,12 +69,14 @@ class ReorderFlowIntegrationTest {
         // Given
         String originalSrcCode = "// @jharmonizer:fully-off\nclass Z { void b() {} void a() {} }\n";
         Path javaFilePath = writeJavaFile("Z.java", originalSrcCode);
-        SrcFile srcFile = createSrcFile(originalSrcCode, javaFilePath);
+        OriginalSrcFile originalSrcFile = createSrcFile(originalSrcCode, javaFilePath);
         ReorderFlow reorderFlow = createFlow(false);
 
         // When
-        FileProcessingResult fileProcessingResult =
-                reorderFlow.processStream(Stream.of(srcFile)).findFirst().orElseThrow();
+        FileProcessingResult fileProcessingResult = reorderFlow
+                .processStream(Stream.of(originalSrcFile))
+                .findFirst()
+                .orElseThrow();
 
         // Then
         assertThat(fileProcessingResult.getFileProcessingStatus()).isEqualTo(FileProcessingStatus.SKIPPED);
@@ -85,12 +89,14 @@ class ReorderFlowIntegrationTest {
         String originalSrcCode = readClasspathResourceAsString(INVALID_REPEATABLE_CONTAINER);
         Path srcPath = writeJavaFile("InvalidRepeatableContainer.java", originalSrcCode);
         byte[] originalSrcBytes = Files.readAllBytes(srcPath);
-        SrcFile srcFile = createSrcFile(originalSrcCode, srcPath);
+        OriginalSrcFile originalSrcFile = createSrcFile(originalSrcCode, srcPath);
         ReorderFlow reorderFlow = createFlow(true);
 
         // When
-        FileProcessingResult fileProcessingResult =
-                reorderFlow.processStream(Stream.of(srcFile)).findFirst().orElseThrow();
+        FileProcessingResult fileProcessingResult = reorderFlow
+                .processStream(Stream.of(originalSrcFile))
+                .findFirst()
+                .orElseThrow();
 
         // Then
         assertThat(fileProcessingResult.getFileProcessingStatus()).isEqualTo(FileProcessingStatus.ERROR);
@@ -101,15 +107,17 @@ class ReorderFlowIntegrationTest {
     @ParameterizedTest
     @MethodSource("provideOrderingStatuses")
     void processStream_orderingAndFormattingChanges_reportsMatchingStatus(
-            @NonNull String srcCode, @NonNull FileProcessingStatus expectedStatus) throws IOException {
+            @NonNull String originalSrcCode, @NonNull FileProcessingStatus expectedStatus) throws IOException {
         // Given
-        Path javaFilePath = writeJavaFile("OrderingStatus.java", srcCode);
-        SrcFile srcFile = createSrcFile(srcCode, javaFilePath);
+        Path javaFilePath = writeJavaFile("OrderingStatus.java", originalSrcCode);
+        OriginalSrcFile originalSrcFile = createSrcFile(originalSrcCode, javaFilePath);
         ReorderFlow reorderFlow = createFlow(false);
 
         // When
-        FileProcessingResult result =
-                reorderFlow.processStream(Stream.of(srcFile)).findFirst().orElseThrow();
+        FileProcessingResult result = reorderFlow
+                .processStream(Stream.of(originalSrcFile))
+                .findFirst()
+                .orElseThrow();
 
         // Then
         assertThat(result.getFileProcessingStatus()).isEqualTo(expectedStatus);
@@ -120,12 +128,14 @@ class ReorderFlowIntegrationTest {
         // Given
         String unformattedSrcCode = "class C { void b() {} void a() {} }";
         Path javaFilePath = writeJavaFile("C.java", unformattedSrcCode);
-        SrcFile srcFile = createSrcFile(unformattedSrcCode, javaFilePath);
+        OriginalSrcFile originalSrcFile = createSrcFile(unformattedSrcCode, javaFilePath);
         ReorderFlow reorderFlow = createFlow(true);
 
         // When
-        FileProcessingResult fileProcessingResult =
-                reorderFlow.processStream(Stream.of(srcFile)).findFirst().orElseThrow();
+        FileProcessingResult fileProcessingResult = reorderFlow
+                .processStream(Stream.of(originalSrcFile))
+                .findFirst()
+                .orElseThrow();
 
         // Then
         assertThat(fileProcessingResult.getFileProcessingStatus()).isEqualTo(FileProcessingStatus.REORDERED);
@@ -139,12 +149,14 @@ class ReorderFlowIntegrationTest {
         // Given
         String unformattedSrcCode = "class B { void b() {} void a() {} }";
         Path javaFilePath = writeJavaFile("B.java", unformattedSrcCode);
-        SrcFile srcFile = createSrcFile(unformattedSrcCode, javaFilePath);
+        OriginalSrcFile originalSrcFile = createSrcFile(unformattedSrcCode, javaFilePath);
         ReorderFlow reorderFlow = createFlow(false);
 
         // When
-        FileProcessingResult fileProcessingResult =
-                reorderFlow.processStream(Stream.of(srcFile)).findFirst().orElseThrow();
+        FileProcessingResult fileProcessingResult = reorderFlow
+                .processStream(Stream.of(originalSrcFile))
+                .findFirst()
+                .orElseThrow();
 
         // Then
         assertThat(fileProcessingResult.getFileProcessingStatus()).isEqualTo(FileProcessingStatus.REORDERED);
@@ -180,7 +192,7 @@ class ReorderFlowIntegrationTest {
     }
 
     @NonNull
-    private Path writeJavaFile(@NonNull String fileName, @NonNull String srcCode) throws IOException {
-        return Files.writeString(temporaryDirectory.resolve(fileName), srcCode, StandardCharsets.UTF_8);
+    private Path writeJavaFile(@NonNull String fileName, @NonNull String originalSrcCode) throws IOException {
+        return Files.writeString(temporaryDirectory.resolve(fileName), originalSrcCode, StandardCharsets.UTF_8);
     }
 }

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package io.github.lemon_ant.jharmonizer.core.translator.spoon;
 
-import static io.github.lemon_ant.jharmonizer.core.files_handler.SrcFileCreator.createSrcFile;
+import static io.github.lemon_ant.jharmonizer.core.files_handler.SrcFileCreator.createUnicodeTranslatedSrcFile;
 import static io.github.lemon_ant.jharmonizer.core.sorter.spoon.SpoonAnnotationSorterTestUtils.sortAnnotationGroups;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -30,11 +30,11 @@ class SrcPrinterOutputTest {
         // Given
         String firstType = ANNOTATIONS + "class First {}";
         String secondType = ANNOTATIONS + "class Second {}";
-        String srcCode = firstType + "\n" + secondType;
-        SrcPrinterOutput output = createOutputWithSortedAnnotations(srcCode);
+        String originalSrcCode = firstType + "\n" + secondType;
+        SrcPrinterOutput output = createOutputWithSortedAnnotations(originalSrcCode);
 
         // When
-        output.printSrcRange(firstType.length() + 1, srcCode.length());
+        output.printSrcRange(firstType.length() + 1, originalSrcCode.length());
         output.printSrcRange(0, firstType.length());
 
         // Then
@@ -46,21 +46,23 @@ class SrcPrinterOutputTest {
     @ValueSource(booleans = {true, false})
     void printSrcRange_partialGroup_preservesOriginalSlice(boolean startsAtGroupBoundary) {
         // Given
-        String srcCode = ANNOTATIONS + "class Sample {}";
-        int start = startsAtGroupBoundary ? 0 : srcCode.indexOf("@Deprecated");
-        int endExclusive = startsAtGroupBoundary ? srcCode.indexOf("@Deprecated") : srcCode.indexOf("class");
-        SrcPrinterOutput output = createOutputWithSortedAnnotations(srcCode);
+        String originalSrcCode = ANNOTATIONS + "class Sample {}";
+        int start = startsAtGroupBoundary ? 0 : originalSrcCode.indexOf("@Deprecated");
+        int endExclusive =
+                startsAtGroupBoundary ? originalSrcCode.indexOf("@Deprecated") : originalSrcCode.indexOf("class");
+        SrcPrinterOutput output = createOutputWithSortedAnnotations(originalSrcCode);
 
         // When
         output.printSrcRange(start, endExclusive);
 
         // Then
-        assertThat(output).hasToString(srcCode.substring(start, endExclusive));
+        assertThat(output).hasToString(originalSrcCode.substring(start, endExclusive));
     }
 
     @NonNull
-    private static SrcPrinterOutput createOutputWithSortedAnnotations(String srcCode) {
-        SpoonAstModel parsedModel = SpoonParser.parseJavaSrcFile(createSrcFile(srcCode, Path.of("Sample.java")));
+    private static SrcPrinterOutput createOutputWithSortedAnnotations(String originalSrcCode) {
+        SpoonAstModel parsedModel =
+                SpoonParser.parseJavaSrcFile(createUnicodeTranslatedSrcFile(Path.of("Sample.java"), originalSrcCode));
         Map<Integer, List<AnnotationSrcFragment>> annotationOrderByGroupSrcStart = sortAnnotationGroups(
                 parsedModel.getOriginalAnnotationSrcGroups(), Comparator.comparing(AnnotationDescriptor::getName));
         return new SrcPrinterOutput(new SpoonPrintingInput(parsedModel, annotationOrderByGroupSrcStart));

@@ -11,11 +11,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Collectors;
+import lombok.NonNull;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
-class SrcFilesHandlerTest {
+class OriginalSrcFilesHandlerTest {
 
     @TempDir
     Path tempDir;
@@ -79,9 +81,9 @@ class SrcFilesHandlerTest {
         Path path1 = tempDir.resolve("A.java");
         Path path2 = tempDir.resolve("B.java");
 
-        SrcFile fc1a = new SrcFile(path1, "x");
-        SrcFile fc1b = new SrcFile(path1, "x");
-        SrcFile fc2 = new SrcFile(path2, "y");
+        OriginalSrcFile fc1a = new OriginalSrcFile("x", path1);
+        OriginalSrcFile fc1b = new OriginalSrcFile("x", path1);
+        OriginalSrcFile fc2 = new OriginalSrcFile("y", path2);
 
         // When / Then
         assertThat(fc1a).isEqualTo(fc1b);
@@ -93,29 +95,29 @@ class SrcFilesHandlerTest {
     void overwrite_existingFile_replacesFileContent() throws IOException {
         // Given
         Path srcPath = Files.writeString(tempDir.resolve("Overwrite.java"), "old content");
-        SrcFile srcFile = new SrcFile(srcPath, "new content");
 
         // When
-        SrcFilesHandler.overwrite(srcFile.getPath(), srcFile.getSrcCode());
+        SrcFilesHandler.overwrite(srcPath, "new content");
 
         // Then
         String newText = Files.readString(srcPath);
         assertThat(newText).isEqualTo("new content");
     }
 
-    @Test
-    void readJavaFiles_validRequest_returnsMatchingSrcFiles() throws IOException {
+    @ParameterizedTest
+    @ValueSource(strings = {"class My\\u0043lass {}", "// \\uXYZZ"})
+    void readJavaFiles_matchingFile_returnsPathAndOriginalSpelling(@NonNull String originalSrcCode) throws IOException {
         // Given
-        Path javaFile = Files.writeString(tempDir.resolve("MyClass.java"), "class MyClass {}");
+        Path javaFile = Files.writeString(tempDir.resolve("MyClass.java"), originalSrcCode);
         Files.writeString(tempDir.resolve("notes.txt"), "not java");
 
         // When
-        List<SrcFile> srcFiles = SrcFilesHandler.readJavaFiles(tempDir, Set.of("**.java"), Set.of())
-                .collect(Collectors.toList());
+        List<OriginalSrcFile> originalSrcFiles = SrcFilesHandler.readJavaFiles(tempDir, Set.of("**.java"), Set.of())
+                .toList();
 
         // Then
-        assertThat(srcFiles)
-                .extracting(SrcFile::getPath)
-                .contains(javaFile.normalize().toAbsolutePath());
+        assertThat(originalSrcFiles)
+                .containsExactly(new OriginalSrcFile(
+                        originalSrcCode, javaFile.normalize().toAbsolutePath()));
     }
 }

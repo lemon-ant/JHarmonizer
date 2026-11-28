@@ -8,13 +8,14 @@ import lombok.AllArgsConstructor;
 import lombok.NonNull;
 import lombok.Value;
 
+/** Source path and original Java text before Unicode escape translation. */
 @Value
 @AllArgsConstructor(access = AccessLevel.PACKAGE)
-public class SrcFile {
+public class OriginalSrcFile {
+
+    @NonNull
+    String originalSrcCode;
 
     @NonNull
     Path path;
-
-    @NonNull
-    String srcCode;
 }

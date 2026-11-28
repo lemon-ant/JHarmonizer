@@ -63,18 +63,19 @@ public final class Formatter {
         formatter = com.palantir.javaformat.java.Formatter.createFormatter(options);
     }
 
+    /** Formats the serialized or original source supplied by the flow. Skipped ranges refer to that same text. */
     @NonNull
     public FormattingResult formatSrc(
-            @NonNull String srcCode,
+            @NonNull String srcCodeToFormat,
             @NonNull Path srcPath,
             @NonNull List<@NonNull SrcCharacterRange> formattingSkippedRanges) {
         log.trace("Formatting {}", srcPath);
         TimedResult<String> formattingResult =
-                StopWatch.measure(() -> applyFormatting(srcCode, formattingSkippedRanges));
+                StopWatch.measure(() -> applyFormatting(srcCodeToFormat, formattingSkippedRanges));
 
-        String formattedSrc = formattingResult.getResult();
+        String formattedSrcCode = formattingResult.getResult();
         return new FormattingResult(
-                formattedSrc, new FormattingStatistic(formattedSrc.length(), formattingResult.getNanos()));
+                formattedSrcCode, new FormattingStatistic(formattedSrcCode.length(), formattingResult.getNanos()));
     }
 
     /**
@@ -128,24 +129,26 @@ public final class Formatter {
     }
 
     @NonNull
-    private String applyFormatting(String srcCode, List<@NonNull SrcCharacterRange> formattingSkippedRanges) {
+    private String applyFormatting(String srcCodeToFormat, List<@NonNull SrcCharacterRange> formattingSkippedRanges) {
         if (formatterStyle == null) {
-            return fixImports ? invokePalantir(() -> formatter.fixImports(srcCode)) : srcCode;
+            return fixImports ? invokePalantir(() -> formatter.fixImports(srcCodeToFormat)) : srcCodeToFormat;
         }
 
         if (formattingSkippedRanges.isEmpty()) {
-            return invokePalantir(
-                    () -> fixImports ? formatter.formatSourceAndFixImports(srcCode) : formatter.formatSource(srcCode));
+            return invokePalantir(() -> fixImports
+                    ? formatter.formatSourceAndFixImports(srcCodeToFormat)
+                    : formatter.formatSource(srcCodeToFormat));
         }
 
-        String partlyFormattedSrc = srcCode;
-        Collection<Range<Integer>> formattingRanges = invertExcludedRanges(srcCode.length(), formattingSkippedRanges);
+        String partlyFormattedSrcCode = srcCodeToFormat;
+        Collection<Range<Integer>> formattingRanges =
+                invertExcludedRanges(srcCodeToFormat.length(), formattingSkippedRanges);
         if (!formattingRanges.isEmpty()) {
-            partlyFormattedSrc = invokePalantir(() -> formatter.formatSource(srcCode, formattingRanges));
+            partlyFormattedSrcCode = invokePalantir(() -> formatter.formatSource(srcCodeToFormat, formattingRanges));
         }
 
-        String formattedSrc = partlyFormattedSrc;
-        return fixImports ? invokePalantir(() -> formatter.fixImports(formattedSrc)) : formattedSrc;
+        String formattedSrcCode = partlyFormattedSrcCode;
+        return fixImports ? invokePalantir(() -> formatter.fixImports(formattedSrcCode)) : formattedSrcCode;
     }
 
     @FunctionalInterface

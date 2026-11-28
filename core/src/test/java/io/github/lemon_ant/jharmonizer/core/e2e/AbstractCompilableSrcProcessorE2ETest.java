@@ -53,14 +53,14 @@ abstract class AbstractCompilableSrcProcessorE2ETest
     protected final void processVariant(
             @NonNull String scenario,
             @NonNull String fileName,
-            @NonNull String inputSrcCode,
+            @NonNull String originalSrcCode,
             @NonNull String expectedSrcCode)
             throws Exception {
         processSrcCodeMatchesExpectedAndCompileAfter(
                 Files.createTempDirectory(temporaryDirectory, "variant-"),
                 getFixturesRoot().resolve(scenario),
                 Path.of(fileName),
-                inputSrcCode,
+                originalSrcCode,
                 expectedSrcCode);
     }
 

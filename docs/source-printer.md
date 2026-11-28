@@ -91,6 +91,10 @@ to the closing brace follow the same rule. A Spoon type range can already includ
 comment beyond its body end; that comment stays in the copied type range. Starting the tail at the
 body end would duplicate it. Repeated processing preserves this boundary.
 
+At EOF, Spoon can omit the last backslash of an attached line comment from the reported type range.
+When the range reaches the original spelling of that final character, the printer copies it with the type.
+Comments after the closing brace stay outside member fragments, even when Spoon attaches them to a field.
+
 The tail can also contain empty top-level declarations (`;`), allowed by
 [JLS 7.6](https://docs.oracle.com/javase/specs/jls/se21/html/jls-7.html#jls-7.6), or a terminal ASCII SUB
 character, allowed by [JLS 3.5](https://docs.oracle.com/javase/specs/jls/se21/html/jls-3.html#jls-3.5).
@@ -105,6 +109,31 @@ stay inside the utility. Empty headers and unmodified header text retain their e
 
 `GroupBoundaryMarker` selects the first member and interprets group configuration. The printer
 owns comment-position checks, duplicate-header detection and combined spacing decisions.
+
+## Unicode escapes and source positions
+
+Spoon and the JDT scanner parse the original input. For example, the declaration `class \u0041 {}` has the name `A`
+and its identifier occupies six UTF-16 code units in the file. Spoon 11.5.0's `getOriginalSourceCode()` reads the
+original spelling from disk when available. It can return `null` for a `VirtualFile` whose path does not exist.
+Spoon cleans comments from the original spelling. JDT exposes translated identifiers and original token boundaries.
+For a text block, JDT can return the evaluated value with its delimiters removed. [Spoon source access][spoon-source],
+[Spoon comment builder][spoon-comments], [JDT scanner API][jdt-scanner], [JDT text blocks][jdt-text-blocks].
+
+The parser and printer share the `UnicodeTranslatedSrcFile` prepared by the flow. The offset index records the end of
+each escape in both texts. [Consumers of translated source](06-Processor.md#consumers-of-translated-source).
+Line comments end at the first CR, LF or end of the translated input. Starting at the reported comment start
+handles an escaped line break and a final escaped backslash, for which JDT can report an end inside the escape.
+For `@\u0041`, annotation lookup sees the name `A`, the measured declaration length is seven, and the printer copies
+all seven original characters.
+Files without eligible escapes reuse the input string. Passing translated text back to a Java parser would apply
+translation twice. For example, in `// \u005cu000a int x;`, the first pass produces a backslash followed by `u000a`
+inside the comment. A second pass would introduce a line break and expose the declaration. [JLS §3.3][jls-unicode]
+
+[spoon-source]: https://github.com/INRIA/spoon/blob/v11.5.0/src/main/java/spoon/support/reflect/declaration/CtCompilationUnitImpl.java
+[spoon-comments]: https://github.com/INRIA/spoon/blob/v11.5.0/src/main/java/spoon/support/compiler/jdt/JDTCommentBuilder.java
+[jdt-scanner]: https://help.eclipse.org/latest/topic/org.eclipse.jdt.doc.isv/reference/api/org/eclipse/jdt/core/compiler/IScanner.html
+[jdt-text-blocks]: https://github.com/eclipse-jdt/eclipse.jdt.core/blob/R4_40/org.eclipse.jdt.core.compiler.batch/src/org/eclipse/jdt/internal/compiler/parser/Scanner.java#L653-L660
+[jls-unicode]: https://docs.oracle.com/javase/specs/jls/se21/html/jls-3.html#jls-3.3
 
 ## Annotation scanning boundary
 

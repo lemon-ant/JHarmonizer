@@ -69,8 +69,9 @@ class DeclaringTypeFieldReferenceUtils {
     @NonNull
     @SuppressWarnings({"PMD.AvoidCatchingGenericException", "PMD.GuardLogStatement"})
     static Optional<CtExpression<?>> findPartiallyEvaluatedExpression(@NonNull CtExpression<?> expression) {
-        // Anonymous/new-class initializer trees can trigger unsafe/incorrect Spoon partial evaluation.
-        // Keep this explicit short-circuit so regression fixtures can preserve original initializer semantics.
+        // TODO(Spoon 11.5.0): partiallyEvaluate() recurses through the nested anonymous classes in regression 03
+        // until it throws StackOverflowError. Skip folding expressions containing CtNewClass so dependency analysis
+        // can continue. Remove the guard once evaluation completes on the EMPTY_STRING_SELECTOR initializer.
         if (!expression.getElements(new TypeFilter<>(CtNewClass.class)).isEmpty()) {
             return Optional.empty();
         }
@@ -78,6 +79,10 @@ class DeclaringTypeFieldReferenceUtils {
         try {
             return Optional.of(expression.partiallyEvaluate());
         } catch (RuntimeException exception) {
+            // TODO(Spoon 11.5.0): In no-classpath regression 01, evaluating the self-type class literal calls
+            // getActualClass() and throws SpoonClassNotFoundException. In regression 04, Map.of uses a statically
+            // imported field whose declaring type is null. Dereferencing it throws NullPointerException.
+            // Leave the value unproven. Narrow the catch once both initializers can be evaluated without throwing.
             log.trace(
                     "Failed to partially evaluate field initializer expression at {} ({}: {}). "
                             + "Falling back to raw expression.",

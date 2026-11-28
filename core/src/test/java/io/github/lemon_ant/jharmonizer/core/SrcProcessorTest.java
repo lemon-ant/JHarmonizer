@@ -60,13 +60,13 @@ class SrcProcessorTest {
             "/" + TEST_CASES_DIR + "/core/source-processor/flow-level/";
     private static final Path FLOW_LEVEL_FIXTURES_ROOT = resolveFlowLevelFixturesRoot();
     private static final Collection<String> INCLUDE_ALL_JAVA_FILES = Set.of();
-    private static final URL SAMPLE_ALL_JAVA21_RESOURCE_URL = TestCaseResourceUtils.requireClasspathResourceUrl(
-            "/" + TEST_CASES_DIR + "/core/translator/valid/SampleAllJava21FeaturesList.java");
-    private static final String SOURCE_WITH_MULTIPLE_TOP_LEVEL_TYPES = """
+    private static final String ORIGINAL_SRC_WITH_MULTIPLE_TOP_LEVEL_TYPES = """
         package demo;
         public class Sample {}
         interface Alpha {}
         """;
+    private static final URL SAMPLE_ALL_JAVA21_RESOURCE_URL = TestCaseResourceUtils.requireClasspathResourceUrl(
+            "/" + TEST_CASES_DIR + "/core/translator/valid/SampleAllJava21FeaturesList.java");
 
     @TempDir
     Path temporaryDirectory;
@@ -74,8 +74,8 @@ class SrcProcessorTest {
     @Test
     void processSources_alreadyReorderedFile_checkFailFastFlowCompletesWithoutExceptions() throws Exception {
         // Given
-        String sampleSrcCode = TestCaseResourceUtils.readClasspathResourceAsString(SAMPLE_ALL_JAVA21_RESOURCE_URL);
-        Path javaFilePath = writeJavaFile(temporaryDirectory, "SampleAllJava21FeaturesList.java", sampleSrcCode);
+        String originalSrcCode = TestCaseResourceUtils.readClasspathResourceAsString(SAMPLE_ALL_JAVA21_RESOURCE_URL);
+        Path javaFilePath = writeJavaFile(temporaryDirectory, "SampleAllJava21FeaturesList.java", originalSrcCode);
         SrcProcessor srcProcessor = new SrcProcessor();
         srcProcessor.processSources(temporaryDirectory, INCLUDE_ALL_JAVA_FILES, EXCLUDE_NO_FILES, FlowType.REORDER);
 
@@ -183,8 +183,8 @@ class SrcProcessorTest {
     @Test
     void processSources_checkFailFastWithFormattingViolation_logsFormattingDiff() throws Exception {
         // Given
-        String poorlyFormattedCode = "package demo; public class FormattedOnly{int x;}";
-        writeJavaFile(temporaryDirectory, "FormattedOnly.java", poorlyFormattedCode);
+        String originalSrcCode = "package demo; public class FormattedOnly{int x;}";
+        writeJavaFile(temporaryDirectory, "FormattedOnly.java", originalSrcCode);
         SrcProcessor srcProcessor = new SrcProcessor();
         ListAppender<ILoggingEvent> listAppender = attachListAppender();
 
@@ -206,8 +206,8 @@ class SrcProcessorTest {
     @Test
     void processSources_checkFailFastWithOrderingViolation_logsRelocationDetails() throws Exception {
         // Given
-        String violatingCode = "package demo; public class ViolatingOrder { public void b(){} public void a(){} }";
-        writeJavaFile(temporaryDirectory, "ViolatingOrder.java", violatingCode);
+        String originalSrcCode = "package demo; public class ViolatingOrder { public void b(){} public void a(){} }";
+        writeJavaFile(temporaryDirectory, "ViolatingOrder.java", originalSrcCode);
         SrcProcessor srcProcessor = new SrcProcessor();
         ListAppender<ILoggingEvent> listAppender = attachListAppender();
 
@@ -230,8 +230,8 @@ class SrcProcessorTest {
     @Test
     void processSources_checkFailFastWithViolation_logsStoppedEarlyMessage() throws Exception {
         // Given
-        String violatingCode = "package demo; public class ViolatingOrder { public void b(){} public void a(){} }";
-        writeJavaFile(temporaryDirectory, "ViolatingOrder.java", violatingCode);
+        String originalSrcCode = "package demo; public class ViolatingOrder { public void b(){} public void a(){} }";
+        writeJavaFile(temporaryDirectory, "ViolatingOrder.java", originalSrcCode);
         SrcProcessor srcProcessor = new SrcProcessor();
         ListAppender<ILoggingEvent> listAppender = attachListAppender();
 
@@ -290,9 +290,8 @@ class SrcProcessorTest {
     @Test
     void processSources_fullyOffFile_logsSkippedStatus() throws Exception {
         // Given
-        String fullyOffSrcCode = "// @jharmonizer:fully-off\npackage demo; public class FullyOffSample {}";
-        Path javaFilePath = writeJavaFile(temporaryDirectory, "FullyOffSample.java", fullyOffSrcCode);
-        String originalSrcCode = Files.readString(javaFilePath, StandardCharsets.UTF_8);
+        String originalSrcCode = "// @jharmonizer:fully-off\npackage demo; public class FullyOffSample {}";
+        Path javaFilePath = writeJavaFile(temporaryDirectory, "FullyOffSample.java", originalSrcCode);
         SrcProcessor srcProcessor = new SrcProcessor();
         @Nullable Level initialLevel = enableDebugLogLevel();
         ListAppender<ILoggingEvent> listAppender = attachListAppender();
@@ -315,11 +314,9 @@ class SrcProcessorTest {
     @Test
     void processSources_multipleJavaFiles_onlyIncludedFilesAreProcessed() throws Exception {
         // Given
-        String unformattedSrcCode = "package demo; public class Included {private int x;}";
-        Path includedJavaFilePath = writeJavaFile(temporaryDirectory, "IncludedSample.java", unformattedSrcCode);
-        Path excludedJavaFilePath = writeJavaFile(temporaryDirectory, "ExcludedSample.java", unformattedSrcCode);
-        String includedOriginalSrcCode = Files.readString(includedJavaFilePath, StandardCharsets.UTF_8);
-        String excludedOriginalSrcCode = Files.readString(excludedJavaFilePath, StandardCharsets.UTF_8);
+        String originalSrcCode = "package demo; public class Included {private int x;}";
+        Path includedJavaFilePath = writeJavaFile(temporaryDirectory, "IncludedSample.java", originalSrcCode);
+        Path excludedJavaFilePath = writeJavaFile(temporaryDirectory, "ExcludedSample.java", originalSrcCode);
         Collection<String> includeGlobs = Set.of("Included*.java");
         SrcProcessor srcProcessor = new SrcProcessor();
 
@@ -331,16 +328,17 @@ class SrcProcessorTest {
         // Then
         assertThat(includedProcessedSrcCode)
                 .as("Included file must be processed")
-                .isNotEqualTo(includedOriginalSrcCode);
+                .isNotEqualTo(originalSrcCode);
         assertThat(excludedProcessedSrcCode)
                 .as("Excluded file must remain unchanged")
-                .isEqualTo(excludedOriginalSrcCode);
+                .isEqualTo(originalSrcCode);
     }
 
     @Test
     void processSources_partialConfigFile_reordersUsingMergedDefaults() throws Exception {
         // Given
-        Path javaFilePath = writeJavaFile(temporaryDirectory, "Sample.java", SOURCE_WITH_MULTIPLE_TOP_LEVEL_TYPES);
+        Path javaFilePath =
+                writeJavaFile(temporaryDirectory, "Sample.java", ORIGINAL_SRC_WITH_MULTIPLE_TOP_LEVEL_TYPES);
         UnifiedTopLevelTypesOrdering topLevelTypesOrdering = UnifiedTopLevelTypesOrdering.builder()
                 .mainTypeFirst(false)
                 .topLevelTypeSelectors(List.of(
@@ -418,9 +416,8 @@ class SrcProcessorTest {
     @Test
     void processSources_reorderWithBackupsDisabled_doesNotCreateBackup() throws Exception {
         // Given
-        String unformattedSrcCode = "package demo; public class BackupDisabled {private int x;}";
-        Path javaFilePath = writeJavaFile(temporaryDirectory, "BackupDisabled.java", unformattedSrcCode);
-        String originalSrcCode = Files.readString(javaFilePath, StandardCharsets.UTF_8);
+        String originalSrcCode = "package demo; public class BackupDisabled {private int x;}";
+        Path javaFilePath = writeJavaFile(temporaryDirectory, "BackupDisabled.java", originalSrcCode);
         SrcProcessor srcProcessor = new SrcProcessor(
                 FlexibleUnifiedConfig.builder().backupsEnabled(false).build());
 
@@ -437,9 +434,8 @@ class SrcProcessorTest {
     @Test
     void processSources_reorderWithBackupsEnabled_createsBackupNextToSrc() throws Exception {
         // Given
-        String unformattedSrcCode = "package demo; public class BackupEnabled {private int x;}";
-        Path javaFilePath = writeJavaFile(temporaryDirectory, "BackupEnabled.java", unformattedSrcCode);
-        String originalSrcCode = Files.readString(javaFilePath, StandardCharsets.UTF_8);
+        String originalSrcCode = "package demo; public class BackupEnabled {private int x;}";
+        Path javaFilePath = writeJavaFile(temporaryDirectory, "BackupEnabled.java", originalSrcCode);
         SrcProcessor srcProcessor = new SrcProcessor(
                 FlexibleUnifiedConfig.builder().backupsEnabled(true).build());
 
@@ -457,9 +453,8 @@ class SrcProcessorTest {
     @Test
     void processSources_reorderWithNoBackupOverride_doesNotCreateBackup() throws Exception {
         // Given
-        String unformattedSrcCode = "package demo; public class BackupOverrideDisabled {private int x;}";
-        Path javaFilePath = writeJavaFile(temporaryDirectory, "BackupOverrideDisabled.java", unformattedSrcCode);
-        String originalSrcCode = Files.readString(javaFilePath, StandardCharsets.UTF_8);
+        String originalSrcCode = "package demo; public class BackupOverrideDisabled {private int x;}";
+        Path javaFilePath = writeJavaFile(temporaryDirectory, "BackupOverrideDisabled.java", originalSrcCode);
         FlexibleUnifiedConfig effectiveConfig = UnifiedConfigMerger.merge(
                 FlexibleUnifiedConfig.builder().backupsEnabled(true).build(),
                 FlexibleUnifiedConfig.builder().backupsEnabled(false).build());
@@ -478,30 +473,29 @@ class SrcProcessorTest {
     @Test
     void processSources_secondRunWithBackupsEnabled_replacesExistingBackup() throws Exception {
         // Given
-        String firstSrcCode = "package demo; public class BackupTwice {private int x;}";
-        String secondSrcCode = "package demo; public class BackupTwice {private int y;}";
-        Path javaFilePath = writeJavaFile(temporaryDirectory, "BackupTwice.java", firstSrcCode);
+        String firstOriginalSrcCode = "package demo; public class BackupTwice {private int x;}";
+        String secondOriginalSrcCode = "package demo; public class BackupTwice {private int y;}";
+        Path javaFilePath = writeJavaFile(temporaryDirectory, "BackupTwice.java", firstOriginalSrcCode);
         SrcProcessor srcProcessor = new SrcProcessor(
                 FlexibleUnifiedConfig.builder().backupsEnabled(true).build());
 
         // When
         srcProcessor.processSources(temporaryDirectory, INCLUDE_ALL_JAVA_FILES, EXCLUDE_NO_FILES, FlowType.REORDER);
-        SrcFilesHandler.overwrite(javaFilePath, secondSrcCode);
+        SrcFilesHandler.overwrite(javaFilePath, secondOriginalSrcCode);
         srcProcessor.processSources(temporaryDirectory, INCLUDE_ALL_JAVA_FILES, EXCLUDE_NO_FILES, FlowType.REORDER);
 
         // Then
         Path backupFilePath =
                 javaFilePath.resolveSibling(javaFilePath.getFileName().toString() + ".bak");
         assertThat(backupFilePath).exists();
-        assertThat(Files.readString(backupFilePath, StandardCharsets.UTF_8)).isEqualTo(secondSrcCode);
+        assertThat(Files.readString(backupFilePath, StandardCharsets.UTF_8)).isEqualTo(secondOriginalSrcCode);
     }
 
     @Test
     void processSources_singleJavaFile_reorderFlowRewritesFile() throws Exception {
         // Given
-        String sampleSrcCode = TestCaseResourceUtils.readClasspathResourceAsString(SAMPLE_ALL_JAVA21_RESOURCE_URL);
-        Path javaFilePath = writeJavaFile(temporaryDirectory, "SampleAllJava21FeaturesList.java", sampleSrcCode);
-        String originalSrcCode = Files.readString(javaFilePath, StandardCharsets.UTF_8);
+        String originalSrcCode = TestCaseResourceUtils.readClasspathResourceAsString(SAMPLE_ALL_JAVA21_RESOURCE_URL);
+        Path javaFilePath = writeJavaFile(temporaryDirectory, "SampleAllJava21FeaturesList.java", originalSrcCode);
         SrcProcessor srcProcessor = new SrcProcessor();
 
         // When
@@ -645,9 +639,10 @@ class SrcProcessorTest {
     }
 
     @NonNull
-    private static Path writeJavaFile(Path baseDirectoryPath, String fileName, String fileContent) throws Exception {
+    private static Path writeJavaFile(Path baseDirectoryPath, String fileName, String originalSrcCode)
+            throws Exception {
         Path javaFilePath = baseDirectoryPath.resolve(fileName);
-        return Files.writeString(javaFilePath, fileContent, StandardCharsets.UTF_8);
+        return Files.writeString(javaFilePath, originalSrcCode, StandardCharsets.UTF_8);
     }
 
     @Nested
@@ -658,12 +653,12 @@ class SrcProcessorTest {
         private static final URL INPUT = requireClasspathResourceUrl(
                 "/test-cases/core/e2e/reorder/33-annotations-alpha/input/AlphabeticalAnnotationOrdering.java");
 
-        private String srcCode;
+        private String originalSrcCode;
         private SrcProcessor srcProcessor;
 
         @BeforeAll
         void setUp() {
-            srcCode = TestCaseResourceUtils.readClasspathResourceAsString(INPUT);
+            originalSrcCode = TestCaseResourceUtils.readClasspathResourceAsString(INPUT);
             srcProcessor = new SrcProcessor(
                     JHarmonizerConfigurationManager.parseFlexibleUnifiedConfigFromClasspathResource(CONFIG));
         }
@@ -672,7 +667,7 @@ class SrcProcessorTest {
         @EnumSource(FlowType.class)
         void processSources_onlyAnnotationOrderChanges_reportsReordering(@NonNull FlowType flowType) throws Exception {
             // Given
-            Path srcPath = writeJavaFile(temporaryDirectory, "AlphabeticalAnnotationOrdering.java", srcCode);
+            Path srcPath = writeJavaFile(temporaryDirectory, "AlphabeticalAnnotationOrdering.java", originalSrcCode);
             ListAppender<ILoggingEvent> listAppender = attachListAppender();
             SrcProcessingResult result;
 
@@ -692,7 +687,7 @@ class SrcProcessorTest {
                 assertThat(statistics.getTotalFormattingTimeNanos()).isZero();
                 assertThat(collectLogMessages(listAppender))
                         .contains("Detected formatting violations in:", "@Ax", "@LongerName");
-                assertThat(Files.readString(srcPath, StandardCharsets.UTF_8)).isEqualTo(srcCode);
+                assertThat(Files.readString(srcPath, StandardCharsets.UTF_8)).isEqualTo(originalSrcCode);
             }
         }
     }

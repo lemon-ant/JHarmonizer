@@ -54,7 +54,7 @@ public final class Sorter {
     @NonNull
     @SuppressWarnings("PMD.GuardLogStatement")
     public SortingResult sort(@NonNull SpoonAstModel spoonAstModel, boolean collectMemberRelocations) {
-        log.trace("Sorting {}", spoonAstModel.getPath());
+        log.trace("Sorting {}", spoonAstModel.getUnicodeTranslatedSrcFile().getPath());
         StopWatch.TimedResult<SortedContent> sortingResult = StopWatch.measure(() -> {
             SpoonSortingResult spoonSortingResult = spoonSorter.sortCompilationUnitRecursively(spoonAstModel);
             SpoonAstModel sortedSpoonAstModel = spoonSortingResult.getSortedSpoonAstModel();

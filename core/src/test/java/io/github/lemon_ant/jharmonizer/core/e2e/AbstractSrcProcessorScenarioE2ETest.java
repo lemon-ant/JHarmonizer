@@ -174,18 +174,19 @@ abstract class AbstractSrcProcessorScenarioE2ETest<ValidationStateT> {
     protected final void processFixtureInputFileMatchesExpectedAndCompileAfter(
             Path temporaryDirectory, Path scenarioDir, Path srcFile) throws Exception {
         Path fixtureScenario = getFixturesRoot().resolve(scenarioDir);
-        String inputSrcCode = Files.readString(resolveInput(fixtureScenario).resolve(srcFile), StandardCharsets.UTF_8);
+        String originalSrcCode =
+                Files.readString(resolveInput(fixtureScenario).resolve(srcFile), StandardCharsets.UTF_8);
         String expectedSrcCode =
                 Files.readString(resolveExpected(fixtureScenario).resolve(srcFile), StandardCharsets.UTF_8);
         processSrcCodeMatchesExpectedAndCompileAfter(
-                temporaryDirectory, fixtureScenario, srcFile, inputSrcCode, expectedSrcCode);
+                temporaryDirectory, fixtureScenario, srcFile, originalSrcCode, expectedSrcCode);
     }
 
     protected final void processSrcCodeMatchesExpectedAndCompileAfter(
             @NonNull Path temporaryDirectory,
             @NonNull Path fixtureScenario,
             @NonNull Path srcFile,
-            @NonNull String inputSrcCode,
+            @NonNull String originalSrcCode,
             @NonNull String expectedSrcCode)
             throws Exception {
         // Given
@@ -195,7 +196,7 @@ abstract class AbstractSrcProcessorScenarioE2ETest<ValidationStateT> {
                 .resolve(scenarioName);
         Files.createDirectories(workingScenarioRoot);
         Path workingInputFile =
-                Files.writeString(workingScenarioRoot.resolve(srcFile), inputSrcCode, StandardCharsets.UTF_8);
+                Files.writeString(workingScenarioRoot.resolve(srcFile), originalSrcCode, StandardCharsets.UTF_8);
         Path compileBeforeOutput = temporaryDirectory
                 .resolve(resolveDirectoryNamePrefix() + "-compile-before")
                 .resolve(scenarioName);
@@ -203,7 +204,7 @@ abstract class AbstractSrcProcessorScenarioE2ETest<ValidationStateT> {
                 .resolve(resolveDirectoryNamePrefix() + "-compile-after")
                 .resolve(scenarioName);
         ValidationStateT beforeValidationState = validateBeforeProcessing(workingInputFile, compileBeforeOutput);
-        assertFileIsNotProcessedYet(fixtureScenario, workingInputFile, inputSrcCode.equals(expectedSrcCode));
+        assertFileIsNotProcessedYet(fixtureScenario, workingInputFile, originalSrcCode.equals(expectedSrcCode));
 
         // When
         SrcProcessingResult result = runProcessorForSingleFile(

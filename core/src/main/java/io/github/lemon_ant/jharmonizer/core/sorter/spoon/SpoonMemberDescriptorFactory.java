@@ -46,6 +46,11 @@ class SpoonMemberDescriptorFactory {
             Map.entry(ModifierKind.PUBLIC, MemberAccess.PUBLIC),
             Map.entry(ModifierKind.PROTECTED, MemberAccess.PROTECTED),
             Map.entry(ModifierKind.PRIVATE, MemberAccess.PRIVATE));
+    // TODO Map ModifierKind.SEALED and NON_SEALED to their DeclarationModifier counterparts. In Spoon 11.5.0,
+    // "sealed interface Shape permits Circle" has SEALED because it restricts its direct subtypes to Circle.
+    // "non-sealed class Circle implements Shape" has NON_SEALED because it allows further subclasses.
+    // This map drops both flags, so "includes: [interface, sealed]" misses Shape and
+    // "excludes: [class, non-sealed]" fails to exclude Circle.
     private static final Map<ModifierKind, DeclarationModifier> DECLARATION_MODIFIER_BY_SPOON_MODIFIER_KIND = Map.of(
             ModifierKind.STATIC, DeclarationModifier.STATIC,
             ModifierKind.FINAL, DeclarationModifier.FINAL,
@@ -131,6 +136,10 @@ class SpoonMemberDescriptorFactory {
 
     @NonNull
     private static Set<DeclarationModifier> resolveDeclarationModifiers(CtTypeMember typeMember) {
+        // TODO Add DeclarationModifier.DEFAULT when CtMethod.isDefaultMethod() is true. For the interface method
+        // "default int size() { return 1; }", Spoon 11.5.0 returns true but getModifiers() contains only PUBLIC.
+        // Spoon has no ModifierKind.DEFAULT, so this lookup misses the flag and "includes: [method, default]"
+        // skips size() even though the interface supplies its implementation.
         return typeMember.getModifiers().stream()
                 .map(DECLARATION_MODIFIER_BY_SPOON_MODIFIER_KIND::get)
                 .filter(Objects::nonNull)

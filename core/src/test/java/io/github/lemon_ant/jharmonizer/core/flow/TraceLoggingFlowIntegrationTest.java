@@ -56,8 +56,8 @@ class TraceLoggingFlowIntegrationTest {
             throws IOException {
         // Given
         Path srcPath = temporaryDirectory.resolve("TraceLogging.java");
-        String srcCode = "class TraceLogging {}\n";
-        Files.writeString(srcPath, srcCode);
+        String originalSrcCode = "class TraceLogging {}\n";
+        Files.writeString(srcPath, originalSrcCode);
         try (MockedStatic<Files> mockedFiles = mockStatic(Files.class, invocation -> {
             if (invocation.getMethod().getName().equals("createDirectories")
                     && Path.of("debug").equals(invocation.getArgument(0))) {
@@ -74,7 +74,7 @@ class TraceLoggingFlowIntegrationTest {
             assertThat(result.isSuccess()).isTrue();
             assertThat(result.getStatistics().getFileCount()).isEqualTo(1);
             assertThat(result.getStatistics().getFilesWithUnexpectedErrors()).isEmpty();
-            assertThat(Files.readString(srcPath)).isEqualTo(srcCode);
+            assertThat(Files.readString(srcPath)).isEqualTo(originalSrcCode);
         }
     }
 

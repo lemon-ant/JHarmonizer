@@ -2,15 +2,17 @@
 // SPDX-License-Identifier: Apache-2.0
 package io.github.lemon_ant.jharmonizer.core.optout;
 
-import static io.github.lemon_ant.jharmonizer.core.files_handler.SrcFileCreator.createSrcFile;
+import static io.github.lemon_ant.jharmonizer.core.files_handler.SrcFileCreator.createUnicodeTranslatedSrcFile;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.lemon_ant.jharmonizer.core.translator.spoon.SpoonAstModel;
 import io.github.lemon_ant.jharmonizer.core.translator.spoon.SpoonParser;
 import java.nio.file.Path;
+import lombok.NonNull;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import spoon.reflect.declaration.CtCompilationUnit;
 import spoon.reflect.declaration.CtType;
 
@@ -19,7 +21,7 @@ class JHarmonizerOptOutResolverTest {
     @Test
     void getSortingSkippedTypes_nestedSortOffWithinSortOffParent_skipOnlyParentType() {
         // Given
-        String srcCode = """
+        String originalSrcCode = """
             class Sample {
                 // @jharmonizer:sort-off
                 class Outer {
@@ -30,7 +32,8 @@ class JHarmonizerOptOutResolverTest {
             """;
 
         // When
-        SpoonAstModel spoonAstModel = SpoonParser.parseJavaSrcFile(createSrcFile(srcCode, Path.of("Sample.java")));
+        SpoonAstModel spoonAstModel =
+                SpoonParser.parseJavaSrcFile(createUnicodeTranslatedSrcFile(Path.of("Sample.java"), originalSrcCode));
         CtType<?> outerType = spoonAstModel.getCompilationUnit().getDeclaredTypes().getFirst().getNestedTypes().stream()
                 .findFirst()
                 .orElseThrow();
@@ -46,7 +49,7 @@ class JHarmonizerOptOutResolverTest {
     @Test
     void parseJavaSrcResource_blockDirectiveWithLeadingNewline_resolveFileSortOff() {
         // Given
-        String srcCode = """
+        String originalSrcCode = """
             package demo;
 
             /*
@@ -59,7 +62,8 @@ class JHarmonizerOptOutResolverTest {
             """;
 
         // When
-        SpoonAstModel spoonAstModel = SpoonParser.parseJavaSrcFile(createSrcFile(srcCode, Path.of("Sample.java")));
+        SpoonAstModel spoonAstModel =
+                SpoonParser.parseJavaSrcFile(createUnicodeTranslatedSrcFile(Path.of("Sample.java"), originalSrcCode));
 
         // Then
         assertThat(spoonAstModel.getOptOuts().getFileOptOutMode()).contains(JHarmonizerOptOutMode.SORTING_OFF);
@@ -68,6 +72,7 @@ class JHarmonizerOptOutResolverTest {
     @ParameterizedTest
     @CsvSource({
         "// \\u0040jharmonizer:sort-off, 1",
+        "// \\u005cu0040jharmonizer:sort-off, 0",
         "// some text @jharmonizer:fully-off, 0",
         "/** @jharmonizer:fully-off */, 0",
         "// @jharmonizer:unknown, 0"
@@ -75,8 +80,9 @@ class JHarmonizerOptOutResolverTest {
     void parseJavaSrcResource_commentBeforeNestedType_skipsTypesWithApplicableDirectives(
             String comment, int expectedSkippedTypes) {
         // Given / When
-        String srcCode = "class Sample {\n%s\nclass Nested {}\n}".formatted(comment);
-        SpoonAstModel model = SpoonParser.parseJavaSrcFile(createSrcFile(srcCode, Path.of("Sample.java")));
+        String originalSrcCode = "class Sample {\n%s\nclass Nested {}\n}".formatted(comment);
+        SpoonAstModel model =
+                SpoonParser.parseJavaSrcFile(createUnicodeTranslatedSrcFile(Path.of("Sample.java"), originalSrcCode));
 
         // Then
         assertThat(model.getOptOuts().getSortingSkippedTypes()).hasSize(expectedSkippedTypes);
@@ -85,14 +91,15 @@ class JHarmonizerOptOutResolverTest {
     @Test
     void parseJavaSrcResource_commentOnlyFullyOff_resolveFileFullyOff() {
         // Given
-        String srcCode = """
+        String originalSrcCode = """
             // @jharmonizer:fully-off
                 // Intentionally comment-only source.
             /*    No package, imports, module, or type declarations.    */
             """;
 
         // When
-        SpoonAstModel spoonAstModel = SpoonParser.parseJavaSrcFile(createSrcFile(srcCode, Path.of("CommentOnly.java")));
+        SpoonAstModel spoonAstModel = SpoonParser.parseJavaSrcFile(
+                createUnicodeTranslatedSrcFile(Path.of("CommentOnly.java"), originalSrcCode));
 
         // Then
         assertThat(spoonAstModel.getOptOuts().getFileOptOutMode()).contains(JHarmonizerOptOutMode.FULLY_OFF);
@@ -101,14 +108,15 @@ class JHarmonizerOptOutResolverTest {
     @Test
     void parseJavaSrcResource_commentOnlyIndentedLineDirectiveFullyOff_resolveFileFullyOff() {
         // Given
-        String srcCode = """
+        String originalSrcCode = """
             //     @jharmonizer:fully-off
             // Comment-only fixture with indented token after line-comment prefix.
             /*    Keeps intentionally odd spacing to validate tolerant parsing.    */
             """;
 
         // When
-        SpoonAstModel spoonAstModel = SpoonParser.parseJavaSrcFile(createSrcFile(srcCode, Path.of("CommentOnly.java")));
+        SpoonAstModel spoonAstModel = SpoonParser.parseJavaSrcFile(
+                createUnicodeTranslatedSrcFile(Path.of("CommentOnly.java"), originalSrcCode));
 
         // Then
         assertThat(spoonAstModel.getOptOuts().getFileOptOutMode()).contains(JHarmonizerOptOutMode.FULLY_OFF);
@@ -117,18 +125,24 @@ class JHarmonizerOptOutResolverTest {
     @Test
     void parseJavaSrcResource_commentSpellingInsidePackageAnnotation_doesNotDisableSorting() {
         // Given / When
-        String srcCode = "@Deprecated(since = \"/* @jharmonizer:fully-off */\") package demo;";
-        SpoonAstModel model = SpoonParser.parseJavaSrcFile(createSrcFile(srcCode, Path.of("package-info.java")));
+        String originalSrcCode = "@Deprecated(since = \"/* @jharmonizer:fully-off */\") package demo;";
+        SpoonAstModel model = SpoonParser.parseJavaSrcFile(
+                createUnicodeTranslatedSrcFile(Path.of("package-info.java"), originalSrcCode));
 
         // Then
         assertThat(model.getOptOuts().getFileOptOutMode()).isEmpty();
     }
 
-    @Test
-    void parseJavaSrcResource_escapedModuleComment_resolvesFileOptOut() {
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "\\u002f\\u002f \\u0040jharmonizer:fully-off\\u000amodule demo.module {}",
+                "module demo.module { \\u002f\\u002f \\u0040jharmonizer:fully-off\\u000a}"
+            })
+    void parseJavaSrcResource_escapedCommentBeforeOrInsideModule_resolvesFileOptOut(@NonNull String originalSrcCode) {
         // Given / When
-        String srcCode = "\\u002f\\u002f \\u0040jharmonizer:fully-off\\u000amodule demo.module {}";
-        SpoonAstModel model = SpoonParser.parseJavaSrcFile(createSrcFile(srcCode, Path.of("module-info.java")));
+        SpoonAstModel model = SpoonParser.parseJavaSrcFile(
+                createUnicodeTranslatedSrcFile(Path.of("module-info.java"), originalSrcCode));
 
         // Then
         assertThat(model.getOptOuts().getFileOptOutMode()).contains(JHarmonizerOptOutMode.FULLY_OFF);
@@ -137,7 +151,7 @@ class JHarmonizerOptOutResolverTest {
     @Test
     void parseJavaSrcResource_fileOptOutBeforePackage_resolveFileOptOutOff() {
         // Given
-        String srcCode = """
+        String originalSrcCode = """
             // @jharmonizer:fully-off
             package demo;
 
@@ -145,7 +159,8 @@ class JHarmonizerOptOutResolverTest {
             """;
 
         // When
-        SpoonAstModel spoonAstModel = SpoonParser.parseJavaSrcFile(createSrcFile(srcCode, Path.of("Sample.java")));
+        SpoonAstModel spoonAstModel =
+                SpoonParser.parseJavaSrcFile(createUnicodeTranslatedSrcFile(Path.of("Sample.java"), originalSrcCode));
 
         // Then
         assertThat(spoonAstModel.getOptOuts().getFileOptOutMode()).contains(JHarmonizerOptOutMode.FULLY_OFF);
@@ -154,7 +169,7 @@ class JHarmonizerOptOutResolverTest {
     @Test
     void parseJavaSrcResource_fileOptOutBetweenPackageAndImport_resolveFileSortOffOptOut() {
         // Given
-        String srcCode = """
+        String originalSrcCode = """
             package demo;
 
             /* @jharmonizer:sort-off */
@@ -164,7 +179,8 @@ class JHarmonizerOptOutResolverTest {
             """;
 
         // When
-        SpoonAstModel spoonAstModel = SpoonParser.parseJavaSrcFile(createSrcFile(srcCode, Path.of("Sample.java")));
+        SpoonAstModel spoonAstModel =
+                SpoonParser.parseJavaSrcFile(createUnicodeTranslatedSrcFile(Path.of("Sample.java"), originalSrcCode));
 
         // Then
         assertThat(spoonAstModel.getOptOuts().getFileOptOutMode()).contains(JHarmonizerOptOutMode.SORTING_OFF);
@@ -173,13 +189,14 @@ class JHarmonizerOptOutResolverTest {
     @Test
     void parseJavaSrcResource_legacyOffAlias_ignoreInvalidOptOut() {
         // Given
-        String srcCode = """
+        String originalSrcCode = """
             // @jharmonizer:off
             class Sample {}
             """;
 
         // When
-        SpoonAstModel spoonAstModel = SpoonParser.parseJavaSrcFile(createSrcFile(srcCode, Path.of("Sample.java")));
+        SpoonAstModel spoonAstModel =
+                SpoonParser.parseJavaSrcFile(createUnicodeTranslatedSrcFile(Path.of("Sample.java"), originalSrcCode));
 
         // Then
         assertThat(spoonAstModel.getOptOuts().isEmpty()).isTrue();
@@ -188,7 +205,7 @@ class JHarmonizerOptOutResolverTest {
     @Test
     void parseJavaSrcResource_memberOptOutBeforeField_ignoreInvalidOptOut() {
         // Given
-        String srcCode = """
+        String originalSrcCode = """
             package demo;
 
             class Sample {
@@ -198,7 +215,8 @@ class JHarmonizerOptOutResolverTest {
             """;
 
         // When
-        SpoonAstModel spoonAstModel = SpoonParser.parseJavaSrcFile(createSrcFile(srcCode, Path.of("Sample.java")));
+        SpoonAstModel spoonAstModel =
+                SpoonParser.parseJavaSrcFile(createUnicodeTranslatedSrcFile(Path.of("Sample.java"), originalSrcCode));
 
         // Then
         assertThat(spoonAstModel.getOptOuts().isEmpty()).isTrue();
@@ -207,13 +225,14 @@ class JHarmonizerOptOutResolverTest {
     @Test
     void parseJavaSrcResource_mixedCaseOptOutToken_resolveIgnoringCase() {
         // Given
-        String srcCode = """
+        String originalSrcCode = """
             // @JHarmonizer:SoRt-OfF
             class Sample {}
             """;
 
         // When
-        SpoonAstModel spoonAstModel = SpoonParser.parseJavaSrcFile(createSrcFile(srcCode, Path.of("Sample.java")));
+        SpoonAstModel spoonAstModel =
+                SpoonParser.parseJavaSrcFile(createUnicodeTranslatedSrcFile(Path.of("Sample.java"), originalSrcCode));
 
         // Then
         assertThat(spoonAstModel.getOptOuts().getFileOptOutMode()).contains(JHarmonizerOptOutMode.SORTING_OFF);
@@ -222,7 +241,7 @@ class JHarmonizerOptOutResolverTest {
     @Test
     void parseJavaSrcResource_moduleInfoFullyOffThenSortOff_resolveFileFullyOff() {
         // Given
-        String srcCode = """
+        String originalSrcCode = """
             // @jharmonizer:fully-off
             // @jharmonizer:sort-off
             @Deprecated
@@ -232,7 +251,8 @@ class JHarmonizerOptOutResolverTest {
             """;
 
         // When
-        SpoonAstModel spoonAstModel = SpoonParser.parseJavaSrcFile(createSrcFile(srcCode, Path.of("module-info.java")));
+        SpoonAstModel spoonAstModel = SpoonParser.parseJavaSrcFile(
+                createUnicodeTranslatedSrcFile(Path.of("module-info.java"), originalSrcCode));
 
         // Then
         assertThat(spoonAstModel.getOptOuts().getFileOptOutMode()).contains(JHarmonizerOptOutMode.FULLY_OFF);
@@ -241,7 +261,7 @@ class JHarmonizerOptOutResolverTest {
     @Test
     void parseJavaSrcResource_packageInfoFullyOffBeforeJavadoc_resolveFileOptOutOff() {
         // Given
-        String srcCode = """
+        String originalSrcCode = """
             // @jharmonizer:fully-off
             /**
              * Package docs.
@@ -251,8 +271,8 @@ class JHarmonizerOptOutResolverTest {
             """;
 
         // When
-        SpoonAstModel spoonAstModel =
-                SpoonParser.parseJavaSrcFile(createSrcFile(srcCode, Path.of("package-info.java")));
+        SpoonAstModel spoonAstModel = SpoonParser.parseJavaSrcFile(
+                createUnicodeTranslatedSrcFile(Path.of("package-info.java"), originalSrcCode));
 
         // Then
         assertThat(spoonAstModel.getOptOuts().getFileOptOutMode()).contains(JHarmonizerOptOutMode.FULLY_OFF);
@@ -261,7 +281,7 @@ class JHarmonizerOptOutResolverTest {
     @Test
     void parseJavaSrcResource_packageInfoFullyOffThenSortOff_resolveFileFullyOff() {
         // Given
-        String srcCode = """
+        String originalSrcCode = """
             // @jharmonizer:fully-off
             // @jharmonizer:sort-off
             /**
@@ -272,8 +292,8 @@ class JHarmonizerOptOutResolverTest {
             """;
 
         // When
-        SpoonAstModel spoonAstModel =
-                SpoonParser.parseJavaSrcFile(createSrcFile(srcCode, Path.of("package-info.java")));
+        SpoonAstModel spoonAstModel = SpoonParser.parseJavaSrcFile(
+                createUnicodeTranslatedSrcFile(Path.of("package-info.java"), originalSrcCode));
 
         // Then
         assertThat(spoonAstModel.getOptOuts().getFileOptOutMode()).contains(JHarmonizerOptOutMode.FULLY_OFF);
@@ -282,7 +302,7 @@ class JHarmonizerOptOutResolverTest {
     @Test
     void parseJavaSrcResource_typeOptOutBeforeAnnotatedTopLevelType_resolveTypeOptOut() {
         // Given
-        String srcCode = """
+        String originalSrcCode = """
             package demo;
 
             // @jharmonizer:fully-off
@@ -291,7 +311,8 @@ class JHarmonizerOptOutResolverTest {
             """;
 
         // When
-        SpoonAstModel spoonAstModel = SpoonParser.parseJavaSrcFile(createSrcFile(srcCode, Path.of("Sample.java")));
+        SpoonAstModel spoonAstModel =
+                SpoonParser.parseJavaSrcFile(createUnicodeTranslatedSrcFile(Path.of("Sample.java"), originalSrcCode));
         CtType<?> sampleType =
                 spoonAstModel.getCompilationUnit().getDeclaredTypes().getFirst();
 
@@ -302,7 +323,7 @@ class JHarmonizerOptOutResolverTest {
     @Test
     void parseJavaSrcResource_typeOptOutBeforeNestedType_resolveNestedTypeOptOut() {
         // Given
-        String srcCode = """
+        String originalSrcCode = """
             package demo;
 
             class Outer {
@@ -312,7 +333,8 @@ class JHarmonizerOptOutResolverTest {
             """;
 
         // When
-        SpoonAstModel spoonAstModel = SpoonParser.parseJavaSrcFile(createSrcFile(srcCode, Path.of("Outer.java")));
+        SpoonAstModel spoonAstModel =
+                SpoonParser.parseJavaSrcFile(createUnicodeTranslatedSrcFile(Path.of("Outer.java"), originalSrcCode));
         CtCompilationUnit compilationUnit = spoonAstModel.getCompilationUnit();
         CtType<?> outerType = compilationUnit.getDeclaredTypes().getFirst();
         CtType<?> nestedType = outerType.getNestedTypes().stream().findFirst().orElseThrow();
@@ -325,7 +347,7 @@ class JHarmonizerOptOutResolverTest {
     @Test
     void parseJavaSrcResource_unsupportedOptOutToken_ignoreInvalidOptOut() {
         // Given
-        String srcCode = """
+        String originalSrcCode = """
             package demo;
 
             // @jharmonizer:format-off
@@ -333,7 +355,8 @@ class JHarmonizerOptOutResolverTest {
             """;
 
         // When
-        SpoonAstModel spoonAstModel = SpoonParser.parseJavaSrcFile(createSrcFile(srcCode, Path.of("Sample.java")));
+        SpoonAstModel spoonAstModel =
+                SpoonParser.parseJavaSrcFile(createUnicodeTranslatedSrcFile(Path.of("Sample.java"), originalSrcCode));
 
         // Then
         assertThat(spoonAstModel.getOptOuts().isEmpty()).isTrue();
@@ -342,14 +365,15 @@ class JHarmonizerOptOutResolverTest {
     @Test
     void resolveFileOptOutMode_sortOffThenFullyOff_resolvesFullyOff() {
         // Given
-        String srcCode = """
+        String originalSrcCode = """
             // @jharmonizer:sort-off
             // @jharmonizer:fully-off
             class Sample {}
             """;
 
         // When
-        SpoonAstModel spoonAstModel = SpoonParser.parseJavaSrcFile(createSrcFile(srcCode, Path.of("Sample.java")));
+        SpoonAstModel spoonAstModel =
+                SpoonParser.parseJavaSrcFile(createUnicodeTranslatedSrcFile(Path.of("Sample.java"), originalSrcCode));
 
         // Then
         assertThat(spoonAstModel.getOptOuts().getFileOptOutMode()).contains(JHarmonizerOptOutMode.FULLY_OFF);
@@ -358,7 +382,7 @@ class JHarmonizerOptOutResolverTest {
     @Test
     void resolveTypeOptOutMode_sortOffThenFullyOff_resolvesFullyOff() {
         // Given
-        String srcCode = """
+        String originalSrcCode = """
             class Sample {
                 // @jharmonizer:sort-off
                 // @jharmonizer:fully-off
@@ -367,7 +391,8 @@ class JHarmonizerOptOutResolverTest {
             """;
 
         // When
-        SpoonAstModel spoonAstModel = SpoonParser.parseJavaSrcFile(createSrcFile(srcCode, Path.of("Sample.java")));
+        SpoonAstModel spoonAstModel =
+                SpoonParser.parseJavaSrcFile(createUnicodeTranslatedSrcFile(Path.of("Sample.java"), originalSrcCode));
         CtType<?> nestedType =
                 spoonAstModel.getCompilationUnit().getDeclaredTypes().getFirst().getNestedTypes().stream()
                         .findFirst()

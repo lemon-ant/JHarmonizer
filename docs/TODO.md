@@ -1195,6 +1195,34 @@ Core principles:
 
 ## Technical debt / stabilization backlog
 
+### Rechecking Spoon workarounds on upgrade
+
+The version in each marker identifies the dependency used for the check. Search the implementation independently of
+the version number:
+
+```shell
+rg -n -F 'TODO(Spoon ' core/src/main/java
+rg -n -F 'TODO(JDT ' core/src/main/java
+```
+
+On a Spoon upgrade, check each marked case against the new, unmodified Spoon model on JDK 21 with the production
+parser settings. For the evaluator, call `partiallyEvaluate()` directly on the fixture initializer. Then exercise the
+JHarmonizer regression with the local workaround narrowed or removed. A passing output test with the workaround still
+enabled only verifies the combined behavior. Record the version tested on markers that still apply.
+
+| What to recheck | Observed on Spoon 11.5.0 |
+|---|---|
+| Annotation uses and bindings | Traversal misses annotations on array dimensions, receiver parameters and modules. With an explicit import of an unavailable `library.Deprecated`, Spoon binds `@Deprecated` to `java.lang.Deprecated`. [Annotation lookup examples](annotation-type-resolution.md). |
+| Import targets | A single static import that brings both a field and an inherited annotation into scope yields only the field reference. An ordinary wildcard import of a type declared in the file can yield `CtUnresolvedImport`. [Import examples](annotation-type-resolution.md). |
+| Comment ownership | In the printer fixtures, the first type's JavaDoc stays on the compilation unit, a field's trailing comment attaches to its sibling, and an enclosing type's JavaDoc attaches to its first method. A footer after the closing brace can attach to the last field. Traversing a descriptor or comment-only file can miss directive comments entirely. [Printer fixtures](source-printer.md), [opt-out scope](directives.md#file-scope). |
+| Member and comment offsets | In `21-annotation-group-gaps`, the reported member start falls after its annotations. In `16-raw-source-tail`, the reported type end omits the last backslash of its attached line comment. [Source boundaries](source-printer.md). |
+| In-memory source and Unicode escapes | Source access on a `VirtualFile` can return the backing file's text or `null`. Comment content can retain the original escape for `@`. No API exposes the whole translated input together with its original UTF-16 boundaries. [Source access and Unicode examples](source-printer.md#unicode-escapes-and-source-positions). |
+| Partial evaluation in no-classpath mode | Direct evaluation throws `SpoonClassNotFoundException` on the self-type class literal in regression 01, `StackOverflowError` on the nested anonymous classes in 03, and `NullPointerException` on the method-reference initializer with a static import in 04. |
+
+JDT 3.46.0 reports exclusive end offset 7 for an eight-character line comment consisting of `//` and `\u005c` at EOF.
+For a text block containing `\s`, it can return a space and omit the surrounding triple quotes. Recheck the JDT
+markers when the resolved scanner version changes.
+
 ### 1. Blank-final nearest-provider edge cases still not covered by active E2E
 
 #### Status
@@ -1217,15 +1245,15 @@ Core principles:
 - [ ] Open investigation / upstream tracking not yet completed
 
 #### Verified current behavior
-- For some `package-info.java` and `module-info.java` sources, Spoon does not reliably expose leading file-scope
+- For some `package-info.java` and `module-info.java` sources, Spoon 11.5.0 does not reliably expose leading file-scope
   opt-out comments through attached `CtComment` nodes.
 - For comment-only sources, Spoon can produce `TYPE_DECLARATION` unit type with no declared types and no
   recoverable file-scope comments from AST traversal.
 
 #### Temporary workaround in code
-- `JHarmonizerOptOutResolver` keeps an AST-first strategy.
-- For known unreliable unit shapes, file-level opt-out directives are parsed from raw source comments using
-  a lexer-like fallback.
+- `JHarmonizerOptOutFileScopeResolver` uses Spoon comment positions in ordinary files with declared types.
+  For descriptors and files without declared types it scans the entire original source with JDT and matches
+  directives against the Unicode-translated comment text.
 
 #### Follow-up actions
 - [ ] Create/confirm upstream Spoon issue(s) with minimal reproducible samples for:
@@ -1242,7 +1270,7 @@ Core principles:
 - [ ] Open investigation / upstream issue not yet created
 
 #### Verified current behavior
-- In no-classpath parsing, Spoon may throw `NullPointerException` from partial evaluation while inspecting
+- In no-classpath parsing, Spoon 11.5.0 can throw `NullPointerException` from partial evaluation while inspecting
   field-initializer expressions containing method references.
 - Reproduced with expression shape similar to:
   `Map.of(WHOLE_CONFIG_KEY, WholeConfigDifferentiator::getByteBufferDifferentiator)`.
@@ -1262,7 +1290,7 @@ because the return value of "spoon.reflect.reference.CtFieldReference.getDeclari
 
 #### Temporary workaround in code
 - `DeclaringTypeFieldReferenceUtils.findPartiallyEvaluatedExpression(...)` treats partial-evaluation runtime
-  failures as non-foldable expressions, logs warning context, and returns `Optional.empty()`.
+  failures as non-foldable expressions, logs the failure at trace level, and returns `Optional.empty()`.
 
 #### Follow-up actions
 - [ ] Create upstream Spoon issue with a minimal reproducible sample based on method-reference field initializer.
@@ -1292,7 +1320,7 @@ and its expected output as the compatibility check for future Spoon updates.
 - [ ] Local guard implemented and covered by dedicated regression fixture
 
 #### Verified current behavior
-- Spoon partial evaluation may recurse into anonymous-class initializer structures and crash with
+- Spoon 11.5.0 partial evaluation can recurse into anonymous-class initializer structures and throw
   `StackOverflowError`.
 - Reproduced by fixture:
   `core/src/test/resources/test-cases/core/e2e/regression/03-string-selector-anonymous-chain-overflow`.
@@ -1343,8 +1371,8 @@ upstream ticket and link it from our documentation once created.
   `10-non-idempotent-blank-line-in-field-group-after-sort`
 
 #### Verified current behavior
-- When a type contains a member with a trailing inline `// comment` and members are reordered,
-  Spoon misattributes the trailing comment to the next member in the **original** source order.
+- Parsing the original `TestListener` fixture with Spoon 11.5.0 in no-classpath mode attaches a field's trailing
+  line comment to the next field, before JHarmonizer reorders any members.
 - The misattributed comment has `endLine < member.getLine()` (it ends before the member it is attached to),
   so it looks like a genuine leading comment of that member.
 - With `blank-line-before-comment: true`, this causes a spurious blank line to be inserted before
@@ -1365,11 +1393,11 @@ public abstract class TestListener {
 }
 ```
 
-After one JHarmonizer pass on original source, Spoon attributes `// keep volatile` from `conn`
-to `config`, triggering a spurious blank line before `config` (the first member post-sort).
+Spoon attaches the `// keep volatile` from `conn` to `config`. Without the member-end-line filter, moving `config`
+to the first position prints a spurious blank line before it.
 
 #### Temporary workaround in code
-- `SpoonTypeMemberUtils.hasLeadingCommentOnSeparateLine(CtTypeMember, Set<Integer>)` filters out
+- `SpoonTypeMemberUtils.hasLeadingCommentOnSeparateLine` filters out
   comments whose start line coincides with the last source line of any other member declaration.
   Trailing inline `// comments` always appear on the last source line of their original member,
   so this filter excludes misattributed ones while keeping genuine leading comments.
@@ -1392,9 +1420,8 @@ to `config`, triggering a spurious blank line before `config` (the first member 
   `11-non-idempotent-blank-line-after-nested-interface-sort`
 
 #### Verified current behavior
-- When a nested type (e.g. `interface Builder`) has its own javadoc comment and is printed with no
-  blank line between its opening `{` and its first inner member, Spoon misattributes that javadoc
-  to the first inner member instead of to the enclosing nested type.
+- Parsing the expected `RegistryService` fixture with Spoon 11.5.0 in no-classpath mode attaches the nested
+  `Builder` interface's JavaDoc to its first method, `build()`. The fixture has no blank line after the opening brace.
 - The misattributed javadoc has `endLine < member.getLine()` (it ends before the inner member it is
   attached to), so it looks like a genuine leading comment of that inner member.
 - With `blank-line-before-comment: true`, this causes a spurious blank line to be inserted before
@@ -1438,39 +1465,12 @@ inserted before `build()`, which manifests as a blank line directly after `inter
 
 ---
 
-### 8. File upstream Spoon issue: broken `equals` / `hashCode` contract on `CtTypeMember`
+### 8. Relocation tracking uses AST node identity
 
-#### Status
-- [ ] Open — upstream issue not yet filed
-- [ ] See workaround already applied: `RelocationDetector.buildOriginalIndexMap` uses `IdentityHashMap`
-
-#### Problem
-Two distinct `CtTypeMember` objects that live in *different* positions in the type hierarchy
-(e.g., `void alpha()` in the outer class and `void alpha()` in a nested class) report the same
-`hashCode()` and are considered equal by `equals()`.
-`CtElementImpl` delegates to `EqualsVisitor`, which performs a purely structural comparison without
-considering the owning type or source position.
-As a result, any `HashMap<CtTypeMember, …>` keyed on such members silently overwrites the earlier
-entry with the later one, producing wrong index lookups.
-
-This caused `RelocationDetector.findRelocations` to return false-positive relocations for files
-containing nested types with same-named members, breaking the idempotency check in
-`AbstractSrcProcessorScenarioE2ETest.assertFileProcessingIsDeterministic`.
-
-#### Current workaround in JHarmonizer
-`RelocationDetector.buildOriginalIndexMap` uses `IdentityHashMap<CtTypeMember, Integer>` instead of
-`HashMap` / `LinkedHashMap`. Identity-based maps compare keys by reference (`==`), bypassing the
-broken `equals`/`hashCode`, which is correct semantics for live Spoon AST nodes.
-
-#### Follow-up actions
-- [ ] Create upstream Spoon issue at https://github.com/INRIA/spoon/issues with a minimal reproducer:
-  two nested classes each declaring a method with the same signature — verify that `equals()` returns
-  `true` and `hashCode()` collides for the two distinct `CtTypeMember` instances.
-- [ ] Attach the root-cause note: `CtElementImpl` → `EqualsVisitor` performs structural-only comparison.
-- [ ] Once the upstream fix is released and validated, remove the `IdentityHashMap` workaround in
-  `RelocationDetector.buildOriginalIndexMap` and update the comment there.
-- [ ] Remove or simplify the "Known upstream issues — Spoon `CtTypeMember`" note from `AGENTS.md` /
-  `.github/copilot-instructions.md` once the fix lands.
+Two `void alpha() {}` declarations in different types can be structurally equal in Spoon.
+`RelocationDetector.buildOriginalIndexMap` tracks the position of each declaration instance and therefore uses an
+`IdentityHashMap`. Keep this property when updating Spoon. [Relocation algorithm](relocation-detector.md),
+[Spoon 11.5.0 equality implementation](https://github.com/INRIA/spoon/blob/v11.5.0/src/main/java/spoon/support/reflect/declaration/CtElementImpl.java).
 
 ---
 

@@ -34,7 +34,7 @@ class OptOutSrcProcessorIntegrationTest {
     void processSources_duplicateFileScopeOptOut_usesLastDirectiveAndProcesses() throws Exception {
         // Given
         // Two file-scope opt-out comments: the second one (FULLY_OFF) should win.
-        String srcCodeWithDuplicateOptOut = """
+        String originalSrcCode = """
             // @jharmonizer:sort-off
             // @jharmonizer:fully-off
             public class DuplicateOptOut {
@@ -42,14 +42,14 @@ class OptOutSrcProcessorIntegrationTest {
                 public void a() {}
             }
             """;
-        Path javaFilePath = writeJavaFile("DuplicateOptOut.java", srcCodeWithDuplicateOptOut);
+        Path javaFilePath = writeJavaFile("DuplicateOptOut.java", originalSrcCode);
         SrcProcessor srcProcessor = new SrcProcessor(OPT_OUT_TEST_CONFIG);
 
         // When
         srcProcessor.processSources(temporaryDirectory, List.of("*.java"), List.of(), FlowType.REORDER);
 
         // Then
-        assertThat(Files.readString(javaFilePath, StandardCharsets.UTF_8)).isEqualTo(srcCodeWithDuplicateOptOut);
+        assertThat(Files.readString(javaFilePath, StandardCharsets.UTF_8)).isEqualTo(originalSrcCode);
     }
 
     @Test

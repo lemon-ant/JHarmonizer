@@ -37,19 +37,19 @@ class AnnotationSourceScannerTest {
         // Given
         String prefix = "@A // trailing" + lineSeparator;
         String comments = "// leading" + lineSeparator + "/* block */" + lineSeparator;
-        String srcCode = prefix + comments + "@B class Sample {}";
+        String originalSrcCode = prefix + comments + "@B class Sample {}";
 
         // When
-        AnnotationSrcFragment fragment = scanAnnotationSrcGroups(srcCode)
+        AnnotationSrcFragment fragment = scanAnnotationSrcGroups(originalSrcCode)
                 .get(0)
                 .getAnnotationSrcFragmentsInSrcOrder()
                 .get(1);
 
         // Then
-        assertThat(fragment.getSrcCode()).isEqualTo(comments + "@B");
+        assertThat(fragment.getOriginalSrcCode()).isEqualTo(comments + "@B");
         assertThat(fragment.getStart()).isEqualTo(prefix.length());
         assertThat(fragment.getAnnotationStart()).isEqualTo(prefix.length() + comments.length());
-        assertThat(fragment.getEndExclusive()).isEqualTo(srcCode.indexOf(" class"));
+        assertThat(fragment.getEndExclusive()).isEqualTo(originalSrcCode.indexOf(" class"));
         assertThat(fragment.getDescriptor().getDeclarationLength()).isEqualTo("@B".length());
     }
 
@@ -58,12 +58,12 @@ class AnnotationSourceScannerTest {
     void scan_annotationTypeDeclarationBoundary_preservesPrecedingGapRanges(@NonNull String lineSeparator) {
         // Given
         String annotationPrefix = "@Deprecated";
-        String gapSrcCode = lineSeparator + "/* before type */" + lineSeparator;
-        String srcCode = annotationPrefix + gapSrcCode + "@interface Marker {}";
-        int groupEnd = srcCode.indexOf("@interface");
+        String originalGapSrcCode = lineSeparator + "/* before type */" + lineSeparator;
+        String originalSrcCode = annotationPrefix + originalGapSrcCode + "@interface Marker {}";
+        int groupEnd = originalSrcCode.indexOf("@interface");
 
         // When
-        List<AnnotationSrcGroup> groups = scanAnnotationSrcGroups(srcCode);
+        List<AnnotationSrcGroup> groups = scanAnnotationSrcGroups(originalSrcCode);
 
         // Then
         assertThat(groups).hasSize(1);
@@ -74,25 +74,28 @@ class AnnotationSourceScannerTest {
                 .extracting(
                         AnnotationSrcFragment::getStart,
                         AnnotationSrcFragment::getEndExclusive,
-                        AnnotationSrcFragment::getSrcCode)
+                        AnnotationSrcFragment::getOriginalSrcCode)
                 .containsExactly(tuple(0, annotationPrefix.length(), annotationPrefix));
         assertThat(group.getAnnotationSrcGapsInSrcOrder())
-                .extracting(AnnotationSrcGap::getStart, AnnotationSrcGap::getEndExclusive, AnnotationSrcGap::getSrcCode)
-                .containsExactly(tuple(annotationPrefix.length(), groupEnd, gapSrcCode));
-        assertThat(group.getReplacementCode()).isEqualTo(annotationPrefix + gapSrcCode);
+                .extracting(
+                        AnnotationSrcGap::getStart,
+                        AnnotationSrcGap::getEndExclusive,
+                        AnnotationSrcGap::getOriginalSrcCode)
+                .containsExactly(tuple(annotationPrefix.length(), groupEnd, originalGapSrcCode));
+        assertThat(group.getOriginalSrcCode()).isEqualTo(annotationPrefix + originalGapSrcCode);
     }
 
     @Test
     void scan_annotationsAndGaps_preservesSourceRangesAndCachesReplacement() {
         // Given
-        String srcCode = "@Deprecated /* note */ @SuppressWarnings(\"all\") class Sample {}";
-        int firstAnnotationEnd = srcCode.indexOf(" @SuppressWarnings");
-        int secondAnnotationStart = srcCode.indexOf("@SuppressWarnings");
-        int secondAnnotationEnd = srcCode.indexOf(" class");
-        int groupEnd = srcCode.indexOf("class");
+        String originalSrcCode = "@Deprecated /* note */ @SuppressWarnings(\"all\") class Sample {}";
+        int firstAnnotationEnd = originalSrcCode.indexOf(" @SuppressWarnings");
+        int secondAnnotationStart = originalSrcCode.indexOf("@SuppressWarnings");
+        int secondAnnotationEnd = originalSrcCode.indexOf(" class");
+        int groupEnd = originalSrcCode.indexOf("class");
 
         // When
-        AnnotationSrcGroup group = scanAnnotationSrcGroups(srcCode).get(0);
+        AnnotationSrcGroup group = scanAnnotationSrcGroups(originalSrcCode).get(0);
 
         // Then
         assertThat(group.getStart()).isZero();
@@ -101,18 +104,21 @@ class AnnotationSourceScannerTest {
                 .extracting(
                         AnnotationSrcFragment::getStart,
                         AnnotationSrcFragment::getEndExclusive,
-                        AnnotationSrcFragment::getSrcCode)
+                        AnnotationSrcFragment::getOriginalSrcCode)
                 .containsExactly(
                         tuple(0, firstAnnotationEnd, "@Deprecated /* note */"),
                         tuple(secondAnnotationStart, secondAnnotationEnd, "@SuppressWarnings(\"all\")"));
         assertThat(group.getAnnotationSrcGapsInSrcOrder())
-                .extracting(AnnotationSrcGap::getStart, AnnotationSrcGap::getEndExclusive, AnnotationSrcGap::getSrcCode)
+                .extracting(
+                        AnnotationSrcGap::getStart,
+                        AnnotationSrcGap::getEndExclusive,
+                        AnnotationSrcGap::getOriginalSrcCode)
                 .containsExactly(
                         tuple(firstAnnotationEnd, secondAnnotationStart, " "),
                         tuple(secondAnnotationEnd, groupEnd, " "));
-        String replacementCode = group.getReplacementCode();
-        assertThat(replacementCode).isEqualTo(srcCode.substring(0, groupEnd));
-        assertThat(group.getReplacementCode()).isSameAs(replacementCode);
+        String replacementCode = group.getOriginalSrcCode();
+        assertThat(replacementCode).isEqualTo(originalSrcCode.substring(0, groupEnd));
+        assertThat(group.getOriginalSrcCode()).isSameAs(replacementCode);
     }
 
     @ParameterizedTest
@@ -126,10 +132,10 @@ class AnnotationSourceScannerTest {
     void scan_boundedDeclaration_measuresInternalTextAndPreservesOffsets(@NonNull String annotation) {
         // Given
         String prefix = "/* leading */ ";
-        String srcCode = prefix + annotation + " /* trailing */ @B class Sample {}";
+        String originalSrcCode = prefix + annotation + " /* trailing */ @B class Sample {}";
 
         // When
-        List<AnnotationSrcGroup> groups = scanAnnotationSrcGroups(srcCode);
+        List<AnnotationSrcGroup> groups = scanAnnotationSrcGroups(originalSrcCode);
 
         // Then
         AnnotationSrcGroup group = groups.get(0);
@@ -137,9 +143,9 @@ class AnnotationSourceScannerTest {
                 group.getAnnotationSrcFragmentsInSrcOrder().get(0);
         assertThat(fragment.getDescriptor().getDeclarationLength()).isEqualTo(annotation.length());
         assertThat(fragment.getStart()).isEqualTo(prefix.length());
-        assertThat(fragment.getSrcCode()).isEqualTo(annotation + " /* trailing */");
+        assertThat(fragment.getOriginalSrcCode()).isEqualTo(annotation + " /* trailing */");
         assertThat(group.getStart()).isEqualTo(prefix.length());
-        assertThat(group.getEndExclusive()).isEqualTo(srcCode.indexOf("class"));
+        assertThat(group.getEndExclusive()).isEqualTo(originalSrcCode.indexOf("class"));
         assertThat(group.getAnnotationSrcFragmentsInSrcOrder()
                         .get(1)
                         .getDescriptor()
@@ -153,11 +159,11 @@ class AnnotationSourceScannerTest {
             delimiter = '|')
     void scan_declarationPrefixAndSpacing_measuresTokenSrcLength(
             @NonNull String annotation, int expectedDeclarationLength) {
-        String srcCode = "int variable; " + annotation + " @BehindAlpha";
+        String originalSrcCode = "int variable; " + annotation + " @BehindAlpha";
 
         // When
         List<AnnotationSrcFragment> annotationSrcFragments =
-                scanAnnotationSrcGroups(srcCode).getFirst().getAnnotationSrcFragmentsInSrcOrder();
+                scanAnnotationSrcGroups(originalSrcCode).getFirst().getAnnotationSrcFragmentsInSrcOrder();
 
         // Then
         assertThat(annotationSrcFragments)
@@ -174,7 +180,7 @@ class AnnotationSourceScannerTest {
                 .get(0);
 
         // Then
-        assertThat(fragment.getSrcCode()).isEqualTo("@A // note\\u000a");
+        assertThat(fragment.getOriginalSrcCode()).isEqualTo("@A // note\\u000a");
         assertThat(fragment.getTrailingLineSeparatorCount()).isZero();
         assertThat(fragment.requiresBlankLineAfterTrailingComments()).isFalse();
         assertThat(fragment.getTrailingLineSeparators()).isEmpty();
@@ -183,10 +189,10 @@ class AnnotationSourceScannerTest {
     @ParameterizedTest
     @MethodSource("provideGapLayoutCases")
     void scan_gapWhitespace_preparesLayoutsForAllSeparatorRequirements(
-            @NonNull String annotationGroupCode, @NonNull List<Tuple> expectedLayouts) {
+            @NonNull String originalAnnotationGroupCode, @NonNull List<Tuple> expectedLayouts) {
         // When
-        AnnotationSrcGroup group =
-                scanAnnotationSrcGroups(annotationGroupCode + "class Sample {}").getFirst();
+        AnnotationSrcGroup group = scanAnnotationSrcGroups(originalAnnotationGroupCode + "class Sample {}")
+                .getFirst();
         AnnotationSrcGap gap = group.getAnnotationSrcGapsInSrcOrder().getFirst();
 
         // Then
@@ -194,14 +200,15 @@ class AnnotationSourceScannerTest {
                 .extracting(
                         AnnotationGapLayout::isAnnotationSeparatorsRequired, AnnotationGapLayout::getLeadingWhitespace)
                 .containsExactlyElementsOf(expectedLayouts);
-        assertThat(gap.getSrcCode()).isEqualTo(annotationGroupCode.substring(gap.getStart(), gap.getEndExclusive()));
-        assertThat(group.getReplacementCode()).isEqualTo(annotationGroupCode);
+        assertThat(gap.getOriginalSrcCode())
+                .isEqualTo(originalAnnotationGroupCode.substring(gap.getStart(), gap.getEndExclusive()));
+        assertThat(group.getOriginalSrcCode()).isEqualTo(originalAnnotationGroupCode);
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"@A(", "@A(\""})
-    void scan_invalidAnnotationArguments_rejectsSource(@NonNull String srcCode) {
-        assertThatThrownBy(() -> scanAnnotationSrcGroups(srcCode))
+    void scan_invalidAnnotationArguments_rejectsSource(@NonNull String originalSrcCode) {
+        assertThatThrownBy(() -> scanAnnotationSrcGroups(originalSrcCode))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("JDT");
     }
@@ -249,7 +256,7 @@ class AnnotationSourceScannerTest {
                 .extracting(fragment -> fragment.getDescriptor().getName())
                 .containsExactly("Deprecated", "SuppressWarnings");
         assertThat(groups)
-                .extracting(AnnotationSrcGroup::getReplacementCode)
+                .extracting(AnnotationSrcGroup::getOriginalSrcCode)
                 .containsExactly("@Deprecated ", "@SuppressWarnings(\"all\") ");
     }
 
@@ -286,8 +293,8 @@ class AnnotationSourceScannerTest {
                 "/* \\uu0040 */ class Sample {}",
                 "/* \\u005cu0040 */ class Sample {}"
             })
-    void scan_noAnnotations_returnsNoGroups(@NonNull String srcCode) {
-        assertThat(scanAnnotationSrcGroups(srcCode)).isEmpty();
+    void scan_noAnnotations_returnsNoGroups(@NonNull String originalSrcCode) {
+        assertThat(scanAnnotationSrcGroups(originalSrcCode)).isEmpty();
     }
 
     @ParameterizedTest
@@ -319,40 +326,41 @@ class AnnotationSourceScannerTest {
         // Given
         String commentedAnnotation = "@A // trailing" + lineSeparator + "/* block */" + lineSeparator + "// below";
         String blankLineSeparator = lineSeparator.repeat(2);
-        String srcCode = commentedAnnotation + blankLineSeparator + "// above" + lineSeparator + "@B class Sample {}";
+        String originalSrcCode =
+                commentedAnnotation + blankLineSeparator + "// above" + lineSeparator + "@B class Sample {}";
 
         // When
         List<AnnotationSrcFragment> fragments =
-                scanAnnotationSrcGroups(srcCode).get(0).getAnnotationSrcFragmentsInSrcOrder();
+                scanAnnotationSrcGroups(originalSrcCode).get(0).getAnnotationSrcFragmentsInSrcOrder();
 
         // Then
         AnnotationSrcFragment firstFragment = fragments.get(0);
-        assertThat(firstFragment.getSrcCode()).isEqualTo(commentedAnnotation);
+        assertThat(firstFragment.getOriginalSrcCode()).isEqualTo(commentedAnnotation);
         assertThat(firstFragment.getTrailingLineSeparators()).isEqualTo(blankLineSeparator);
         assertThat(firstFragment.getTrailingLineSeparatorCount()).isEqualTo(2);
         assertThat(firstFragment.requiresBlankLineAfterTrailingComments()).isTrue();
         assertThat(firstFragment.getDescriptor().getDeclarationLength()).isEqualTo("@A".length());
-        assertThat(fragments.get(1).getSrcCode()).isEqualTo("// above" + lineSeparator + "@B");
+        assertThat(fragments.get(1).getOriginalSrcCode()).isEqualTo("// above" + lineSeparator + "@B");
         assertThat(fragments.get(1).requiresBlankLineAfterTrailingComments()).isFalse();
     }
 
     @ParameterizedTest
     @MethodSource("provideLexicalTextBlockBodies")
     void scan_textBlockJavaEscapes_preservesLexicalArguments(
-            @NonNull String body, @NonNull String expectedLexicalBody) {
+            @NonNull String originalBody, @NonNull String expectedTranslatedBody) {
         // Given
-        String annotation = "@A(\"\"\"\n" + body + "\n\"\"\")";
+        String originalAnnotation = "@A(\"\"\"\n" + originalBody + "\n\"\"\")";
 
         // When
-        AnnotationSrcFragment fragment = scanAnnotationSrcGroups(annotation)
+        AnnotationSrcFragment fragment = scanAnnotationSrcGroups(originalAnnotation)
                 .getFirst()
                 .getAnnotationSrcFragmentsInSrcOrder()
                 .getFirst();
 
         // Then
-        assertThat(fragment.getDescriptor().getDeclarationLength()).isEqualTo(annotation.length());
-        assertThat(fragment.getDescriptor().getArguments()).isEqualTo("\"\"\"\n" + expectedLexicalBody + "\n\"\"\"");
-        assertThat(fragment.getSrcCode()).isEqualTo(annotation);
+        assertThat(fragment.getDescriptor().getDeclarationLength()).isEqualTo(originalAnnotation.length());
+        assertThat(fragment.getDescriptor().getArguments()).isEqualTo("\"\"\"\n" + expectedTranslatedBody + "\n\"\"\"");
+        assertThat(fragment.getOriginalSrcCode()).isEqualTo(originalAnnotation);
     }
 
     @ParameterizedTest
@@ -361,16 +369,16 @@ class AnnotationSourceScannerTest {
     void scan_trailingBlockComments_preservesCommentAndSeparatorBounds(@NonNull String comments) {
         // Given
         String annotation = "@A";
-        String srcCode = annotation + comments + "\n/* detached */\n@B class Sample {}";
+        String originalSrcCode = annotation + comments + "\n/* detached */\n@B class Sample {}";
 
         // When
-        AnnotationSrcFragment fragment = scanAnnotationSrcGroups(srcCode)
+        AnnotationSrcFragment fragment = scanAnnotationSrcGroups(originalSrcCode)
                 .get(0)
                 .getAnnotationSrcFragmentsInSrcOrder()
                 .get(0);
 
         // Then
-        assertThat(fragment.getSrcCode()).isEqualTo(annotation + comments);
+        assertThat(fragment.getOriginalSrcCode()).isEqualTo(annotation + comments);
         assertThat(fragment.getTrailingLineSeparators()).isEmpty();
         assertThat(fragment.getDescriptor().getDeclarationLength()).isEqualTo(annotation.length());
     }
@@ -381,16 +389,17 @@ class AnnotationSourceScannerTest {
         // Given
         String annotation = "@A";
         String commentedAnnotation = annotation + " /* block */ // trailing  ";
-        String srcCode = commentedAnnotation + lineSeparator + "// detached" + lineSeparator + "@B class Sample {}";
+        String originalSrcCode =
+                commentedAnnotation + lineSeparator + "// detached" + lineSeparator + "@B class Sample {}";
 
         // When
-        AnnotationSrcFragment fragment = scanAnnotationSrcGroups(srcCode)
+        AnnotationSrcFragment fragment = scanAnnotationSrcGroups(originalSrcCode)
                 .get(0)
                 .getAnnotationSrcFragmentsInSrcOrder()
                 .get(0);
 
         // Then
-        assertThat(fragment.getSrcCode()).isEqualTo(commentedAnnotation);
+        assertThat(fragment.getOriginalSrcCode()).isEqualTo(commentedAnnotation);
         assertThat(fragment.getTrailingLineSeparatorCount()).isEqualTo(1);
         assertThat(fragment.requiresBlankLineAfterTrailingComments()).isFalse();
         assertThat(fragment.getTrailingLineSeparators()).isEqualTo(lineSeparator);
@@ -399,53 +408,53 @@ class AnnotationSourceScannerTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"@A(", "/* leading */ @A(1", "@A(@B(1)"})
-    void scan_unclosedAnnotationArguments_reportsEndOfSourceOffset(@NonNull String srcCode) {
-        assertThatThrownBy(() -> scanAnnotationSrcGroups(srcCode))
+    void scan_unclosedAnnotationArguments_reportsEndOfSourceOffset(@NonNull String originalSrcCode) {
+        assertThatThrownBy(() -> scanAnnotationSrcGroups(originalSrcCode))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Unclosed annotation arguments at source offset "
-                        + srcCode.length()
+                        + originalSrcCode.length()
                         + " during JDT annotation scanning");
     }
 
     @ParameterizedTest
     @MethodSource("provideUnicodeEscapedDeclarations")
-    void scan_unicodeEscapedDeclaration_measuresRawTokenTextAndPreservesDecodedKeys(
-            @NonNull String annotation, @NonNull String translatedAnnotation, int expectedDeclarationLength) {
+    void scan_unicodeEscapedDeclaration_measuresOriginalSpellingAndPreservesTranslatedKeys(
+            @NonNull String originalAnnotation, @NonNull String translatedAnnotation, int expectedDeclarationLength) {
         // Given
-        String prefix = "/* leading */ ";
-        String srcCode = prefix + annotation + " /* trailing */ class Sample {}";
+        String originalPrefix = "/* le\\u0061ding */ ";
+        String originalSrcCode = originalPrefix + originalAnnotation + " /* trailing */ class Sample {}";
         AnnotationSrcFragment translatedFragment = scanAnnotationSrcGroups(translatedAnnotation)
                 .getFirst()
                 .getAnnotationSrcFragmentsInSrcOrder()
                 .getFirst();
 
         // When
-        AnnotationSrcFragment fragment = scanAnnotationSrcGroups(srcCode)
+        AnnotationSrcFragment originalFragment = scanAnnotationSrcGroups(originalSrcCode)
                 .getFirst()
                 .getAnnotationSrcFragmentsInSrcOrder()
                 .getFirst();
 
         // Then
-        assertThat(fragment.getDescriptor().getDeclarationLength()).isEqualTo(expectedDeclarationLength);
-        assertThat(fragment.getDescriptor().getName())
+        assertThat(originalFragment.getDescriptor().getDeclarationLength()).isEqualTo(expectedDeclarationLength);
+        assertThat(originalFragment.getDescriptor().getName())
                 .isEqualTo(translatedFragment.getDescriptor().getName());
-        assertThat(fragment.getDescriptor().getArguments())
+        assertThat(originalFragment.getDescriptor().getArguments())
                 .isEqualTo(translatedFragment.getDescriptor().getArguments());
-        assertThat(fragment.getDescriptor().getOrderPreservationGroupKeys())
+        assertThat(originalFragment.getDescriptor().getOrderPreservationGroupKeys())
                 .isEqualTo(translatedFragment.getDescriptor().getOrderPreservationGroupKeys());
-        assertThat(fragment.getAnnotationStart()).isEqualTo(prefix.length());
-        assertThat(fragment.getSrcCode()).isEqualTo(annotation + " /* trailing */");
-        assertThat(fragment.getEndExclusive()).isEqualTo(srcCode.indexOf(" class"));
+        assertThat(originalFragment.getAnnotationStart()).isEqualTo(originalPrefix.length());
+        assertThat(originalFragment.getOriginalSrcCode()).isEqualTo(originalAnnotation + " /* trailing */");
+        assertThat(originalFragment.getEndExclusive()).isEqualTo(originalSrcCode.indexOf(" class"));
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"", "  ", "    ", "\\u0020\\u0020", "\\u0009", " \\uuuu0020"})
-    void scan_unicodeEscapedTextBlock_excludesIncidentalIndentation(@NonNull String indentation) {
+    void scan_unicodeEscapedTextBlock_excludesIncidentalIndentation(@NonNull String originalIndentation) {
         // Given
-        String annotation = "@A(\"\"\"\n" + indentation + "\\u0061\n" + indentation + "\"\"\")";
+        String originalAnnotation = "@A(\"\"\"\n" + originalIndentation + "\\u0061\n" + originalIndentation + "\"\"\")";
 
         // When
-        AnnotationSrcFragment fragment = scanAnnotationSrcGroups(annotation)
+        AnnotationSrcFragment fragment = scanAnnotationSrcGroups(originalAnnotation)
                 .getFirst()
                 .getAnnotationSrcFragmentsInSrcOrder()
                 .getFirst();
@@ -453,7 +462,7 @@ class AnnotationSourceScannerTest {
         // Then
         assertThat(fragment.getDescriptor().getDeclarationLength()).isEqualTo("@A(\"\"\"\n\\u0061\n\"\"\")".length());
         assertThat(fragment.getDescriptor().getArguments()).isEqualTo("\"\"\"\na\n\"\"\"");
-        assertThat(fragment.getSrcCode()).isEqualTo(annotation);
+        assertThat(fragment.getOriginalSrcCode()).isEqualTo(originalAnnotation);
     }
 
     @Test

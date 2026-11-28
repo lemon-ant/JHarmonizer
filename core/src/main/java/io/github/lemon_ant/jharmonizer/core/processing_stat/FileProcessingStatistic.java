@@ -34,7 +34,8 @@ public class FileProcessingStatistic {
     public static FileProcessingStatistic convert(@NonNull FileProcessingResult fileProcessingResult) {
         long serializationTimeNanos =
                 fileProcessingResult.getSerializationStatistic().getProcessingTimeInNanos();
-        long processingTimeNanos = fileProcessingResult.getParsingStatistic().getParsingTimeInNanos()
+        long processingTimeNanos = fileProcessingResult.getPreprocessingTimeInNanos()
+                + fileProcessingResult.getParsingStatistic().getParsingTimeInNanos()
                 + fileProcessingResult.getSortingStatistic().getSortingTimeInNanos()
                 + serializationTimeNanos
                 + fileProcessingResult.getFormattingStatistic().getFormattingTimeInNanos();

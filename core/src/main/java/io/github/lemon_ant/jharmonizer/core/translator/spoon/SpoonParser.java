@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package io.github.lemon_ant.jharmonizer.core.translator.spoon;
 
-import io.github.lemon_ant.jharmonizer.core.files_handler.SrcFile;
 import io.github.lemon_ant.jharmonizer.core.optout.JHarmonizerOptOutResolver;
 import io.github.lemon_ant.jharmonizer.core.optout.JHarmonizerOptOuts;
+import io.github.lemon_ant.jharmonizer.core.preprocessor.UnicodeTranslatedSrcFile;
 import io.github.lemon_ant.jharmonizer.core.spoon.SpoonTypeUtils;
 import io.github.lemon_ant.jharmonizer.core.translator.SpoonModelBuildException;
 import io.github.lemon_ant.jharmonizer.core.translator.spoon.annotation.AnnotationSourceScanner;
@@ -22,49 +22,52 @@ public class SpoonParser {
     private static final int JAVA_VERSION = 21;
 
     /**
-     * Parses a Java source file and scans its annotation groups from the original text.
-     * @param srcFile the original source file
+     * Builds the Spoon model from the original source and passes both text representations to lexical consumers.
+     * @param unicodeTranslatedSrcFile the prepared file containing both original and translated text
      * @return parsed source context with the shared AST
      */
     @NonNull
-    public static SpoonAstModel parseJavaSrcFile(@NonNull SrcFile srcFile) {
-        VirtualFile virtualFile =
-                new VirtualFile(srcFile.getSrcCode(), srcFile.getPath().toString());
+    public static SpoonAstModel parseJavaSrcFile(@NonNull UnicodeTranslatedSrcFile unicodeTranslatedSrcFile) {
+        // Spoon interprets Unicode escapes itself and reports positions in the original text.
+        // TODO(Spoon 11.5.0): CtCompilationUnit.getOriginalSourceCode() lazily reads the path supplied to VirtualFile.
+        // A missing file yields null, and an edit on disk can yield text that disagrees with the parsed offsets.
+        // Source slices use our in-memory input. Use Spoon's accessor once it returns that input in both cases.
+        VirtualFile virtualFile = new VirtualFile(
+                unicodeTranslatedSrcFile.getOriginalSrcCode(),
+                unicodeTranslatedSrcFile.getPath().toString());
 
         Launcher launcher = createPreconfiguredParserLauncher();
         launcher.addInputResource(virtualFile);
 
-        return buildSpoonAstModel(srcFile, launcher);
+        return buildSpoonAstModel(unicodeTranslatedSrcFile, launcher);
     }
 
     @NonNull
     @SuppressWarnings("PMD.AvoidCatchingGenericException")
-    private static SpoonAstModel buildSpoonAstModel(SrcFile srcFile, Launcher launcher) {
+    private static SpoonAstModel buildSpoonAstModel(
+            UnicodeTranslatedSrcFile unicodeTranslatedSrcFile, Launcher launcher) {
         try {
             launcher.buildModel();
         } catch (RuntimeException exception) {
             throw new SpoonModelBuildException(
-                    srcFile.getPath(),
-                    "Cannot build AST model from " + srcFile.getPath() + " with error "
+                    unicodeTranslatedSrcFile.getPath(),
+                    "Cannot build AST model from " + unicodeTranslatedSrcFile.getPath() + " with error "
                             + describeModelBuildFailure(exception),
                     exception);
         }
-        CtCompilationUnit compilationUnit = extractCompilationUnit(srcFile, launcher);
+        CtCompilationUnit compilationUnit = extractCompilationUnit(unicodeTranslatedSrcFile, launcher);
         CtType<?> mainType = SpoonTypeUtils.findMainType(compilationUnit);
-        JHarmonizerOptOuts optOuts = JHarmonizerOptOutResolver.resolve(srcFile, compilationUnit);
-        // TODO It doesn't work String originalSrcCode = compilationUnit.getOriginalSourceCode();
-        // Investigate why Spoon cannot supply the original source text here.
-        String srcCode = srcFile.getSrcCode();
-        List<AnnotationSrcGroup> originalAnnotationSrcGroups = AnnotationSourceScanner.scan(srcCode, compilationUnit);
+        JHarmonizerOptOuts optOuts = JHarmonizerOptOutResolver.resolve(unicodeTranslatedSrcFile, compilationUnit);
+        List<AnnotationSrcGroup> originalAnnotationSrcGroups =
+                AnnotationSourceScanner.scan(unicodeTranslatedSrcFile, compilationUnit);
         return SpoonAstModel.builder()
                 .originalAnnotationSrcGroups(originalAnnotationSrcGroups)
                 .originalMemberOrder(SpoonTypeTreeUtils.streamDeclaredHierarchy(compilationUnit)
                         .toList())
                 .compilationUnit(compilationUnit)
                 .mainType(mainType)
-                .srcCode(srcCode)
+                .unicodeTranslatedSrcFile(unicodeTranslatedSrcFile)
                 .optOuts(optOuts)
-                .path(srcFile.getPath())
                 .build();
     }
 
@@ -96,9 +99,10 @@ public class SpoonParser {
     }
 
     @NonNull
-    private static CtCompilationUnit extractCompilationUnit(@NonNull SrcFile srcFile, Launcher launcher) {
+    private static CtCompilationUnit extractCompilationUnit(
+            UnicodeTranslatedSrcFile unicodeTranslatedSrcFile, Launcher launcher) {
         return launcher.getFactory()
                 .CompilationUnit()
-                .getOrCreate(srcFile.getPath().toString());
+                .getOrCreate(unicodeTranslatedSrcFile.getPath().toString());
     }
 }

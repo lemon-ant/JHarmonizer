@@ -8,6 +8,7 @@ import static io.github.lemon_ant.jharmonizer.core.translator.spoon.SpoonAstMode
 import io.github.lemon_ant.jharmonizer.core.config.ConfigurationManager;
 import io.github.lemon_ant.jharmonizer.core.config.compiled.CompiledConfig;
 import io.github.lemon_ant.jharmonizer.core.files_handler.SrcFilesHandler;
+import io.github.lemon_ant.jharmonizer.core.preprocessor.JavaUnicodeSourceTranslator;
 import io.github.lemon_ant.jharmonizer.core.sorter.spoon.SpoonSorter;
 import io.github.lemon_ant.jharmonizer.core.testutils.TestCaseResourceUtils;
 import io.github.lemon_ant.jharmonizer.core.translator.spoon.SpoonAstModel;
@@ -50,6 +51,7 @@ public class SortingAlgorithmBenchmark {
     @NonNull
     private static Stream<SpoonAstModel> loadFixturesFromRoot(Path fixtureRoot) {
         return SrcFilesHandler.readJavaFiles(fixtureRoot, List.of("**/input/*.java"), List.of())
+                .map(JavaUnicodeSourceTranslator::translate)
                 .map(SpoonParser::parseJavaSrcFile);
     }
 

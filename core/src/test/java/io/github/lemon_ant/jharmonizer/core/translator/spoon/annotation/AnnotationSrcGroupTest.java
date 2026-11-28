@@ -68,8 +68,9 @@ class AnnotationSrcGroupTest {
                 .getFirst();
         List<AnnotationSrcFragment> originalAnnotations = originalGroup.getAnnotationSrcFragmentsInSrcOrder();
         List<AnnotationSrcGap> gapsInSrcOrder = originalGroup.getAnnotationSrcGapsInSrcOrder();
-        List<String> originalGapCodes =
-                gapsInSrcOrder.stream().map(AnnotationSrcGap::getSrcCode).toList();
+        List<String> originalGapCodes = gapsInSrcOrder.stream()
+                .map(AnnotationSrcGap::getOriginalSrcCode)
+                .toList();
         String originalReplacementCode = renderReplacement(originalGroup, null);
 
         // When
@@ -88,7 +89,9 @@ class AnnotationSrcGroupTest {
                 .extracting(fragment -> fragment.getDescriptor().getName())
                 .containsExactly("Deprecated", "SuppressWarnings");
         assertThat(originalGroup.getAnnotationSrcGapsInSrcOrder()).isSameAs(gapsInSrcOrder);
-        assertThat(gapsInSrcOrder).extracting(AnnotationSrcGap::getSrcCode).containsExactlyElementsOf(originalGapCodes);
+        assertThat(gapsInSrcOrder)
+                .extracting(AnnotationSrcGap::getOriginalSrcCode)
+                .containsExactlyElementsOf(originalGapCodes);
     }
 
     @ParameterizedTest
@@ -100,7 +103,7 @@ class AnnotationSrcGroupTest {
                 scanAnnotationSrcGroups(annotationGroupCode + "class Sample {}").getFirst();
         List<AnnotationSrcFragment> originalAnnotations = group.getAnnotationSrcFragmentsInSrcOrder();
         List<String> originalGapCodes = group.getAnnotationSrcGapsInSrcOrder().stream()
-                .map(AnnotationSrcGap::getSrcCode)
+                .map(AnnotationSrcGap::getOriginalSrcCode)
                 .toList();
 
         // When
@@ -114,7 +117,7 @@ class AnnotationSrcGroupTest {
         assertThat(group.getStart()).isZero();
         assertThat(group.getEndExclusive()).isEqualTo(annotationGroupCode.length());
         assertThat(group.getAnnotationSrcGapsInSrcOrder())
-                .extracting(AnnotationSrcGap::getSrcCode)
+                .extracting(AnnotationSrcGap::getOriginalSrcCode)
                 .containsExactlyElementsOf(originalGapCodes);
     }
 

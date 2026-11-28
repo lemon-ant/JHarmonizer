@@ -7,8 +7,8 @@ import static lombok.AccessLevel.PRIVATE;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.lemon_ant.jharmonizer.core.optout.JHarmonizerOptOuts;
+import io.github.lemon_ant.jharmonizer.core.preprocessor.UnicodeTranslatedSrcFile;
 import io.github.lemon_ant.jharmonizer.core.translator.spoon.annotation.AnnotationSrcGroup;
-import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 import lombok.AllArgsConstructor;
@@ -50,13 +50,9 @@ public class SpoonAstModel {
     @NonNull
     List<CtTypeMember> originalMemberOrder;
 
-    /** Input path used in diagnostics, including virtual sources. */
+    /** Input file shared by parsing, sorting diagnostics and source rendering. */
     @NonNull
-    Path path;
-
-    /** Exact input text; annotation and Spoon source offsets refer to this string. */
-    @NonNull
-    String srcCode;
+    UnicodeTranslatedSrcFile unicodeTranslatedSrcFile;
 
     /**
      * Returns the main type.

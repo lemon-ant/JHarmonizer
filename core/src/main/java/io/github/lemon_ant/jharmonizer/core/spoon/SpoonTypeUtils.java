@@ -22,18 +22,14 @@ public class SpoonTypeUtils {
 
     /**
      * Finds the earliest start reported by Spoon for the member and its positioned annotations.
-     * In the annotation group gap fixture, Spoon reports the start of {@code CommentedAnnotation} at a line comment
-     * after {@code @Ccc} and {@code @Bbb}. Taking the minimum includes those annotations and retains any earlier comments
-     * already within the reported member range.
+     * Taking the minimum also retains any earlier comments within the reported member range.
      * @param member source-positioned type member to inspect
      * @return first source offset including annotations outside the member's reported source range
      */
-    // TODO(SPOON_SOURCE_START): Recheck CommentedAnnotation in printer scenario 21-annotation-group-gaps
-    // after the next Spoon GA upgrade. Reproduced on 11.5.0 (latest GA checked 2026-10-19).
-    // Remove this correction only when reported starts include earlier annotations and retain leading comments.
+    // TODO(Spoon 11.5.0): In printer scenario 21-annotation-group-gaps, Spoon reports the start of CommentedAnnotation
+    // at "// moves with Bbb", after @Ccc and @Bbb. Copying from that offset would leave both annotations behind.
+    // Use the member start directly once its range includes the annotations and any earlier attached comments.
     public static int findEffectiveMemberStart(@NonNull CtTypeMember member) {
-        // Spoon 11.5.0 reports CommentedAnnotation's start at "// moves with Bbb", after both @Ccc and @Bbb.
-        // Taking the minimum restores both annotations and retains earlier comments already in the member range.
         return member.getAnnotations().stream()
                 .map(CtAnnotation::getPosition)
                 .filter(SourcePosition::isValidPosition)

@@ -33,15 +33,15 @@ in an annotation string or text block has no effect.
 
 ### File scope
 
-Place a directive at the beginning of the source file:
+In an ordinary source file with declared types, place a file-scope directive in the header:
 
 - before `package`
 - between `package` and the first `import`
 - between `import` statements and the first top-level type
 - at the beginning of a file with no `package` declaration
 
-For `package-info.java`, `module-info.java`, and comment-only source files, JHarmonizer scans comment tokens
-throughout the file.
+In `package-info.java`, `module-info.java`, and files without declared types, a directive can appear anywhere in
+the file. For example, a directive inside the braces of a module declaration applies to the whole descriptor.
 
 Behavior:
 

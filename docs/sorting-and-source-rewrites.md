@@ -77,8 +77,8 @@ what grouping and dependency analysis see, while the current source-copying prin
 without `static`. Updating only the source and sorting the old AST creates the opposite mismatch. Insertions also
 invalidate offsets into the new text; old positions remain meaningful only against their original snapshot.
 
-Spoon modifier setters update model state and report model changes; they do not rewrite `SpoonAstModel.srcCode`.
-The project's immutable string remains independent. This follows from the local printer and
+Spoon modifier setters update model state and report model changes. The printer still reads the original source
+from `SpoonAstModel.getUnicodeTranslatedSrcFile().getOriginalSrcCode()`. This follows from the local printer and
 [Spoon 11.5.0 modifier handling](https://github.com/INRIA/spoon/blob/v11.5.0/src/main/java/spoon/support/reflect/CtModifierHandler.java).
 Spoon source positions describe source-file ranges, as defined by its
 [position API](https://github.com/INRIA/spoon/blob/v11.5.0/src/main/java/spoon/reflect/cu/SourcePosition.java).

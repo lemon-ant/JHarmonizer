@@ -206,7 +206,7 @@ class RepeatableAnnotationAliasMatrixTest {
     @NonNull
     private static Arguments describeGroup(AnnotationSrcGroup annotationGroup) {
         return Arguments.of(
-                "offset " + annotationGroup.getStart() + ": " + annotationGroup.getReplacementCode(), annotationGroup);
+                "offset " + annotationGroup.getStart() + ": " + annotationGroup.getOriginalSrcCode(), annotationGroup);
     }
 
     @NonNull

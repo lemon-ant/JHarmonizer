@@ -136,7 +136,8 @@ class AnnotationDependencyKeyResolverTest {
             @NonNull URL fixture, @NonNull String expectedGroupKey) {
         // Given
         SpoonAstModel parsedModel = parseAstModelFromJavaFixtureResource(fixture);
-        int stampSrcOffset = parsedModel.getSrcCode().indexOf("@Stamp(\"a\")");
+        int stampSrcOffset =
+                parsedModel.getUnicodeTranslatedSrcFile().getOriginalSrcCode().indexOf("@Stamp(\"a\")");
         AnnotationDependencyKeyResolver resolver =
                 new AnnotationDependencyKeyResolver(parsedModel.getCompilationUnit());
         String stampDependencyKey = resolver.resolveOriginalGroupKey(stampSrcOffset, "Stamp");
@@ -163,7 +164,8 @@ class AnnotationDependencyKeyResolverTest {
         SpoonAstModel parsedModel = parseAstModelFromJavaFixtureResource(COMPETING_WILDCARD_ANNOTATION_BINDINGS);
         CtCompilationUnit parsedCompilationUnit = parsedModel.getCompilationUnit();
         AnnotationDependencyKeyResolver resolver = new AnnotationDependencyKeyResolver(parsedCompilationUnit);
-        int annotationSrcStartOffset = parsedModel.getSrcCode().indexOf("@Tag");
+        int annotationSrcStartOffset =
+                parsedModel.getUnicodeTranslatedSrcFile().getOriginalSrcCode().indexOf("@Tag");
         CtAnnotation<?> packageAnnotation =
                 requirePackageAnnotationAtSrcOffset(parsedCompilationUnit, annotationSrcStartOffset);
 
@@ -183,7 +185,8 @@ class AnnotationDependencyKeyResolverTest {
         CtCompilationUnit parsedCompilationUnit = parsedModel.getCompilationUnit();
         AnnotationDependencyKeyResolver resolver = new AnnotationDependencyKeyResolver(parsedCompilationUnit);
         String writtenTypeName = "UnavailableTreeAnnotationOwner.Direct.Tag";
-        int annotationSrcStartOffset = parsedModel.getSrcCode().indexOf("@" + writtenTypeName);
+        int annotationSrcStartOffset =
+                parsedModel.getUnicodeTranslatedSrcFile().getOriginalSrcCode().indexOf("@" + writtenTypeName);
 
         // When
         String identity = resolver.resolveOriginalGroupKey(annotationSrcStartOffset, writtenTypeName);
@@ -226,7 +229,8 @@ class AnnotationDependencyKeyResolverTest {
         SpoonAstModel parsedModel = parseAstModelFromJavaFixtureResource(UNAVAILABLE_TREE_ANNOTATION_PARENT);
         CtCompilationUnit parsedCompilationUnit = parsedModel.getCompilationUnit();
         AnnotationDependencyKeyResolver resolver = new AnnotationDependencyKeyResolver(parsedCompilationUnit);
-        int annotationSrcStartOffset = parsedModel.getSrcCode().indexOf("@" + writtenTypeName);
+        int annotationSrcStartOffset =
+                parsedModel.getUnicodeTranslatedSrcFile().getOriginalSrcCode().indexOf("@" + writtenTypeName);
         CtAnnotation<?> packageAnnotation =
                 requirePackageAnnotationAtSrcOffset(parsedCompilationUnit, annotationSrcStartOffset);
 
@@ -259,7 +263,8 @@ class AnnotationDependencyKeyResolverTest {
         SpoonAstModel parsedModel = parseAstModelFromJavaFixtureResource(MULTIHOP_UNAVAILABLE_ANNOTATION_BINDING);
         CtCompilationUnit parsedCompilationUnit = parsedModel.getCompilationUnit();
         AnnotationDependencyKeyResolver resolver = new AnnotationDependencyKeyResolver(parsedCompilationUnit);
-        int annotationSrcStartOffset = parsedModel.getSrcCode().indexOf("@" + writtenTypeName);
+        int annotationSrcStartOffset =
+                parsedModel.getUnicodeTranslatedSrcFile().getOriginalSrcCode().indexOf("@" + writtenTypeName);
         CtAnnotation<?> packageAnnotation =
                 requirePackageAnnotationAtSrcOffset(parsedCompilationUnit, annotationSrcStartOffset);
 
@@ -290,7 +295,8 @@ class AnnotationDependencyKeyResolverTest {
         SpoonAstModel parsedModel = parseAstModelFromJavaFixtureResource(fixtureResource);
         AnnotationDependencyKeyResolver resolver =
                 new AnnotationDependencyKeyResolver(parsedModel.getCompilationUnit());
-        int annotationSrcStartOffset = parsedModel.getSrcCode().indexOf("@" + writtenTypeName);
+        int annotationSrcStartOffset =
+                parsedModel.getUnicodeTranslatedSrcFile().getOriginalSrcCode().indexOf("@" + writtenTypeName);
 
         // When
         String identity = resolver.resolveOriginalGroupKey(annotationSrcStartOffset, writtenTypeName);
@@ -332,7 +338,8 @@ class AnnotationDependencyKeyResolverTest {
         CtCompilationUnit parsedCompilationUnit = parsedModel.getCompilationUnit();
         AnnotationDependencyKeyResolver resolver = new AnnotationDependencyKeyResolver(parsedCompilationUnit);
         String writtenTypeName = "MultiHopOwnerDerived.Inner.Tag";
-        int annotationSrcStartOffset = parsedModel.getSrcCode().lastIndexOf("@" + writtenTypeName);
+        int annotationSrcStartOffset =
+                parsedModel.getUnicodeTranslatedSrcFile().getOriginalSrcCode().lastIndexOf("@" + writtenTypeName);
 
         // When
         String identity = resolver.resolveOriginalGroupKey(annotationSrcStartOffset, writtenTypeName);
@@ -353,7 +360,8 @@ class AnnotationDependencyKeyResolverTest {
         CtCompilationUnit parsedCompilationUnit = parsedModel.getCompilationUnit();
         AnnotationDependencyKeyResolver resolver = new AnnotationDependencyKeyResolver(parsedCompilationUnit);
         String writtenTypeName = "InheritedAnnotationOwnerDerived.Inner.Tag";
-        int annotationSrcStartOffset = parsedModel.getSrcCode().indexOf("@" + writtenTypeName);
+        int annotationSrcStartOffset =
+                parsedModel.getUnicodeTranslatedSrcFile().getOriginalSrcCode().indexOf("@" + writtenTypeName);
         CtAnnotation<?> packageAnnotation =
                 requirePackageAnnotationAtSrcOffset(parsedCompilationUnit, annotationSrcStartOffset);
 
@@ -399,7 +407,8 @@ class AnnotationDependencyKeyResolverTest {
         SpoonAstModel parsedModel = parseAstModelFromJavaFixtureResource(INHERITED_TREE_ANNOTATION_BINDING);
         CtCompilationUnit parsedCompilationUnit = parsedModel.getCompilationUnit();
         AnnotationDependencyKeyResolver resolver = new AnnotationDependencyKeyResolver(parsedCompilationUnit);
-        int annotationSrcStartOffset = parsedModel.getSrcCode().indexOf("@" + writtenTypeName);
+        int annotationSrcStartOffset =
+                parsedModel.getUnicodeTranslatedSrcFile().getOriginalSrcCode().indexOf("@" + writtenTypeName);
         CtAnnotation<?> packageAnnotation =
                 requirePackageAnnotationAtSrcOffset(parsedCompilationUnit, annotationSrcStartOffset);
 
@@ -528,7 +537,8 @@ class AnnotationDependencyKeyResolverTest {
         SpoonAstModel parsedModel = parseAstModelFromJavaFixtureResource(MULTIHOP_ANNOTATION_BINDING);
         CtCompilationUnit parsedCompilationUnit = parsedModel.getCompilationUnit();
         AnnotationDependencyKeyResolver resolver = new AnnotationDependencyKeyResolver(parsedCompilationUnit);
-        int annotationSrcStartOffset = parsedModel.getSrcCode().indexOf("@" + writtenTypeName);
+        int annotationSrcStartOffset =
+                parsedModel.getUnicodeTranslatedSrcFile().getOriginalSrcCode().indexOf("@" + writtenTypeName);
         CtAnnotation<?> packageAnnotation =
                 requirePackageAnnotationAtSrcOffset(parsedCompilationUnit, annotationSrcStartOffset);
 
@@ -575,7 +585,8 @@ class AnnotationDependencyKeyResolverTest {
         CtCompilationUnit parsedCompilationUnit = parsedModel.getCompilationUnit();
         AnnotationDependencyKeyResolver resolver = new AnnotationDependencyKeyResolver(parsedCompilationUnit);
         String writtenTypeName = "annotationbindings.PackageAnnotationDerived.Tag";
-        int annotationSrcStartOffset = parsedModel.getSrcCode().indexOf("@" + writtenTypeName);
+        int annotationSrcStartOffset =
+                parsedModel.getUnicodeTranslatedSrcFile().getOriginalSrcCode().indexOf("@" + writtenTypeName);
         CtAnnotation<?> packageAnnotation =
                 parsedCompilationUnit.getDeclaredPackage().getAnnotations().getFirst();
         CtType<?> declaredAnnotationType =
@@ -668,7 +679,8 @@ class AnnotationDependencyKeyResolverTest {
         CtCompilationUnit parsedCompilationUnit = parsedModel.getCompilationUnit();
         AnnotationDependencyKeyResolver resolver = new AnnotationDependencyKeyResolver(parsedCompilationUnit);
         String writtenTypeName = "Nested.Tag";
-        int annotationSrcStartOffset = parsedModel.getSrcCode().indexOf("@" + writtenTypeName);
+        int annotationSrcStartOffset =
+                parsedModel.getUnicodeTranslatedSrcFile().getOriginalSrcCode().indexOf("@" + writtenTypeName);
         CtAnnotation<?> packageAnnotation =
                 requirePackageAnnotationAtSrcOffset(parsedCompilationUnit, annotationSrcStartOffset);
         String srcOwnerTypeName = "annotationwildcarddeclarations.WildcardAnnotationOwners";
@@ -714,7 +726,8 @@ class AnnotationDependencyKeyResolverTest {
         SpoonAstModel parsedModel = parseAstModelFromJavaFixtureResource(COMPETING_INHERITED_ANNOTATION_BRANCH);
         CtCompilationUnit parsedCompilationUnit = parsedModel.getCompilationUnit();
         AnnotationDependencyKeyResolver resolver = new AnnotationDependencyKeyResolver(parsedCompilationUnit);
-        int annotationSrcStartOffset = parsedModel.getSrcCode().indexOf("@" + writtenTypeName);
+        int annotationSrcStartOffset =
+                parsedModel.getUnicodeTranslatedSrcFile().getOriginalSrcCode().indexOf("@" + writtenTypeName);
         CtAnnotation<?> packageAnnotation =
                 requirePackageAnnotationAtSrcOffset(parsedCompilationUnit, annotationSrcStartOffset);
 
@@ -763,7 +776,8 @@ class AnnotationDependencyKeyResolverTest {
         SpoonAstModel parsedModel = parseAstModelFromJavaFixtureResource(REQUIRED_INHERITED_ANNOTATION_PARENT);
         CtCompilationUnit parsedCompilationUnit = parsedModel.getCompilationUnit();
         AnnotationDependencyKeyResolver resolver = new AnnotationDependencyKeyResolver(parsedCompilationUnit);
-        int annotationSrcStartOffset = parsedModel.getSrcCode().indexOf("@" + writtenTypeName);
+        int annotationSrcStartOffset =
+                parsedModel.getUnicodeTranslatedSrcFile().getOriginalSrcCode().indexOf("@" + writtenTypeName);
         CtAnnotation<?> packageAnnotation =
                 requirePackageAnnotationAtSrcOffset(parsedCompilationUnit, annotationSrcStartOffset);
 
@@ -785,7 +799,8 @@ class AnnotationDependencyKeyResolverTest {
         CtCompilationUnit parsedCompilationUnit = parsedModel.getCompilationUnit();
         AnnotationDependencyKeyResolver resolver = new AnnotationDependencyKeyResolver(parsedCompilationUnit);
         String writtenTypeName = "Derived.Inner.Tag";
-        int annotationSrcStartOffset = parsedModel.getSrcCode().indexOf("@" + writtenTypeName);
+        int annotationSrcStartOffset =
+                parsedModel.getUnicodeTranslatedSrcFile().getOriginalSrcCode().indexOf("@" + writtenTypeName);
         CtAnnotation<?> packageAnnotation =
                 requirePackageAnnotationAtSrcOffset(parsedCompilationUnit, annotationSrcStartOffset);
 
@@ -804,7 +819,8 @@ class AnnotationDependencyKeyResolverTest {
         CtCompilationUnit parsedCompilationUnit = parsedModel.getCompilationUnit();
         AnnotationDependencyKeyResolver resolver = new AnnotationDependencyKeyResolver(parsedCompilationUnit);
         String writtenTypeName = "Nested.Tag";
-        int annotationSrcStartOffset = parsedModel.getSrcCode().indexOf("@" + writtenTypeName);
+        int annotationSrcStartOffset =
+                parsedModel.getUnicodeTranslatedSrcFile().getOriginalSrcCode().indexOf("@" + writtenTypeName);
         CtAnnotation<?> packageAnnotation =
                 requirePackageAnnotationAtSrcOffset(parsedCompilationUnit, annotationSrcStartOffset);
 
@@ -826,7 +842,8 @@ class AnnotationDependencyKeyResolverTest {
         CtCompilationUnit parsedCompilationUnit = parsedModel.getCompilationUnit();
         AnnotationDependencyKeyResolver resolver = new AnnotationDependencyKeyResolver(parsedCompilationUnit);
         String writtenTypeName = "annotationwildcardshadow.Derived.Tag";
-        int annotationSrcStartOffset = parsedModel.getSrcCode().indexOf("@" + writtenTypeName);
+        int annotationSrcStartOffset =
+                parsedModel.getUnicodeTranslatedSrcFile().getOriginalSrcCode().indexOf("@" + writtenTypeName);
         CtAnnotation<?> packageAnnotation =
                 requirePackageAnnotationAtSrcOffset(parsedCompilationUnit, annotationSrcStartOffset);
 

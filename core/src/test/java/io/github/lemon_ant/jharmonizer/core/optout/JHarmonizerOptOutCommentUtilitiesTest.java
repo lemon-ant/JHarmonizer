@@ -2,74 +2,99 @@
 // SPDX-License-Identifier: Apache-2.0
 package io.github.lemon_ant.jharmonizer.core.optout;
 
-import static io.github.lemon_ant.jharmonizer.core.files_handler.SrcFileCreator.createSrcFile;
+import static io.github.lemon_ant.jharmonizer.core.files_handler.SrcFileCreator.createUnicodeTranslatedSrcFile;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.lemon_ant.jharmonizer.core.files_handler.SrcFile;
 import io.github.lemon_ant.jharmonizer.core.optout.JHarmonizerOptOutCommentUtilities.SrcComment;
+import io.github.lemon_ant.jharmonizer.core.preprocessor.UnicodeTranslatedSrcFile;
 import java.nio.file.Path;
 import java.util.List;
+import lombok.NonNull;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class JHarmonizerOptOutCommentUtilitiesTest {
+    private final UnicodeTranslatedSrcFile unicodeTranslatedSrcFile =
+            createUnicodeTranslatedSrcFile(Path.of("A.java"), "class A {}");
 
     @Test
-    void collectSrcComments_emptySource_returnsEmptyList() {
+    void collectAllSrcComments_commentsBeforeAndInsideType_returnsBothInSourceOrder() {
+        // Given
+        UnicodeTranslatedSrcFile commentedUnicodeTranslatedSrcFile =
+                createUnicodeTranslatedSrcFile(Path.of("A.java"), "// line comment\nclass A { /* block comment */ }");
+
         // When
-        List<SrcComment> comments = JHarmonizerOptOutCommentUtilities.collectSrcComments("");
+        List<SrcComment> comments =
+                JHarmonizerOptOutCommentUtilities.collectAllSrcComments(commentedUnicodeTranslatedSrcFile);
+
+        // Then
+        assertThat(comments).hasSize(2);
+        assertThat(comments.get(0).getTranslatedComment()).isEqualTo("// line comment");
+        assertThat(comments.get(1).getTranslatedComment()).isEqualTo("/* block comment */");
+    }
+
+    @Test
+    void collectAllSrcComments_emptySource_returnsEmptyList() {
+        // Given
+        UnicodeTranslatedSrcFile emptyUnicodeTranslatedSrcFile =
+                createUnicodeTranslatedSrcFile(Path.of("Empty.java"), "");
+
+        // When
+        List<SrcComment> comments =
+                JHarmonizerOptOutCommentUtilities.collectAllSrcComments(emptyUnicodeTranslatedSrcFile);
 
         // Then
         assertThat(comments).isEmpty();
     }
 
-    @Test
-    void collectSrcComments_srcWithLineAndBlockComments_returnsAllComments() {
+    @ParameterizedTest
+    @ValueSource(strings = {"//\\u005c", "class A { //\\u005c\\u000aint i; }"})
+    void collectAllSrcComments_escapeProducesBackslash_readsThroughLineEnd(@NonNull String originalSrcCode) {
         // Given
-        String srcCode = "// line comment\nclass A { /* block comment */ }";
+        UnicodeTranslatedSrcFile commentedUnicodeTranslatedSrcFile =
+                createUnicodeTranslatedSrcFile(Path.of("A.java"), originalSrcCode);
 
         // When
-        List<SrcComment> comments = JHarmonizerOptOutCommentUtilities.collectSrcComments(srcCode);
+        List<SrcComment> comments =
+                JHarmonizerOptOutCommentUtilities.collectAllSrcComments(commentedUnicodeTranslatedSrcFile);
 
         // Then
-        assertThat(comments).hasSize(2);
-        assertThat(comments.get(0).getTranslatedComment()).isEqualTo("// line comment\n");
-        assertThat(comments.get(1).getTranslatedComment()).isEqualTo("/* block comment */");
+        assertThat(comments).extracting(SrcComment::getTranslatedComment).containsExactly("//\\");
     }
 
     @Test
-    void formatLocation_offsetZero_returnsLine1Column1() {
+    void formatOriginalSrcPathWithLineAndColumn_offsetAfterUnicodeEscape_countsOriginalSpelling() {
         // Given
-        SrcFile srcFile = createSrcFile("class A {}", Path.of("A.java"));
+        String originalSrcCode = "class Sample {\n    int \\u0061;\n}";
+        UnicodeTranslatedSrcFile sampleUnicodeTranslatedSrcFile =
+                createUnicodeTranslatedSrcFile(Path.of("Sample.java"), originalSrcCode);
+        int originalSemicolonOffset = originalSrcCode.indexOf(';');
 
         // When
-        String location = JHarmonizerOptOutCommentUtilities.formatLocation(srcFile, 0);
+        String formattedOriginalSrcCoordinates =
+                JHarmonizerOptOutCommentUtilities.formatOriginalSrcPathWithLineAndColumn(
+                        sampleUnicodeTranslatedSrcFile, originalSemicolonOffset);
 
         // Then
-        assertThat(location).isEqualTo("A.java:1:1");
+        assertThat(formattedOriginalSrcCoordinates).isEqualTo("Sample.java:2:15");
     }
 
     @Test
-    void formatLocation_srcOffsetWithNewlines_correctlyComputesLineAndColumn() {
-        // Given
-        String srcCode = "line1\nline2\nline3";
-        SrcFile srcFile = createSrcFile(srcCode, Path.of("Sample.java"));
-        int offsetOnLine2 = "line1\n".length() + 2;
-
+    void formatOriginalSrcPathWithLineAndColumn_offsetZero_returnsLine1Column1() {
         // When
-        String location = JHarmonizerOptOutCommentUtilities.formatLocation(srcFile, offsetOnLine2);
+        String formattedOriginalSrcCoordinates =
+                JHarmonizerOptOutCommentUtilities.formatOriginalSrcPathWithLineAndColumn(unicodeTranslatedSrcFile, 0);
 
         // Then
-        assertThat(location).startsWith("Sample.java:2:");
+        assertThat(formattedOriginalSrcCoordinates).isEqualTo("A.java:1:1");
     }
 
     @Test
     void parseFileScopeOptOutMode_directiveNotAtStart_returnsNull() {
-        // Given
-        SrcFile srcFile = createSrcFile("class A {}", Path.of("A.java"));
-
         // When
         JHarmonizerOptOutMode result = JHarmonizerOptOutCommentUtilities.parseFileScopeOptOutMode(
-                "// some text @jharmonizer:fully-off", 0, srcFile);
+                "// some text @jharmonizer:fully-off", 0, unicodeTranslatedSrcFile);
 
         // Then
         assertThat(result).isNull();
@@ -77,12 +102,9 @@ class JHarmonizerOptOutCommentUtilitiesTest {
 
     @Test
     void parseFileScopeOptOutMode_fullyOffLineComment_returnsFullyOffMode() {
-        // Given
-        SrcFile srcFile = createSrcFile("class A {}", Path.of("A.java"));
-
         // When
-        JHarmonizerOptOutMode result =
-                JHarmonizerOptOutCommentUtilities.parseFileScopeOptOutMode("// @jharmonizer:fully-off", 0, srcFile);
+        JHarmonizerOptOutMode result = JHarmonizerOptOutCommentUtilities.parseFileScopeOptOutMode(
+                "// @jharmonizer:fully-off", 0, unicodeTranslatedSrcFile);
 
         // Then
         assertThat(result).isEqualTo(JHarmonizerOptOutMode.FULLY_OFF);
@@ -90,12 +112,9 @@ class JHarmonizerOptOutCommentUtilitiesTest {
 
     @Test
     void parseFileScopeOptOutMode_javadocComment_returnsNull() {
-        // Given
-        SrcFile srcFile = createSrcFile("class A {}", Path.of("A.java"));
-
         // When
-        JHarmonizerOptOutMode result =
-                JHarmonizerOptOutCommentUtilities.parseFileScopeOptOutMode("/** @jharmonizer:fully-off */", 0, srcFile);
+        JHarmonizerOptOutMode result = JHarmonizerOptOutCommentUtilities.parseFileScopeOptOutMode(
+                "/** @jharmonizer:fully-off */", 0, unicodeTranslatedSrcFile);
 
         // Then
         assertThat(result).isNull();
@@ -103,12 +122,9 @@ class JHarmonizerOptOutCommentUtilitiesTest {
 
     @Test
     void parseFileScopeOptOutMode_noDirectiveComment_returnsNull() {
-        // Given
-        SrcFile srcFile = createSrcFile("class A {}", Path.of("A.java"));
-
         // When
-        JHarmonizerOptOutMode result =
-                JHarmonizerOptOutCommentUtilities.parseFileScopeOptOutMode("// normal comment", 0, srcFile);
+        JHarmonizerOptOutMode result = JHarmonizerOptOutCommentUtilities.parseFileScopeOptOutMode(
+                "// normal comment", 0, unicodeTranslatedSrcFile);
 
         // Then
         assertThat(result).isNull();
@@ -116,12 +132,9 @@ class JHarmonizerOptOutCommentUtilitiesTest {
 
     @Test
     void parseFileScopeOptOutMode_sortOffBlockComment_returnsSortingOffMode() {
-        // Given
-        SrcFile srcFile = createSrcFile("class A {}", Path.of("A.java"));
-
         // When
-        JHarmonizerOptOutMode result =
-                JHarmonizerOptOutCommentUtilities.parseFileScopeOptOutMode("/* @jharmonizer:sort-off */", 0, srcFile);
+        JHarmonizerOptOutMode result = JHarmonizerOptOutCommentUtilities.parseFileScopeOptOutMode(
+                "/* @jharmonizer:sort-off */", 0, unicodeTranslatedSrcFile);
 
         // Then
         assertThat(result).isEqualTo(JHarmonizerOptOutMode.SORTING_OFF);
@@ -129,12 +142,9 @@ class JHarmonizerOptOutCommentUtilitiesTest {
 
     @Test
     void parseFileScopeOptOutMode_unknownToken_returnsNull() {
-        // Given
-        SrcFile srcFile = createSrcFile("class A {}", Path.of("A.java"));
-
         // When
-        JHarmonizerOptOutMode result =
-                JHarmonizerOptOutCommentUtilities.parseFileScopeOptOutMode("// @jharmonizer:unknown-mode", 0, srcFile);
+        JHarmonizerOptOutMode result = JHarmonizerOptOutCommentUtilities.parseFileScopeOptOutMode(
+                "// @jharmonizer:unknown-mode", 0, unicodeTranslatedSrcFile);
 
         // Then
         assertThat(result).isNull();

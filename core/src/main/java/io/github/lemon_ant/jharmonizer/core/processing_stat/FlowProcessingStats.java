@@ -23,7 +23,7 @@ import lombok.experimental.UtilityClass;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Collector-based aggregation of per-file processing statistics into a single summary.
+ * Collector-based aggregation of per-file processing statistics. File sizes count UTF-8 bytes in the original source.
  * Thread-safe and suitable for use with parallel streams.
  */
 @UtilityClass
@@ -71,6 +71,7 @@ public class FlowProcessingStats {
 
         long totalFormattingTimeNanos;
         long totalParsingTimeNanos;
+        long totalPreprocessingTimeNanos;
         long totalProcessingTimeNanos;
         long totalSerializationTimeNanos;
         long totalSizeInBytes;
@@ -82,6 +83,7 @@ public class FlowProcessingStats {
                 long fileCount,
                 long totalSizeInBytes,
                 long totalProcessingTimeNanos,
+                long totalPreprocessingTimeNanos,
                 long totalParsingTimeNanos,
                 long totalSortingTimeNanos,
                 long totalSerializationTimeNanos,
@@ -95,6 +97,7 @@ public class FlowProcessingStats {
             this.fileCount = fileCount;
             this.totalSizeInBytes = totalSizeInBytes;
             this.totalProcessingTimeNanos = totalProcessingTimeNanos;
+            this.totalPreprocessingTimeNanos = totalPreprocessingTimeNanos;
             this.totalParsingTimeNanos = totalParsingTimeNanos;
             this.totalSortingTimeNanos = totalSortingTimeNanos;
             this.totalSerializationTimeNanos = totalSerializationTimeNanos;
@@ -128,9 +131,8 @@ public class FlowProcessingStats {
             return fileCount > 0 ? totalProcessingTimeNanos / fileCount : 0;
         }
 
-        // Average size of all files processed
         /**
-         * Calculates the average processed file size.
+         * Calculates the average original source file size.
          *
          * @return the average size in bytes
          */
@@ -154,6 +156,11 @@ public class FlowProcessingStats {
          */
         double calculateParsingTimePercent() {
             return calculatePhasePercent(totalParsingTimeNanos);
+        }
+
+        /** Calculates the preprocessing share of total processing time. */
+        double calculatePreprocessingTimePercent() {
+            return calculatePhasePercent(totalPreprocessingTimeNanos);
         }
 
         /**
@@ -191,6 +198,7 @@ public class FlowProcessingStats {
         private final List<Path> stopTriggerFilePaths = Collections.synchronizedList(new ArrayList<>());
         private final LongAdder totalFormattingTime = new LongAdder();
         private final LongAdder totalParsingTime = new LongAdder();
+        private final LongAdder totalPreprocessingTime = new LongAdder();
         private final LongAdder totalSerializationTime = new LongAdder();
         private final LongAdder totalSize = new LongAdder();
         private final LongAdder totalSortingTime = new LongAdder();
@@ -208,6 +216,7 @@ public class FlowProcessingStats {
             count.increment();
             totalSize.add(fileStatistic.getSizeInBytes());
             totalTime.add(fileStatistic.getProcessingTimeNanos());
+            totalPreprocessingTime.add(fileProcessingResult.getPreprocessingTimeInNanos());
             totalParsingTime.add(fileProcessingResult.getParsingStatistic().getParsingTimeInNanos());
             totalSortingTime.add(fileProcessingResult.getSortingStatistic().getSortingTimeInNanos());
             totalSerializationTime.add(fileStatistic.getSerializationTimeNanos());
@@ -247,6 +256,7 @@ public class FlowProcessingStats {
             count.add(other.count.sum());
             totalSize.add(other.totalSize.sum());
             totalTime.add(other.totalTime.sum());
+            totalPreprocessingTime.add(other.totalPreprocessingTime.sum());
             totalParsingTime.add(other.totalParsingTime.sum());
             totalSortingTime.add(other.totalSortingTime.sum());
             totalSerializationTime.add(other.totalSerializationTime.sum());
@@ -290,6 +300,7 @@ public class FlowProcessingStats {
                     .fileCount(count.sum())
                     .totalSizeInBytes(totalSize.sum())
                     .totalProcessingTimeNanos(totalTime.sum())
+                    .totalPreprocessingTimeNanos(totalPreprocessingTime.sum())
                     .totalParsingTimeNanos(totalParsingTime.sum())
                     .totalSortingTimeNanos(totalSortingTime.sum())
                     .totalSerializationTimeNanos(totalSerializationTime.sum())

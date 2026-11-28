@@ -58,7 +58,10 @@ class SpoonImportUtils {
                 // class Base { @interface Deprecated {} }
                 // class Owner extends Base { static int Deprecated; }
                 // "import static p.Owner.Deprecated;" imports both the field and Base.Deprecated in Java.
-                // Spoon 11.5.0 records only the field. Keep its name so lookup cannot guess java.lang.Deprecated.
+                // TODO(Spoon 11.5.0): Spoon finds the field but checks only Owner's directly declared nested
+                // types, so this import exposes only a field reference. Keep its name to prevent @Deprecated
+                // from being attributed to java.lang.Deprecated. Recheck whether the import also exposes
+                // Base.Deprecated on upgrade so the resolver can select the inherited annotation.
                 unresolvableStaticMemberSimpleNames.add(extractStaticMemberImportSimpleName(typeImport));
                 continue;
             }
@@ -139,10 +142,10 @@ class SpoonImportUtils {
             return wildcardAllStaticTypeMembersImport.getTypeReference().getDeclaration();
         }
         if (wildcardImport instanceof CtUnresolvedImport unresolvedImport) {
-            // For "import p.Owner.*;", Spoon 11.5.0 looks up p.Owner only as a package and can leave the import
-            // unresolved even when this file declares class Owner in package p. If Owner declares @interface Tag,
-            // that import makes Owner.Tag available as Tag.
-            // Strip ".*" and look for the possible type name "p.Owner" among this file's declarations.
+            // TODO(Spoon 11.5.0): For "import p.Owner.*;", Spoon looks for a package named p.Owner. When p.Owner
+            // is a type declared in this file, the import is a CtUnresolvedImport. Look up the written owner
+            // name in this file to find members such as Owner.Tag. Recheck whether the import supplies an owner
+            // type reference on upgrade so this lookup can use it directly.
             String writtenName = unresolvedImport.getUnresolvedReference();
             String canonicalOwnerTypeName = writtenName.substring(0, writtenName.length() - ".*".length());
             // A missing entry means this file supplies no type to inspect. Return null in that case.

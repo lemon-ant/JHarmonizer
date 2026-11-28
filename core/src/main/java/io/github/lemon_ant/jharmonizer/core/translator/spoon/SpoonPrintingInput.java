@@ -3,9 +3,9 @@
 package io.github.lemon_ant.jharmonizer.core.translator.spoon;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.lemon_ant.jharmonizer.core.preprocessor.UnicodeTranslatedSrcFile;
 import io.github.lemon_ant.jharmonizer.core.translator.spoon.annotation.AnnotationSrcGroup;
 import io.github.lemon_ant.jharmonizer.core.translator.spoon.annotation.AnnotationSrcGroup.AnnotationSrcFragment;
-import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -14,7 +14,7 @@ import lombok.Value;
 import spoon.reflect.declaration.CtCompilationUnit;
 import spoon.reflect.declaration.CtType;
 
-/** Working AST, original source, and selected annotation orders used by the source printer. */
+/** Working AST, preprocessed source file, and selected annotation orders used by the source printer. */
 @Value
 public class SpoonPrintingInput {
 
@@ -27,9 +27,6 @@ public class SpoonPrintingInput {
     @NonNull
     List<AnnotationSrcGroup> originalAnnotationSrcGroups;
 
-    @NonNull
-    Path path;
-
     /** Read-only sorted fragment orders for changed groups, indexed by original group start. */
     @NonNull
     Map<Integer, List<AnnotationSrcFragment>> sortedAnnotationSrcFragmentsByGroupSrcStart;
@@ -37,8 +34,9 @@ public class SpoonPrintingInput {
     @NonNull
     Set<CtType<?>> sortingSkippedTypes;
 
+    /** The printer checks comment boundaries in translated text and copies fragments from the original text. */
     @NonNull
-    String srcCode;
+    UnicodeTranslatedSrcFile unicodeTranslatedSrcFile;
 
     /**
      * Retains the supplied model's source context and read-only annotation orders. Producers must keep the
@@ -55,9 +53,8 @@ public class SpoonPrintingInput {
             @NonNull Map<Integer, List<AnnotationSrcFragment>> sortedAnnotationSrcFragmentsByGroupSrcStart) {
         compilationUnit = sortedModel.getCompilationUnit();
         originalAnnotationSrcGroups = sortedModel.getOriginalAnnotationSrcGroups();
-        path = sortedModel.getPath();
         this.sortedAnnotationSrcFragmentsByGroupSrcStart = sortedAnnotationSrcFragmentsByGroupSrcStart;
         sortingSkippedTypes = sortedModel.getOptOuts().getSortingSkippedTypes();
-        srcCode = sortedModel.getSrcCode();
+        unicodeTranslatedSrcFile = sortedModel.getUnicodeTranslatedSrcFile();
     }
 }

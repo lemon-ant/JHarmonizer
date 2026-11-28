@@ -5,7 +5,7 @@ package io.github.lemon_ant.jharmonizer.core.sorter;
 import static io.github.lemon_ant.jharmonizer.core.config.ConfigurationManager.loadDefaultConfig;
 import static io.github.lemon_ant.jharmonizer.core.config.ConfigurationManager.overrideDefaultConfig;
 import static io.github.lemon_ant.jharmonizer.core.config.input.jharmonizer.JHarmonizerConfigurationManager.parseFlexibleUnifiedConfigFromClasspathResource;
-import static io.github.lemon_ant.jharmonizer.core.files_handler.SrcFileCreator.createSrcFile;
+import static io.github.lemon_ant.jharmonizer.core.files_handler.SrcFileCreator.createUnicodeTranslatedSrcFile;
 import static io.github.lemon_ant.jharmonizer.core.sorter.spoon.SpoonAnnotationSorterTestUtils.findAnnotationOrder;
 import static io.github.lemon_ant.jharmonizer.core.testutils.SpoonTestCaseUtils.parseAstModelFromJavaFixtureResource;
 import static io.github.lemon_ant.jharmonizer.core.testutils.TestCaseResourceUtils.requireClasspathResourceUrl;
@@ -19,7 +19,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import io.github.lemon_ant.jharmonizer.core.config.compiled.CompiledConfig;
-import io.github.lemon_ant.jharmonizer.core.files_handler.SrcFile;
+import io.github.lemon_ant.jharmonizer.core.preprocessor.UnicodeTranslatedSrcFile;
 import io.github.lemon_ant.jharmonizer.core.sorter.spoon.SpoonSorter;
 import io.github.lemon_ant.jharmonizer.core.translator.SrcAstTranslator;
 import io.github.lemon_ant.jharmonizer.core.translator.spoon.SpoonAstModel;
@@ -77,9 +77,9 @@ class SorterTest {
 
     @Test
     void sort_annotationOnlyChanges_returnsNoMemberRelocations() {
-        SpoonAstModel model = SpoonParser.parseJavaSrcFile(createSrcFile(
-                "@SuppressWarnings(\"all\") @Deprecated class AnnotationOnlyRelocation {}",
-                Path.of("AnnotationOnlyRelocation.java")));
+        SpoonAstModel model = SpoonParser.parseJavaSrcFile(createUnicodeTranslatedSrcFile(
+                Path.of("AnnotationOnlyRelocation.java"),
+                "@SuppressWarnings(\"all\") @Deprecated class AnnotationOnlyRelocation {}"));
         List<AnnotationSrcGroup> originalGroups = List.copyOf(model.getOriginalAnnotationSrcGroups());
 
         // When
@@ -138,9 +138,9 @@ class SorterTest {
                 ? "@SuppressWarnings(\"all\") @Deprecated "
                 : "@Deprecated @SuppressWarnings(\"all\") ";
         String membersInSrcOrder = membersOutOfOrder ? "void execute() {} int value;" : "int value; void execute() {}";
-        SpoonAstModel model = SpoonParser.parseJavaSrcFile(createSrcFile(
-                annotationSrcCode + "class IndependentSortingChanges { " + membersInSrcOrder + " }",
-                Path.of("IndependentSortingChanges.java")));
+        SpoonAstModel model = SpoonParser.parseJavaSrcFile(createUnicodeTranslatedSrcFile(
+                Path.of("IndependentSortingChanges.java"),
+                annotationSrcCode + "class IndependentSortingChanges { " + membersInSrcOrder + " }"));
 
         // When
         SortingResult result = defaultSorter.sort(model);
@@ -155,8 +155,8 @@ class SorterTest {
     @Test
     void sort_invalidTopLevelPositions_reportsReorderingWithoutDiagnostics() {
         // Given
-        SpoonAstModel model =
-                SpoonParser.parseJavaSrcFile(createSrcFile("class Zeta {} class Alpha {}", Path.of("Zeta.java")));
+        SpoonAstModel model = SpoonParser.parseJavaSrcFile(
+                createUnicodeTranslatedSrcFile(Path.of("Zeta.java"), "class Zeta {} class Alpha {}"));
         model.getCompilationUnit().getDeclaredTypes().forEach(type -> type.setPosition(SourcePosition.NOPOSITION));
 
         // When
@@ -198,7 +198,7 @@ class SorterTest {
     @Test
     void sort_orderedDeclarations_returnsNoMemberRelocations() {
         SpoonAstModel model = SpoonParser.parseJavaSrcFile(
-                createSrcFile("class OrderedDeclarations {}", Path.of("OrderedDeclarations.java")));
+                createUnicodeTranslatedSrcFile(Path.of("OrderedDeclarations.java"), "class OrderedDeclarations {}"));
 
         // When
         SortingResult result = defaultSorter.sort(model);
@@ -269,11 +269,12 @@ class SorterTest {
         @Test
         void sort_onlyLaterAnnotationGroupChanges_returnsTrue() {
             // Given
-            SrcFile srcFile = createSrcFile(
+            UnicodeTranslatedSrcFile unicodeTranslatedSrcFile = createUnicodeTranslatedSrcFile(
+                    Path.of("LaterAnnotationGroup.java"),
                     "@Deprecated class LaterAnnotationGroup { @SuppressWarnings(\"all\") @Deprecated void execute() {}"
-                            + " }",
-                    Path.of("LaterAnnotationGroup.java"));
-            SpoonAstModel parsedModel = SrcAstTranslator.parse(srcFile).getSpoonAstModel();
+                            + " }");
+            SpoonAstModel parsedModel =
+                    SrcAstTranslator.parse(unicodeTranslatedSrcFile).getSpoonAstModel();
 
             // When
             SortingResult result = new Sorter(annotationConfig).sort(parsedModel);
@@ -295,11 +296,11 @@ class SorterTest {
             CompiledConfig argumentsConfig =
                     overrideDefaultConfig(parseFlexibleUnifiedConfigFromClasspathResource(requireClasspathResourceUrl(
                             "/test-cases/core/e2e/reorder/37-annotations-arguments-alpha/config.yml")));
-            SpoonAstModel parsedModel = SpoonParser.parseJavaSrcFile(createSrcFile(
+            SpoonAstModel parsedModel = SpoonParser.parseJavaSrcFile(createUnicodeTranslatedSrcFile(
+                    Path.of("RepeatedAnnotationArguments.java"),
                     "@Tag(\"zz\") @Tag(\"aa\") class RepeatedAnnotationArguments {}\n"
                             + "@java.lang.annotation.Repeatable(Tags.class) @interface Tag { String value(); }\n"
-                            + "@interface Tags { Tag[] value(); }\n",
-                    Path.of("RepeatedAnnotationArguments.java")));
+                            + "@interface Tags { Tag[] value(); }\n"));
             AnnotationSrcGroup repeatedAnnotations =
                     parsedModel.getOriginalAnnotationSrcGroups().getFirst();
             List<AnnotationSrcGroup> originalGroups = List.copyOf(parsedModel.getOriginalAnnotationSrcGroups());
@@ -326,10 +327,10 @@ class SorterTest {
                     "@Deprecated class UnchangedAnnotations {}",
                     "@Deprecated @SuppressWarnings(\"all\") class UnchangedAnnotations {}"
                 })
-        void sort_unchangedAnnotations_returnsFalse(@NonNull String srcCode) {
+        void sort_unchangedAnnotations_returnsFalse(@NonNull String originalSrcCode) {
             // Given
             SpoonAstModel parsedModel = SrcAstTranslator.parse(
-                            createSrcFile(srcCode, Path.of("UnchangedAnnotations.java")))
+                            createUnicodeTranslatedSrcFile(Path.of("UnchangedAnnotations.java"), originalSrcCode))
                     .getSpoonAstModel();
             List<AnnotationSrcGroup> originalGroups = List.copyOf(parsedModel.getOriginalAnnotationSrcGroups());
 
@@ -354,9 +355,9 @@ class SorterTest {
         void sort_changedOrUnchangedSharedAst_rejectsEveryModelView(boolean firstSortChangesOrder) {
             // Given
             String membersInSrcOrder = firstSortChangesOrder ? "void execute() {} int value;" : "";
-            SpoonAstModel model = SpoonParser.parseJavaSrcFile(createSrcFile(
-                    "@Deprecated class SingleSortingAttempt { " + membersInSrcOrder + " }",
-                    Path.of("SingleSortingAttempt.java")));
+            SpoonAstModel model = SpoonParser.parseJavaSrcFile(createUnicodeTranslatedSrcFile(
+                    Path.of("SingleSortingAttempt.java"),
+                    "@Deprecated class SingleSortingAttempt { " + membersInSrcOrder + " }"));
             SpoonAstModel preexistingModelView = copyWithSharedCompilationUnit(model);
             SortingResult firstResult = defaultSorter.sort(model);
             List<SpoonAstModel> sharedModelViews =
@@ -366,15 +367,16 @@ class SorterTest {
             sharedModelViews.forEach(sharedModelView -> assertThatThrownBy(() -> defaultSorter.sort(sharedModelView))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining(ALREADY_SORTED_MESSAGE)
-                    .hasMessageContaining(model.getPath().toString()));
+                    .hasMessageContaining(
+                            model.getUnicodeTranslatedSrcFile().getPath().toString()));
             assertThat(firstResult.isMembersReordered()).isEqualTo(firstSortChangesOrder);
         }
 
         @Test
         void sort_clonedConsumedUnit_rejectsRepeatedInvocation() {
             // Given
-            SpoonAstModel model = SpoonParser.parseJavaSrcFile(
-                    createSrcFile("class ClonedConsumedModel {}", Path.of("ClonedConsumedModel.java")));
+            SpoonAstModel model = SpoonParser.parseJavaSrcFile(createUnicodeTranslatedSrcFile(
+                    Path.of("ClonedConsumedModel.java"), "class ClonedConsumedModel {}"));
             defaultSorter.sort(model);
             SpoonAstModel clonedModel = copyWithClonedCompilationUnit(model);
 
@@ -391,8 +393,8 @@ class SorterTest {
         @Test
         void sort_copiedUnusedUnit_keepsTemplateAvailable() {
             // Given
-            SpoonAstModel templateModel = SpoonParser.parseJavaSrcFile(
-                    createSrcFile("class UnusedCompilationUnitCopy {}", Path.of("UnusedCompilationUnitCopy.java")));
+            SpoonAstModel templateModel = SpoonParser.parseJavaSrcFile(createUnicodeTranslatedSrcFile(
+                    Path.of("UnusedCompilationUnitCopy.java"), "class UnusedCompilationUnitCopy {}"));
             SpoonAstModel copiedModel = copyWithClonedCompilationUnit(templateModel);
             defaultSorter.sort(copiedModel);
 
@@ -407,8 +409,8 @@ class SorterTest {
         @Test
         void sort_failedInvocation_blocksRetry() {
             // Given
-            SpoonAstModel model = SpoonParser.parseJavaSrcFile(
-                    createSrcFile("class FailedSortingAttempt {}", Path.of("FailedSortingAttempt.java")));
+            SpoonAstModel model = SpoonParser.parseJavaSrcFile(createUnicodeTranslatedSrcFile(
+                    Path.of("FailedSortingAttempt.java"), "class FailedSortingAttempt {}"));
             CompiledConfig failingConfig = mock(CompiledConfig.class);
             when(failingConfig.getTopLevelTypesOrdering())
                     .thenThrow(new IllegalStateException("Cannot resolve declaration order"));
@@ -431,8 +433,8 @@ class SorterTest {
         @ValueSource(booleans = {false, true})
         void sort_mixedSortingEntryPoints_rejectsSecondInvocation(boolean spoonSorterRunsFirst) {
             // Given
-            SpoonAstModel model = SpoonParser.parseJavaSrcFile(
-                    createSrcFile("class MixedSortingEntryPoints {}", Path.of("MixedSortingEntryPoints.java")));
+            SpoonAstModel model = SpoonParser.parseJavaSrcFile(createUnicodeTranslatedSrcFile(
+                    Path.of("MixedSortingEntryPoints.java"), "class MixedSortingEntryPoints {}"));
             Consumer<SpoonAstModel> firstSortInvocation =
                     spoonSorterRunsFirst ? defaultSpoonSorter::sortCompilationUnitRecursively : defaultSorter::sort;
             Consumer<SpoonAstModel> repeatedSortInvocation =
@@ -448,12 +450,12 @@ class SorterTest {
         @Test
         void sort_reparsedSource_startsIndependentSortingLifecycle() {
             // Given
-            SrcFile srcFile = createSrcFile(
-                    "class ReparsedSortingModel { void execute() {} int value; }",
-                    Path.of("ReparsedSortingModel.java"));
-            SpoonAstModel firstModel = SpoonParser.parseJavaSrcFile(srcFile);
+            UnicodeTranslatedSrcFile unicodeTranslatedSrcFile = createUnicodeTranslatedSrcFile(
+                    Path.of("ReparsedSortingModel.java"),
+                    "class ReparsedSortingModel { void execute() {} int value; }");
+            SpoonAstModel firstModel = SpoonParser.parseJavaSrcFile(unicodeTranslatedSrcFile);
             defaultSorter.sort(firstModel);
-            SpoonAstModel reparsedModel = SpoonParser.parseJavaSrcFile(srcFile);
+            SpoonAstModel reparsedModel = SpoonParser.parseJavaSrcFile(unicodeTranslatedSrcFile);
 
             // When
             SortingResult result = defaultSorter.sort(reparsedModel);

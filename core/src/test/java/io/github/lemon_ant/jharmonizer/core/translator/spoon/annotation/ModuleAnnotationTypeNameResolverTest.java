@@ -62,12 +62,13 @@ class ModuleAnnotationTypeNameResolverTest {
     void resolveAnnotationTypeName_modulePackageOwner_retainsUnconfirmedWrittenName() {
         // Given
         String writtenAnnotationTypeName = "Owner.Tag";
-        int srcOffset = moduleModel.getSrcCode().indexOf("@" + writtenAnnotationTypeName);
+        int originalOffset =
+                moduleModel.getUnicodeTranslatedSrcFile().getOriginalSrcCode().indexOf("@" + writtenAnnotationTypeName);
 
         // When
         AnnotationTypeNameResolution resolution =
-                moduleResolver.resolveAnnotationTypeName(srcOffset, writtenAnnotationTypeName);
-        String dependencyKey = dependencyKeyResolver.resolveOriginalGroupKey(srcOffset, writtenAnnotationTypeName);
+                moduleResolver.resolveAnnotationTypeName(originalOffset, writtenAnnotationTypeName);
+        String dependencyKey = dependencyKeyResolver.resolveOriginalGroupKey(originalOffset, writtenAnnotationTypeName);
 
         // Then
         assertThat(moduleModel.getCompilationUnit().getImports()).isEmpty();
@@ -77,7 +78,7 @@ class ModuleAnnotationTypeNameResolverTest {
                 .isEmpty();
         assertThat(moduleModel.getOriginalAnnotationSrcGroups().stream()
                         .flatMap(annotationGroup -> annotationGroup.getAnnotationSrcFragmentsInSrcOrder().stream()))
-                .anyMatch(annotationFragment -> annotationFragment.getAnnotationStart() == srcOffset);
+                .anyMatch(annotationFragment -> annotationFragment.getAnnotationStart() == originalOffset);
         assertThat(resolution.getAnnotationTypeName()).isEqualTo(writtenAnnotationTypeName);
         assertThat(resolution.isCanonicalTypeNameConfirmed()).isFalse();
         assertThat(dependencyKey).isEqualTo("?.Owner.Tag");

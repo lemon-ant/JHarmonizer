@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package io.github.lemon_ant.jharmonizer.core.flow;
 
-import io.github.lemon_ant.jharmonizer.core.files_handler.SrcFile;
+import io.github.lemon_ant.jharmonizer.core.files_handler.OriginalSrcFile;
 import java.util.stream.Stream;
 import lombok.NonNull;
 
@@ -41,5 +41,5 @@ public interface IFlow {
      * @return a stream of per-file processing results
      */
     @NonNull
-    Stream<FileProcessingResult> processStream(@NonNull Stream<SrcFile> srcFiles);
+    Stream<FileProcessingResult> processStream(@NonNull Stream<OriginalSrcFile> srcFiles);
 }

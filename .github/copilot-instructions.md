@@ -267,6 +267,13 @@ SPDX-License-Identifier: Apache-2.0
 - Keep annotation ordering keys and semantic constraint metadata in `AnnotationDescriptor`. Annotation fragments retain
   the descriptor plus source ranges and text; gap fragments retain prepared content and whitespace values.
   Ordering algorithms remain in the sorter.
+- Supply the original source to Spoon and JDT. Share one file-wide Java Unicode translation across lexical consumers
+  and map translated UTF-16 boundaries to the original source when measuring or copying a spelling.
+  Load only the path and original text into `OriginalSrcFile`. Run `JavaUnicodeSourceTranslator.translate` as a separate
+  per-file flow stage before calling `SrcAstTranslator.parse`. The parser accepts the flat `UnicodeTranslatedSrcFile`
+  (path, original text, translated text and offset index) and shares it with lexical consumers and the printer.
+  Consumers that retain `UnicodeTranslatedSrcFile` read the original text through its getter and use local variables
+  for repeated access.
 - Measure annotation declaration length in UTF-16 code units from original token spellings, including Unicode escapes.
   Sum measured token and internal-comment lengths; exclude inter-token whitespace and outside comments, retain
   text-block indentation normalization, and use translated names for identities.
@@ -334,8 +341,13 @@ SPDX-License-Identifier: Apache-2.0
 - Prefer static imports for frequently used assertion/helper methods when repeated type-qualified calls add noise.
 - Do not use `protected` fields; keep fields `private` and expose only the narrow protected accessor methods that
   subclasses actually need.
-- Prefer the shorter `src*` naming family (`srcFile`, `srcPath`, `srcCode`, `srcDiff`) for source-related variables and
-  parameters.
+- Prefer the shorter `src*` naming family (`originalSrcFile`, `srcPath`, `srcCode`, `srcDiff`) for source-related variables and
+  parameters. Use `unicodeTranslatedSrcFile` for a preprocessed `UnicodeTranslatedSrcFile` and `originalSrcFile` for a raw
+  `OriginalSrcFile`.
+  Name the original input text `originalSrcCode` and the result of Java Unicode translation `translatedSrcCode`.
+  Distinguish original and translated offsets and fragments in names wherever both representations are involved.
+  Use stage-specific names for serialized and formatted text. Keep text utilities that accept either representation
+  independent of its origin.
 - Annotate every non-private method's reference-type parameters and non-primitive return type with explicit nullability
   using `lombok.NonNull` or `org.jspecify.annotations.Nullable`.
 - Do not change standard `Object` method signatures when overriding them.
@@ -350,8 +362,8 @@ SPDX-License-Identifier: Apache-2.0
   appropriate.
 - Java fixtures under `src/test/resources/test-cases/**` may still use records when a scenario explicitly tests record
   handling.
-- Organize production classes by their owning processing stage. Keep source parsing and printing in `translator`,
-  ordering in `sorter`, and formatting in `formatter`.
+- Organize production classes by their owning processing stage. Keep source preprocessing and its result model in
+  `preprocessor`, source parsing and printing in `translator`, ordering in `sorter`, and formatting in `formatter`.
   Group the source annotation scanner and its name, repeatable-container, and dependency-key preparation helpers in
   `translator.spoon.annotation`; they prepare the model before sorting. Keep their internal helpers package-private.
   Reserve neutral packages such as `core.spoon` and `core.utilities` for helpers with actual production consumers
@@ -409,6 +421,11 @@ SPDX-License-Identifier: Apache-2.0
   should not be changed casually.
 - Retain TODOs that mark deferred work or a required recheck after a dependency upgrade until the stated work is
   complete or the stated condition has been verified.
+- Mark a Spoon workaround at its implementation with `TODO(Spoon <version>):`. For a concrete input or fixture,
+  state what the pinned library returns or throws, why JHarmonizer compensates, and which result on upgrade would
+  allow that code to be narrowed or removed. Attribute an internal cause only when verified.
+  Use `TODO(JDT <version>):` for direct JDT scanner workarounds. On upgrade, check the upstream behavior on the
+  original input before changing the marker. Keep normal model semantics and project ordering policies unmarked.
 - When debugging uncovers a non-obvious runtime or framework edge case (for example parser or evaluator recursion
   traps), document the guard/workaround with a nearby code comment so future refactors do not remove it accidentally.
 - Prefer clear, fully descriptive variable names; avoid non-obvious abbreviations unless the abbreviation is an

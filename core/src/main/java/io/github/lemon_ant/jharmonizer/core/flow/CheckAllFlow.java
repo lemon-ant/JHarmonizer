@@ -5,9 +5,9 @@ package io.github.lemon_ant.jharmonizer.core.flow;
 import static io.github.lemon_ant.jharmonizer.core.flow.FlowResultUtils.buildFullyOffFileSkippedResult;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import io.github.lemon_ant.jharmonizer.core.files_handler.SrcFile;
 import io.github.lemon_ant.jharmonizer.core.formatter.Formatter;
 import io.github.lemon_ant.jharmonizer.core.optout.JHarmonizerOptOutMode;
+import io.github.lemon_ant.jharmonizer.core.preprocessor.UnicodeTranslatedSrcFile;
 import io.github.lemon_ant.jharmonizer.core.sorter.Sorter;
 import io.github.lemon_ant.jharmonizer.core.translator.ParsingResult;
 import io.github.lemon_ant.jharmonizer.core.translator.SpoonModelBuildException;
@@ -47,22 +47,22 @@ public class CheckAllFlow extends AbstractSrcProcessingFlow {
      * because formatting on an incorrectly sorted file would produce meaningless results.
      * Processing always continues to the next file regardless of violations.
      *
-     * @param srcFile the source file
+     * @param unicodeTranslatedSrcFile the source file
      * @return the result
      */
     @NonNull
     @Override
-    FileProcessingResult processSrc(@NonNull SrcFile srcFile) {
+    FileProcessingResult processSrc(@NonNull UnicodeTranslatedSrcFile unicodeTranslatedSrcFile) {
         ParsingResult parsingResult;
         try {
-            parsingResult = SrcAstTranslator.parse(srcFile);
+            parsingResult = SrcAstTranslator.parse(unicodeTranslatedSrcFile);
         } catch (SpoonModelBuildException exception) {
-            return processSrcWithFormattingOnlyFallback(srcFile, exception.getMessage());
+            return processSrcWithFormattingOnlyFallback(unicodeTranslatedSrcFile, exception.getMessage());
         }
         SpoonAstModel parsedSpoonAstModel = parsingResult.getSpoonAstModel();
         if (parsedSpoonAstModel.getOptOuts().hasFileOptOutMode(JHarmonizerOptOutMode.FULLY_OFF)) {
-            return buildFullyOffFileSkippedResult(srcFile, parsingResult, "all harmonization checks");
+            return buildFullyOffFileSkippedResult(unicodeTranslatedSrcFile, parsingResult, "all harmonization checks");
         }
-        return checkSortingThenFormattingIfOrdered(srcFile, parsedSpoonAstModel, parsingResult, false);
+        return checkSortingThenFormattingIfOrdered(unicodeTranslatedSrcFile, parsedSpoonAstModel, parsingResult, false);
     }
 }

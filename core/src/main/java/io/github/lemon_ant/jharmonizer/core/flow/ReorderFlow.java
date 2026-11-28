@@ -6,11 +6,11 @@ import static io.github.lemon_ant.jharmonizer.core.flow.FileProcessingStatus.def
 import static io.github.lemon_ant.jharmonizer.core.flow.FlowResultUtils.buildFullyOffFileSkippedResult;
 import static io.github.lemon_ant.jharmonizer.core.flow.FlowResultUtils.buildSyntheticParsingStatistic;
 
-import io.github.lemon_ant.jharmonizer.core.files_handler.SrcFile;
 import io.github.lemon_ant.jharmonizer.core.files_handler.SrcFilesHandler;
 import io.github.lemon_ant.jharmonizer.core.formatter.Formatter;
 import io.github.lemon_ant.jharmonizer.core.formatter.FormattingResult;
 import io.github.lemon_ant.jharmonizer.core.optout.JHarmonizerOptOutMode;
+import io.github.lemon_ant.jharmonizer.core.preprocessor.UnicodeTranslatedSrcFile;
 import io.github.lemon_ant.jharmonizer.core.sorter.Sorter;
 import io.github.lemon_ant.jharmonizer.core.sorter.SortingStatistic;
 import io.github.lemon_ant.jharmonizer.core.translator.ParsingResult;
@@ -58,39 +58,41 @@ public class ReorderFlow extends AbstractSrcProcessingFlow {
     /**
      * Processes the source.
      *
-     * @param srcFile the source file
+     * @param unicodeTranslatedSrcFile the source file
      * @return the result
      */
     @NonNull
     @Override
-    FileProcessingResult processSrc(@NonNull SrcFile srcFile) {
+    FileProcessingResult processSrc(@NonNull UnicodeTranslatedSrcFile unicodeTranslatedSrcFile) {
         ParsingResult parsingResult;
         try {
-            parsingResult = SrcAstTranslator.parse(srcFile);
+            parsingResult = SrcAstTranslator.parse(unicodeTranslatedSrcFile);
         } catch (SpoonModelBuildException exception) {
-            return processSrcWithFormattingOnlyFallback(srcFile, exception);
+            return processSrcWithFormattingOnlyFallback(unicodeTranslatedSrcFile, exception);
         }
         SpoonAstModel parsedSpoonAstModel = parsingResult.getSpoonAstModel();
         if (parsedSpoonAstModel.getOptOuts().hasFileOptOutMode(JHarmonizerOptOutMode.FULLY_OFF)) {
-            return buildFullyOffFileSkippedResult(srcFile, parsingResult, "all harmonization");
+            return buildFullyOffFileSkippedResult(unicodeTranslatedSrcFile, parsingResult, "all harmonization");
         }
 
         SortingSerializationAndFormattingResult sortingSerializationAndFormattingResult =
-                sortSerializeAndFormatSrc(srcFile, parsedSpoonAstModel, "sorting");
+                sortSerializeAndFormatSrc(unicodeTranslatedSrcFile, parsedSpoonAstModel, "sorting");
         SortingAndSerializationResult sortingAndSerializationResult =
                 sortingSerializationAndFormattingResult.getSortingAndSerializationResult();
 
-        boolean hasChanges =
-                !srcFile.getSrcCode().equals(sortingSerializationAndFormattingResult.getFormattedSrcCode());
+        boolean hasChanges = !unicodeTranslatedSrcFile
+                .getOriginalSrcCode()
+                .equals(sortingSerializationAndFormattingResult.getFormattedSrcCode());
         if (hasChanges) {
             if (backupsEnabled) {
-                SrcFilesHandler.renameToBackup(srcFile.getPath());
+                SrcFilesHandler.renameToBackup(unicodeTranslatedSrcFile.getPath());
             }
-            SrcFilesHandler.overwrite(srcFile.getPath(), sortingSerializationAndFormattingResult.getFormattedSrcCode());
+            SrcFilesHandler.overwrite(
+                    unicodeTranslatedSrcFile.getPath(), sortingSerializationAndFormattingResult.getFormattedSrcCode());
         }
 
         return FileProcessingResult.builder()
-                .path(srcFile.getPath())
+                .path(unicodeTranslatedSrcFile.getPath())
                 .memberRelocations(null)
                 .diff(null)
                 .parsingStatistic(parsingResult.getParsingStatistic())
@@ -105,23 +107,25 @@ public class ReorderFlow extends AbstractSrcProcessingFlow {
 
     @NonNull
     private FileProcessingResult processSrcWithFormattingOnlyFallback(
-            @NonNull SrcFile srcFile, @NonNull SpoonModelBuildException exception) {
-        FormattingResult formattingResult = formatSrcAfterModelBuildFailure(srcFile, exception.getMessage());
-        boolean hasChanges = !srcFile.getSrcCode().equals(formattingResult.getFormattedSrcCode());
+            UnicodeTranslatedSrcFile unicodeTranslatedSrcFile, SpoonModelBuildException exception) {
+        FormattingResult formattingResult =
+                formatSrcAfterModelBuildFailure(unicodeTranslatedSrcFile, exception.getMessage());
+        boolean hasChanges =
+                !unicodeTranslatedSrcFile.getOriginalSrcCode().equals(formattingResult.getFormattedSrcCode());
         if (hasChanges) {
             if (backupsEnabled) {
-                SrcFilesHandler.renameToBackup(srcFile.getPath());
+                SrcFilesHandler.renameToBackup(unicodeTranslatedSrcFile.getPath());
             }
-            SrcFilesHandler.overwrite(srcFile.getPath(), formattingResult.getFormattedSrcCode());
+            SrcFilesHandler.overwrite(unicodeTranslatedSrcFile.getPath(), formattingResult.getFormattedSrcCode());
         }
         return FileProcessingResult.builder()
-                .path(srcFile.getPath())
+                .path(unicodeTranslatedSrcFile.getPath())
                 .memberRelocations(null)
                 .diff(null)
-                .parsingStatistic(buildSyntheticParsingStatistic(srcFile))
+                .parsingStatistic(buildSyntheticParsingStatistic(unicodeTranslatedSrcFile.getOriginalSrcCode()))
                 .sortingStatistic(new SortingStatistic(0))
-                .serializationStatistic(
-                        new SerializationStatistic(srcFile.getSrcCode().length(), 0))
+                .serializationStatistic(new SerializationStatistic(
+                        unicodeTranslatedSrcFile.getOriginalSrcCode().length(), 0))
                 .formattingStatistic(formattingResult.getFormattingStatistic())
                 .fileProcessingStatus(defineFileProcessingStatus(false, hasChanges, false))
                 .build();

@@ -55,13 +55,13 @@ class FormatterTest {
         // Given
         Formatter formatter = new Formatter(PALANTIR, false);
         String excludedFragment = "int  preserved;";
-        String srcCode = "class Person{int a;  %s}\n".formatted(excludedFragment);
-        int excludedStart = srcCode.indexOf(excludedFragment);
+        String srcCodeToFormat = "class Person{int a;  %s}\n".formatted(excludedFragment);
+        int excludedStart = srcCodeToFormat.indexOf(excludedFragment);
         int excludedEnd = excludedStart + excludedFragment.length();
 
         // When
         FormattingResult formattingResult = formatter.formatSrc(
-                srcCode, Path.of("Person.java"), List.of(new SrcCharacterRange(excludedStart, excludedEnd)));
+                srcCodeToFormat, Path.of("Person.java"), List.of(new SrcCharacterRange(excludedStart, excludedEnd)));
 
         // Then
         assertThat(formattingResult.getFormattedSrcCode())
@@ -74,13 +74,13 @@ class FormatterTest {
     void formatSource_overlappingExclusionRanges_throwIllegalArgumentException() {
         // Given
         Formatter formatter = new Formatter(PALANTIR, false);
-        String srcCode = "class Person{int a; int b;}\n";
+        String srcCodeToFormat = "class Person{int a; int b;}\n";
         List<SrcCharacterRange> formattingSkippedRanges =
                 List.of(new SrcCharacterRange(0, 10), new SrcCharacterRange(8, 15));
 
         // When
-        Throwable thrown =
-                catchThrowable(() -> formatter.formatSrc(srcCode, Path.of("Person.java"), formattingSkippedRanges));
+        Throwable thrown = catchThrowable(
+                () -> formatter.formatSrc(srcCodeToFormat, Path.of("Person.java"), formattingSkippedRanges));
 
         // Then
         assertThat(thrown)
@@ -92,25 +92,27 @@ class FormatterTest {
     void formatSource_withFullExclusionRange_keepSrcUnchanged() {
         // Given
         Formatter formatter = new Formatter(PALANTIR, false);
-        String srcCode = "class Person {  }\n";
+        String srcCodeToFormat = "class Person {  }\n";
 
         // When
         FormattingResult formattingResult = formatter.formatSrc(
-                srcCode, Path.of("Person.java"), List.of(new SrcCharacterRange(0, srcCode.length())));
+                srcCodeToFormat, Path.of("Person.java"), List.of(new SrcCharacterRange(0, srcCodeToFormat.length())));
 
         // Then
-        assertThat(formattingResult.getFormattedSrcCode()).isEqualTo(srcCode);
+        assertThat(formattingResult.getFormattedSrcCode()).isEqualTo(srcCodeToFormat);
     }
 
     @Test
     void formatSrc_fullExclusionRangeWithFixImports_fixesImportsOnUnformattedSrc() {
         // Given
         Formatter formatter = new Formatter(PALANTIR, true);
-        String srcCode = "import java.util.List; class FullExclude { int  x; }";
+        String srcCodeToFormat = "import java.util.List; class FullExclude { int  x; }";
 
         // When
         FormattingResult formattingResult = formatter.formatSrc(
-                srcCode, Path.of("FullExclude.java"), List.of(new SrcCharacterRange(0, srcCode.length())));
+                srcCodeToFormat,
+                Path.of("FullExclude.java"),
+                List.of(new SrcCharacterRange(0, srcCodeToFormat.length())));
 
         // Then
         assertThat(formattingResult.getFormattedSrcCode()).doesNotContain("import java.util.List;");
@@ -120,10 +122,10 @@ class FormatterTest {
     void formatSrc_noneStyleWithFixImports_fixesUnusedImports() {
         // Given
         Formatter formatter = new Formatter(NONE, true);
-        String srcCode = "import java.util.List; class Demo {}";
+        String srcCodeToFormat = "import java.util.List; class Demo {}";
 
         // When
-        FormattingResult formattingResult = formatter.formatSrc(srcCode, Path.of("Demo.java"), List.of());
+        FormattingResult formattingResult = formatter.formatSrc(srcCodeToFormat, Path.of("Demo.java"), List.of());
 
         // Then
         assertThat(formattingResult.getFormattedSrcCode()).doesNotContain("import java.util.List;");
@@ -133,26 +135,26 @@ class FormatterTest {
     void formatSrc_noneStyleWithoutFixImports_returnsSrcCodeUnchanged() {
         // Given
         Formatter formatter = new Formatter(NONE, false);
-        String srcCode = "class Unchanged  { }";
+        String srcCodeToFormat = "class Unchanged  { }";
 
         // When
-        FormattingResult formattingResult = formatter.formatSrc(srcCode, Path.of("Unchanged.java"), List.of());
+        FormattingResult formattingResult = formatter.formatSrc(srcCodeToFormat, Path.of("Unchanged.java"), List.of());
 
         // Then
-        assertThat(formattingResult.getFormattedSrcCode()).isEqualTo(srcCode);
+        assertThat(formattingResult.getFormattedSrcCode()).isEqualTo(srcCodeToFormat);
     }
 
     @Test
     void formatSrc_withExclusionRangeAndFixImports_fixesImportsAfterPartialFormatting() {
         // Given
         Formatter formatter = new Formatter(PALANTIR, true);
-        String srcCode = "import java.util.List; class Partial{int a;}";
-        int start = srcCode.indexOf("int a;");
+        String srcCodeToFormat = "import java.util.List; class Partial{int a;}";
+        int start = srcCodeToFormat.indexOf("int a;");
         int end = start + "int a;".length();
 
         // When
-        FormattingResult formattingResult =
-                formatter.formatSrc(srcCode, Path.of("Partial.java"), List.of(new SrcCharacterRange(start, end)));
+        FormattingResult formattingResult = formatter.formatSrc(
+                srcCodeToFormat, Path.of("Partial.java"), List.of(new SrcCharacterRange(start, end)));
 
         // Then
         assertThat(formattingResult.getFormattedSrcCode()).doesNotContain("import java.util.List;");

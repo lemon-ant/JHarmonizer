@@ -145,8 +145,9 @@ JHarmonizer supports two opt-out directives placed as source comments.
 ```
 
 Directive matching is case-insensitive. Both line (`//`) and block (`/* */`) comment forms are supported.
-Directives can be placed at **file scope** (at the beginning of the source file) or **type scope** (immediately
-before a type declaration).
+In ordinary source files, place **file-scope** directives in the header and **type-scope** directives immediately
+before a type declaration. Package descriptors, module descriptors, and files without declared types accept file-scope
+directives throughout the file.
 
 For the full reference — placement rules, scope semantics, and unsupported tokens — see
 [`docs/directives.md`](docs/directives.md).
@@ -179,7 +180,8 @@ Every donation, no matter how small, directly accelerates the roadmap 🙏. Than
 
 ## Current status
 
-- Core pipeline is available: parse → group → sort → serialize → format.
+- The core pipeline preprocesses Java Unicode escapes, parses, groups and sorts declarations, then serializes and formats
+  the source.
 - A declaration-order dependency graph is built to avoid reorderings that would break compilation
   or field/constant initialization. The current model handles direct initializer references
   (forward and backward, including explicit `this.` / `<EnclosingType>.` qualifiers), enum

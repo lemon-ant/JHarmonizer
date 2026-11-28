@@ -36,8 +36,10 @@ public class AnnotationSrcGroup {
     /** Original group text, including all gaps. */
     @Getter(lazy = true)
     @NonNull
-    String replacementCode =
-            getSrcFragments().stream().map(SrcFragment::getSrcCode).collect(Collectors.joining());
+    // TODO Do we really need to reconstruct the original code from fragments, or it's better to pass the substring of
+    // the source code?
+    String originalSrcCode =
+            getSrcFragments().stream().map(SrcFragment::getOriginalSrcCode).collect(Collectors.joining());
 
     /** Original annotation/gap sequence, assembled and cached when original group text is requested. */
     @Getter(value = AccessLevel.PRIVATE, lazy = true)
@@ -116,11 +118,11 @@ public class AnnotationSrcGroup {
                 int annotationStart,
                 @NonNull AnnotationDescriptor descriptor,
                 int endExclusive,
-                String srcCode,
+                String originalSrcCode,
                 int start,
                 int trailingLineSeparatorCount,
                 @NonNull String trailingLineSeparators) {
-            super(endExclusive, srcCode, start);
+            super(endExclusive, originalSrcCode, start);
             this.annotationStart = annotationStart;
             this.descriptor = descriptor;
             this.trailingLineSeparatorCount = trailingLineSeparatorCount;
@@ -168,16 +170,16 @@ public class AnnotationSrcGroup {
          * @param content fixed gap content without leading whitespace
          * @param endExclusive original gap end offset
          * @param movedLayoutsByRequiredSeparatorCount ready layouts for requirements zero, one, and two
-         * @param srcCode complete original gap text
+         * @param originalSrcCode complete original gap text
          * @param start original gap start offset
          */
         AnnotationSrcGap(
                 @NonNull String content,
                 int endExclusive,
                 @NonNull List<AnnotationGapLayout> movedLayoutsByRequiredSeparatorCount,
-                @NonNull String srcCode,
+                @NonNull String originalSrcCode,
                 int start) {
-            super(endExclusive, srcCode, start);
+            super(endExclusive, originalSrcCode, start);
             this.content = content;
             this.movedLayoutsByRequiredSeparatorCount = List.copyOf(movedLayoutsByRequiredSeparatorCount);
         }
@@ -194,7 +196,7 @@ public class AnnotationSrcGroup {
 
         /** Original annotation or gap text, before selecting a different annotation order. */
         @NonNull
-        String srcCode;
+        String originalSrcCode;
 
         /** Original fragment start, including attached leading comments for an annotation. */
         int start;

@@ -7,8 +7,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.lemon_ant.jharmonizer.core.config.ConfigurationManager;
 import io.github.lemon_ant.jharmonizer.core.config.compiled.CompiledConfig;
-import io.github.lemon_ant.jharmonizer.core.files_handler.SrcFile;
+import io.github.lemon_ant.jharmonizer.core.files_handler.OriginalSrcFile;
 import io.github.lemon_ant.jharmonizer.core.formatter.Formatter;
+import io.github.lemon_ant.jharmonizer.core.preprocessor.UnicodeTranslatedSrcFile;
 import io.github.lemon_ant.jharmonizer.core.sorter.Sorter;
 import io.github.lemon_ant.jharmonizer.core.translator.spoon.PrinterConfig;
 import java.nio.file.Path;
@@ -37,10 +38,10 @@ class AbstractSrcProcessingFlowTest {
         IFlow flow = failFast
                 ? new CheckFailFastFlow(DEFAULT_FORMATTER, DEFAULT_SORTER, DEFAULT_PRINTER_CONFIG)
                 : new CheckAllFlow(DEFAULT_FORMATTER, DEFAULT_SORTER, DEFAULT_PRINTER_CONFIG);
-        SrcFile annotatedFile = createSrcFile(
+        OriginalSrcFile annotatedFile = createSrcFile(
                 "@SuppressWarnings(\"all\") @Deprecated class AnnotationViolation {}",
                 Path.of("AnnotationViolation.java"));
-        SrcFile cleanFile = createSrcFile("class Clean {}\n", Path.of("Clean.java"));
+        OriginalSrcFile cleanFile = createSrcFile("class Clean {}\n", Path.of("Clean.java"));
 
         // When
         List<FileProcessingResult> results =
@@ -61,11 +62,11 @@ class AbstractSrcProcessingFlowTest {
     void processStream_blankMessageException_returnsErrorResult() {
         // Given
         ThrowingFlow throwingFlow = new ThrowingFlow(new RuntimeException("   "));
-        SrcFile srcFile = createSrcFile("class B {}", Path.of("B.java"));
+        OriginalSrcFile originalSrcFile = createSrcFile("class B {}", Path.of("B.java"));
 
         // When
         List<FileProcessingResult> fileProcessingResults =
-                throwingFlow.processStream(Stream.of(srcFile)).toList();
+                throwingFlow.processStream(Stream.of(originalSrcFile)).toList();
 
         // Then
         assertThat(fileProcessingResults.getFirst().getFileProcessingStatus()).isEqualTo(FileProcessingStatus.ERROR);
@@ -75,12 +76,13 @@ class AbstractSrcProcessingFlowTest {
     void processStream_multipleFilesWithOneThrowingException_continuesProcessingRemainingFiles() {
         // Given
         ThrowingFlow throwingFlow = new ThrowingFlow(new RuntimeException("error"));
-        SrcFile srcFile1 = createSrcFile("class D {}", Path.of("D.java"));
-        SrcFile srcFile2 = createSrcFile("class E {}", Path.of("E.java"));
+        OriginalSrcFile originalSrcFile1 = createSrcFile("class D {}", Path.of("D.java"));
+        OriginalSrcFile originalSrcFile2 = createSrcFile("class E {}", Path.of("E.java"));
 
         // When
-        List<FileProcessingResult> fileProcessingResults =
-                throwingFlow.processStream(List.of(srcFile1, srcFile2).stream()).toList();
+        List<FileProcessingResult> fileProcessingResults = throwingFlow
+                .processStream(List.of(originalSrcFile1, originalSrcFile2).stream())
+                .toList();
 
         // Then
         assertThat(fileProcessingResults).hasSize(2);
@@ -93,11 +95,11 @@ class AbstractSrcProcessingFlowTest {
     void processStream_nonBlankMessageException_returnsErrorResult() {
         // Given
         ThrowingFlow throwingFlow = new ThrowingFlow(new RuntimeException("boom"));
-        SrcFile srcFile = createSrcFile("class C {}", Path.of("C.java"));
+        OriginalSrcFile originalSrcFile = createSrcFile("class C {}", Path.of("C.java"));
 
         // When
         List<FileProcessingResult> fileProcessingResults =
-                throwingFlow.processStream(Stream.of(srcFile)).toList();
+                throwingFlow.processStream(Stream.of(originalSrcFile)).toList();
 
         // Then
         assertThat(fileProcessingResults.getFirst().getFileProcessingStatus()).isEqualTo(FileProcessingStatus.ERROR);
@@ -107,11 +109,11 @@ class AbstractSrcProcessingFlowTest {
     void processStream_nullMessageException_returnsErrorResult() {
         // Given
         ThrowingFlow throwingFlow = new ThrowingFlow(new RuntimeException((String) null));
-        SrcFile srcFile = createSrcFile("class A {}", Path.of("A.java"));
+        OriginalSrcFile originalSrcFile = createSrcFile("class A {}", Path.of("A.java"));
 
         // When
         List<FileProcessingResult> fileProcessingResults =
-                throwingFlow.processStream(Stream.of(srcFile)).toList();
+                throwingFlow.processStream(Stream.of(originalSrcFile)).toList();
 
         // Then
         assertThat(fileProcessingResults.getFirst().getFileProcessingStatus()).isEqualTo(FileProcessingStatus.ERROR);
@@ -138,7 +140,7 @@ class AbstractSrcProcessingFlowTest {
 
         @NonNull
         @Override
-        FileProcessingResult processSrc(@NonNull SrcFile srcFile) {
+        FileProcessingResult processSrc(@NonNull UnicodeTranslatedSrcFile unicodeTranslatedSrcFile) {
             throw exceptionToThrow;
         }
     }

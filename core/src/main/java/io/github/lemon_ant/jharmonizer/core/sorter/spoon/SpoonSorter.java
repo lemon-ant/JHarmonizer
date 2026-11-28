@@ -57,7 +57,7 @@ public class SpoonSorter {
         CtCompilationUnit compilationUnit = claimCompilationUnitForSorting(spoonAstModel);
         Set<CtType<?>> sortingSkippedTypes = spoonAstModel.getOptOuts().getSortingSkippedTypes();
         boolean membersReordered = reorderTopLevelTypes(compilationUnit, compiledConfig.getTopLevelTypesOrdering());
-        Path srcPath = spoonAstModel.getPath();
+        Path srcPath = spoonAstModel.getUnicodeTranslatedSrcFile().getPath();
         for (CtType<?> type : compilationUnit.getDeclaredTypes()) {
             membersReordered |= sortTypeRecursively(srcPath, type, sortingSkippedTypes);
         }
@@ -77,8 +77,8 @@ public class SpoonSorter {
         // nothing. Spoon also copies this claim to clones. Keep sorting and I/O outside the monitor.
         synchronized (compilationUnit) {
             if (Boolean.TRUE.equals(compilationUnit.getMetadata(SORTING_STARTED_METADATA))) {
-                throw new IllegalStateException(
-                        "Spoon AST has already been submitted for sorting: " + spoonAstModel.getPath());
+                throw new IllegalStateException("Spoon AST has already been submitted for sorting: "
+                        + spoonAstModel.getUnicodeTranslatedSrcFile().getPath());
             }
             compilationUnit.putMetadata(SORTING_STARTED_METADATA, Boolean.TRUE);
         }

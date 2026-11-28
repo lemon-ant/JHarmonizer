@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package io.github.lemon_ant.jharmonizer.core.translator.spoon;
 
-import static io.github.lemon_ant.jharmonizer.core.utilities.JavaTokenSourceUtils.readTranslatedSource;
-
+import io.github.lemon_ant.jharmonizer.core.preprocessor.UnicodeTranslatedSrcFile;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
@@ -13,6 +12,7 @@ import lombok.experimental.UtilityClass;
 import spoon.reflect.code.CtComment;
 import spoon.reflect.code.CtComment.CommentType;
 import spoon.reflect.cu.SourcePosition;
+import spoon.reflect.cu.position.BodyHolderSourcePosition;
 import spoon.reflect.declaration.CtCompilationUnit;
 import spoon.reflect.declaration.CtTypeMember;
 
@@ -30,9 +30,16 @@ class SpoonTypeMemberUtils {
      */
     static int findEffectiveMemberEnd(@NonNull CtTypeMember member) {
         int memberEnd = member.getPosition().getSourceEnd();
+        SourcePosition ownerPosition = member.getDeclaringType().getPosition();
         return member.getComments().stream()
                 .filter(comment -> comment.getPosition().isValidPosition())
                 .filter(comment -> comment.getPosition().getSourceStart() > memberEnd)
+                // TODO(Spoon 11.5.0): Spoon's class comment builder selects a nearby member by source distance.
+                // In "class A { int x; } // footer", x.getComments() includes the footer beyond the closing brace.
+                // Extending the field's range would copy the brace with x. Drop the body-end filter once Spoon
+                // keeps the footer outside the field's attached comments.
+                .filter(comment -> !(ownerPosition instanceof BodyHolderSourcePosition body)
+                        || comment.getPosition().getSourceStart() < body.getBodyEnd())
                 .mapToInt(comment -> comment.getPosition().getSourceEnd())
                 .max()
                 .orElse(memberEnd);
@@ -40,50 +47,59 @@ class SpoonTypeMemberUtils {
 
     /**
      * Finds comments adjacent to the first type that Spoon left outside its source range.
+     * @param unicodeTranslatedSrcFile source text and its Unicode translation
      * @param compilationUnit Spoon model of the source file containing the original comments
-     * @param typeStart first type's original source start
-     * @param srcCode original source text
-     * @return start of the type's leading comments, excluding a separate file header
+     * @param originalTypeStart first type's original source start
+     * @return original source offset of the type's leading comments, excluding a separate file header
      */
     static int findLeadingTypeCommentStart(
-            @NonNull CtCompilationUnit compilationUnit, int typeStart, @NonNull String srcCode) {
+            @NonNull UnicodeTranslatedSrcFile unicodeTranslatedSrcFile,
+            @NonNull CtCompilationUnit compilationUnit,
+            int originalTypeStart) {
+        // TODO(Spoon 11.5.0): TypeJavaDocPreservation (printer scenario 19) has no package or imports.
+        // Spoon attaches both file header comments and the first type's JavaDoc to CtCompilationUnit. Moving the
+        // reported type range would leave its JavaDoc behind. Drop this scan once the range includes the adjacent
+        // type comments and JavaDoc and excludes the separate file header.
         List<CtComment> commentsBeforeTypeInReverseSrcOrder = compilationUnit.getComments().stream()
                 .filter(comment -> comment.getPosition().isValidPosition())
-                .filter(comment -> comment.getPosition().getSourceEnd() < typeStart)
+                .filter(comment -> comment.getPosition().getSourceEnd() < originalTypeStart)
                 .sorted(Comparator.comparingInt(
                                 (CtComment comment) -> comment.getPosition().getSourceStart())
                         .reversed())
                 .toList();
-        int firstCommentStart = typeStart;
-        int firstJavaDocStart = typeStart;
+        int originalFirstCommentStart = originalTypeStart;
+        int originalFirstJavaDocStart = originalTypeStart;
         for (CtComment comment : commentsBeforeTypeInReverseSrcOrder) {
             SourcePosition commentPosition = comment.getPosition();
             // An escaped line break or space can separate the comment from its declaration.
-            String gap = readTranslatedSource(srcCode, commentPosition.getSourceEnd() + 1, firstCommentStart);
-            if (!CommentGapPatterns.ADJACENT_COMMENT_GAP.matcher(gap).matches()) {
+            String translatedGap = unicodeTranslatedSrcFile.readTranslatedRange(
+                    commentPosition.getSourceEnd() + 1, originalFirstCommentStart);
+            if (!CommentGapPatterns.ADJACENT_COMMENT_GAP.matcher(translatedGap).matches()) {
                 break;
             }
-            firstCommentStart = commentPosition.getSourceStart();
+            originalFirstCommentStart = commentPosition.getSourceStart();
             if (comment.getCommentType() == CommentType.JAVADOC) {
-                firstJavaDocStart = firstCommentStart;
+                originalFirstJavaDocStart = originalFirstCommentStart;
             }
         }
-        // Without a package/import, Spoon can attach type comments to the source-file model (CtCompilationUnit).
         // The loop collected one adjacent block of any length, with no blank line or source text between its
         // comments and the first type. If only whitespace precedes this block, treat it as reaching the file start.
         // Split such a block at the earliest JavaDoc in source order: earlier comments belong to the file;
         // the JavaDoc and all following comments in the block belong to the type.
-        // Without JavaDoc, firstJavaDocStart remains typeStart, so the whole block belongs to the file.
+        // Without JavaDoc, originalFirstJavaDocStart remains originalTypeStart, so the whole block belongs to the file.
         // If any non-whitespace content precedes the block (e.g. a separate license header), the entire adjacent
-        // block belongs to the type, starting at firstCommentStart.
+        // block belongs to the type, starting at originalFirstCommentStart.
         // The caller keeps text before the returned offset at the file top; comments from that offset move with the
         // type.
         // Examples (\n denotes a line break):
-        // "// license\nclass A {}" -> typeStart: the license stays at the top of the file.
-        // "// license\n/** A docs */\n// details\nclass A {}" -> firstJavaDocStart: JavaDoc and details move with A.
-        // "// license\n\n// A docs\nclass A {}" -> firstCommentStart: the adjacent comment moves with A.
-        // TODO Instead of translation of each substring, can we translate the entire file after reading from the disk?
-        return readTranslatedSource(srcCode, 0, firstCommentStart).isBlank() ? firstJavaDocStart : firstCommentStart;
+        // "// license\nclass A {}" -> originalTypeStart: the license stays at the top of the file.
+        // "// license\n/** A docs */\n// details\nclass A {}" -> JavaDoc and details move with A.
+        // "// license\n\n// A docs\nclass A {}" -> originalFirstCommentStart: the adjacent comment moves with A.
+        return unicodeTranslatedSrcFile
+                        .readTranslatedRange(0, originalFirstCommentStart)
+                        .isBlank()
+                ? originalFirstJavaDocStart
+                : originalFirstCommentStart;
     }
 
     /**
@@ -99,9 +115,16 @@ class SpoonTypeMemberUtils {
             int typeDeclarationStartLine) {
         return member.getComments().stream()
                 .filter(comment -> comment.getPosition().isValidPosition())
-                // Spoon can attach a sibling's trailing comment or the enclosing type's JavaDoc to this member.
+                // TODO(Spoon 11.5.0): In TestListener (regression 10), the spaces after conn place "// keep volatile"
+                // closer to the following field, config. Spoon picks config by source distance. With a single space
+                // it picks conn. Treating this as a leading comment adds a blank line before config. Drop the line
+                // filter once Spoon attaches the comment to conn with either spacing.
                 .filter(comment -> !memberDeclarationEndLines.contains(
                         comment.getPosition().getLine()))
+                // TODO(Spoon 11.5.0): Spoon's interface comment builder looks for the nearest field or method.
+                // In the expected RegistryService (regression 11), it attaches Builder's JavaDoc to build().
+                // Treating it as method JavaDoc would add a blank line after Builder's opening brace. Drop the
+                // line filter once Spoon attaches the JavaDoc to Builder itself.
                 .filter(comment -> comment.getPosition().getLine() >= typeDeclarationStartLine)
                 .anyMatch(comment -> comment.getPosition().getEndLine()
                         < member.getPosition().getLine());

@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 package io.github.lemon_ant.jharmonizer.core.translator.spoon;
 
-import static io.github.lemon_ant.jharmonizer.core.files_handler.SrcFileCreator.createSrcFile;
+import static io.github.lemon_ant.jharmonizer.core.files_handler.SrcFileCreator.createUnicodeTranslatedSrcFile;
 import static io.github.lemon_ant.jharmonizer.core.spoon.MemberRelocationTestCreator.createMemberRelocation;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.lemon_ant.jharmonizer.core.diff.DiffReporter;
 import io.github.lemon_ant.jharmonizer.core.diff.WhitespaceVisualizationStyle;
-import io.github.lemon_ant.jharmonizer.core.files_handler.SrcFile;
+import io.github.lemon_ant.jharmonizer.core.preprocessor.UnicodeTranslatedSrcFile;
 import io.github.lemon_ant.jharmonizer.core.spoon.MemberRelocation;
 import io.github.lemon_ant.jharmonizer.core.translator.ParsingResult;
 import io.github.lemon_ant.jharmonizer.core.translator.SrcAstTranslator;
@@ -27,15 +27,15 @@ class MemberRelocationPrinterTest {
     @Test
     void printRelocations_chunkOfFourOrMoreMembers_showsFirstOmissionMarkerAndLast() {
         // Given
-        SrcFile srcFile = createSrcFile(
+        UnicodeTranslatedSrcFile unicodeTranslatedSrcFile = createUnicodeTranslatedSrcFile(
+                Path.of("Sample.java"),
                 "public class Sample {\n"
                         + "    public void a() {}\n\n"
                         + "    public void b() {}\n\n"
                         + "    public void c() {}\n\n"
                         + "    public void d() {}\n"
-                        + "}\n",
-                Path.of("Sample.java"));
-        ParsingResult parsingResult = SrcAstTranslator.parse(srcFile);
+                        + "}\n");
+        ParsingResult parsingResult = SrcAstTranslator.parse(unicodeTranslatedSrcFile);
         SpoonAstModel spoonAstModel = parsingResult.getSpoonAstModel();
         CtType<?> sampleType =
                 spoonAstModel.getCompilationUnit().getDeclaredTypes().get(0);
@@ -60,9 +60,9 @@ class MemberRelocationPrinterTest {
     @Test
     void printRelocations_moreViolationsThanLimit_showsFooterWithTotalCount() {
         // Given
-        SrcFile srcFile = createSrcFile(
-                "public class Sample {\n    public void a() {}\n\n    public void b() {}\n}\n", Path.of("Sample.java"));
-        ParsingResult parsingResult = SrcAstTranslator.parse(srcFile);
+        UnicodeTranslatedSrcFile unicodeTranslatedSrcFile = createUnicodeTranslatedSrcFile(
+                Path.of("Sample.java"), "public class Sample {\n    public void a() {}\n\n    public void b() {}\n}\n");
+        ParsingResult parsingResult = SrcAstTranslator.parse(unicodeTranslatedSrcFile);
         SpoonAstModel spoonAstModel = parsingResult.getSpoonAstModel();
         List<CtTypeMember> methods = spoonAstModel.getCompilationUnit().getDeclaredTypes().stream()
                 .flatMap(ctType -> ctType.getMethods().stream())
@@ -99,9 +99,9 @@ class MemberRelocationPrinterTest {
     @Test
     void printRelocations_withMethodRelocation_showsDeclarationHeaderSnippet() {
         // Given
-        SrcFile srcFile = createSrcFile(
-                "public class Sample {\n    public void a() {}\n\n    public void b() {}\n}\n", Path.of("Sample.java"));
-        ParsingResult parsingResult = SrcAstTranslator.parse(srcFile);
+        UnicodeTranslatedSrcFile unicodeTranslatedSrcFile = createUnicodeTranslatedSrcFile(
+                Path.of("Sample.java"), "public class Sample {\n    public void a() {}\n\n    public void b() {}\n}\n");
+        ParsingResult parsingResult = SrcAstTranslator.parse(unicodeTranslatedSrcFile);
         SpoonAstModel spoonAstModel = parsingResult.getSpoonAstModel();
         List<MemberRelocation> fakeRelocations = buildMethodRelocationsWithFakeNeighbors(spoonAstModel);
 
@@ -119,8 +119,9 @@ class MemberRelocationPrinterTest {
     @Test
     void printRelocations_withTopLevelTypeRelocation_showsFileRootAsTypeName() {
         // Given
-        SrcFile srcFile = createSrcFile("class Alpha {}\nclass Beta {}\n", Path.of("Sample.java"));
-        ParsingResult parsingResult = SrcAstTranslator.parse(srcFile);
+        UnicodeTranslatedSrcFile unicodeTranslatedSrcFile =
+                createUnicodeTranslatedSrcFile(Path.of("Sample.java"), "class Alpha {}\nclass Beta {}\n");
+        ParsingResult parsingResult = SrcAstTranslator.parse(unicodeTranslatedSrcFile);
         SpoonAstModel spoonAstModel = parsingResult.getSpoonAstModel();
         List<CtTypeMember> topLevelTypes = spoonAstModel.getCompilationUnit().getDeclaredTypes().stream()
                 .map(CtTypeMember.class::cast)

@@ -26,7 +26,7 @@ public class AnnotationSrcGroupRenderer {
     public static String renderReplacement(
             @NonNull AnnotationSrcGroup sourceGroup, @Nullable List<AnnotationSrcFragment> annotationOrder) {
         if (annotationOrder == null) {
-            return sourceGroup.getReplacementCode();
+            return sourceGroup.getOriginalSrcCode();
         }
         List<AnnotationSrcGap> sourceGaps = sourceGroup.getAnnotationSrcGapsInSrcOrder();
         if (annotationOrder.size() != sourceGaps.size()) {
@@ -36,10 +36,10 @@ public class AnnotationSrcGroupRenderer {
         for (int slotIndex = 0; slotIndex < annotationOrder.size(); slotIndex++) {
             AnnotationSrcFragment annotation = annotationOrder.get(slotIndex);
             AnnotationSrcGap gap = sourceGaps.get(slotIndex);
-            replacement.append(annotation.getSrcCode());
+            replacement.append(annotation.getOriginalSrcCode());
             if (annotation.getEndExclusive() == gap.getStart()) {
                 // The fragment ends where its own gap starts in the original source.
-                replacement.append(gap.getSrcCode());
+                replacement.append(gap.getOriginalSrcCode());
                 continue;
             }
             // Swapping @A // note\r\n@B\n yields @B\r\n@A // note\n using the LF after B's original slot.

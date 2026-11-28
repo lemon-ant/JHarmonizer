@@ -15,7 +15,7 @@ import java.util.NavigableMap;
 import java.util.TreeMap;
 import lombok.NonNull;
 
-/** Copies source ranges into the output buffer and renders selected annotation orders. */
+/** Copies original source ranges into the output buffer and renders selected annotation orders. */
 final class SrcPrinterOutput {
 
     @NonNull
@@ -30,10 +30,10 @@ final class SrcPrinterOutput {
     private final NavigableMap<Integer, AnnotationSrcGroup> originalAnnotationSrcGroupsBySrcStart = new TreeMap<>();
 
     @NonNull
-    private final Map<Integer, List<AnnotationSrcFragment>> sortedAnnotationSrcFragmentsByGroupSrcStart;
+    private final String originalSrcCode;
 
     @NonNull
-    private final String srcCode;
+    private final Map<Integer, List<AnnotationSrcFragment>> sortedAnnotationSrcFragmentsByGroupSrcStart;
 
     @Override
     public String toString() {
@@ -45,13 +45,13 @@ final class SrcPrinterOutput {
      * @param printingInput original source, parsed groups, and selected orders
      */
     SrcPrinterOutput(@NonNull SpoonPrintingInput printingInput) {
-        srcCode = printingInput.getSrcCode();
+        originalSrcCode = printingInput.getUnicodeTranslatedSrcFile().getOriginalSrcCode();
         sortedAnnotationSrcFragmentsByGroupSrcStart = printingInput.getSortedAnnotationSrcFragmentsByGroupSrcStart();
         printingInput
                 .getOriginalAnnotationSrcGroups()
                 .forEach(group -> originalAnnotationSrcGroupsBySrcStart.put(group.getStart(), group));
-        lineSeparator = detectDominantLineSeparator(srcCode);
-        buffer = new StringBuilder(srcCode.length());
+        lineSeparator = detectDominantLineSeparator(originalSrcCode);
+        buffer = new StringBuilder(originalSrcCode.length());
     }
 
     /**
@@ -64,37 +64,37 @@ final class SrcPrinterOutput {
 
     /**
      * Copies a fragment with its indentation and one final line separator.
-     * @param start first source offset
-     * @param end inclusive final source offset; {@code start - 1} denotes an empty range
+     * @param start first original source offset
+     * @param end inclusive final original source offset, with {@code start - 1} denoting an empty range
      * @return whether the fragment contained non-whitespace text
      */
     boolean printFragment(int start, int end) {
         try {
             int endExclusive = end + 1;
-            int indentationStart = findContentStartWithIndentation(start, endExclusive, srcCode);
+            int indentationStart = findContentStartWithIndentation(start, endExclusive, originalSrcCode);
             if (indentationStart > end) {
                 return false;
             }
             // Interior whitespace belongs to the fragment; surrounding gaps belong to its container.
-            int fragmentEndExclusive = findContentEndExclusive(start, endExclusive, srcCode);
+            int fragmentEndExclusive = findContentEndExclusive(start, endExclusive, originalSrcCode);
             printSrcRange(indentationStart, fragmentEndExclusive);
             writeln();
             return true;
         } catch (IndexOutOfBoundsException exception) {
             throw new IllegalStateException(
                     "Invalid source fragment range: start=" + start + ", end=" + end + ", sourceLength="
-                            + srcCode.length(),
+                            + originalSrcCode.length(),
                     exception);
         }
     }
 
     /**
      * Prints a group comment with the following member's original indentation.
-     * @param memberStart member's source offset
+     * @param memberStart member's original source offset
      * @param groupHeader comment content
      */
     void printGroupHeader(int memberStart, @NonNull String groupHeader) {
-        buffer.append(srcCode, findIndentationStart(memberStart, srcCode), memberStart)
+        buffer.append(originalSrcCode, findIndentationStart(memberStart, originalSrcCode), memberStart)
                 .append("// ")
                 .append(groupHeader);
         writeln();
@@ -102,8 +102,8 @@ final class SrcPrinterOutput {
 
     /**
      * Copies a source range, applying selected orders to the annotation groups wholly inside it.
-     * @param start first source offset
-     * @param endExclusive first source offset after the range
+     * @param start first original source offset
+     * @param endExclusive first original source offset after the range
      */
     void printSrcRange(int start, int endExclusive) {
         int cursor = start;
@@ -114,23 +114,23 @@ final class SrcPrinterOutput {
                 // A slice ending inside a group cannot safely reorder that group independently.
                 continue;
             }
-            buffer.append(srcCode, cursor, group.getStart())
+            buffer.append(originalSrcCode, cursor, group.getStart())
                     .append(AnnotationSrcGroupRenderer.renderReplacement(
                             group, sortedAnnotationSrcFragmentsByGroupSrcStart.get(group.getStart())));
             cursor = group.getEndExclusive();
         }
-        buffer.append(srcCode, cursor, endExclusive);
+        buffer.append(originalSrcCode, cursor, endExclusive);
     }
 
     /**
      * Copies a nonblank source tail after one blank line, preserving indentation and all remaining text.
-     * @param start first source offset after the last original top-level type
+     * @param start first original source offset after the last top-level type
      */
     void printTail(int start) {
-        int tailStart = findContentStartWithIndentation(start, srcCode.length(), srcCode);
-        if (tailStart < srcCode.length()) {
+        int tailStart = findContentStartWithIndentation(start, originalSrcCode.length(), originalSrcCode);
+        if (tailStart < originalSrcCode.length()) {
             writeln();
-            buffer.append(srcCode, tailStart, srcCode.length());
+            buffer.append(originalSrcCode, tailStart, originalSrcCode.length());
         }
     }
 
@@ -141,8 +141,8 @@ final class SrcPrinterOutput {
 
     @NonNull
     @SuppressWarnings({"PMD.AvoidLiteralsInIfCondition", "PMD.AvoidReassigningLoopVariables"})
-    private static String detectDominantLineSeparator(String srcCode) {
-        if (srcCode.isEmpty()) {
+    private static String detectDominantLineSeparator(String originalSrcCode) {
+        if (originalSrcCode.isEmpty()) {
             return System.lineSeparator();
         }
 
@@ -150,12 +150,12 @@ final class SrcPrinterOutput {
         int lfCount = 0;
         int crCount = 0;
 
-        for (int index = 0; index < srcCode.length(); index++) {
-            char currentChar = srcCode.charAt(index);
+        for (int index = 0; index < originalSrcCode.length(); index++) {
+            char currentChar = originalSrcCode.charAt(index);
 
             if (currentChar == '\r') {
-                boolean hasNextChar = (index + 1) < srcCode.length();
-                if (hasNextChar && srcCode.charAt(index + 1) == '\n') {
+                boolean hasNextChar = (index + 1) < originalSrcCode.length();
+                if (hasNextChar && originalSrcCode.charAt(index + 1) == '\n') {
                     crlfCount++;
                     index++; // skip '\n' in CRLF
                 } else {

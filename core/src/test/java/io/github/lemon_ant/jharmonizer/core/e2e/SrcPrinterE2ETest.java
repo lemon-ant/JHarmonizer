@@ -29,8 +29,8 @@ class SrcPrinterE2ETest extends AbstractCompilableSrcProcessorE2ETest {
         processFixtureVariant(
                 "17-annotation-fragments",
                 "AnnotationFragmentPreservation.java",
-                srcCode -> srcCode.replace("\n", lineSeparator),
-                srcCode -> srcCode.replace("\n", lineSeparator));
+                originalSrcCode -> originalSrcCode.replace("\n", lineSeparator),
+                expectedSrcCode -> expectedSrcCode.replace("\n", lineSeparator));
     }
 
     @ParameterizedTest(name = "{0}, trailing line terminators: {2}")
@@ -44,9 +44,12 @@ class SrcPrinterE2ETest extends AbstractCompilableSrcProcessorE2ETest {
         processFixtureVariant(
                 "05-combined-boundaries",
                 "BoundarySample.java",
-                srcCode -> srcCode.stripTrailing().replace("    ", indentation).replace("\n", lineSeparator)
+                originalSrcCode -> originalSrcCode
+                                .stripTrailing()
+                                .replace("    ", indentation)
+                                .replace("\n", lineSeparator)
                         + lineSeparator.repeat(trailingLineTerminators),
-                srcCode -> srcCode.replace("    ", indentation).replace("\n", lineSeparator));
+                expectedSrcCode -> expectedSrcCode.replace("    ", indentation).replace("\n", lineSeparator));
     }
 
     @ParameterizedTest
@@ -66,9 +69,9 @@ class SrcPrinterE2ETest extends AbstractCompilableSrcProcessorE2ETest {
     void reorder_enumCommentWhitespace_preservesCommentsAndMemberContents(@NonNull String commentWhitespace)
             throws Exception {
         // Given
-        UnaryOperator<String> replaceWhitespace =
-                srcCode -> srcCode.replace("the  double", "the" + commentWhitespace + "double")
-                        .replace("spacing.  \n", "spacing." + commentWhitespace + "\n");
+        UnaryOperator<String> replaceWhitespace = fixtureSrcCode -> fixtureSrcCode
+                .replace("the  double", "the" + commentWhitespace + "double")
+                .replace("spacing.  \n", "spacing." + commentWhitespace + "\n");
 
         // When / Then
         processFixtureVariant(
@@ -80,9 +83,9 @@ class SrcPrinterE2ETest extends AbstractCompilableSrcProcessorE2ETest {
     void reorder_footerJavaDocWithTags_preservesWhitespaceAndLineSeparators(@NonNull String lineSeparator)
             throws Exception {
         // Given
-        UnaryOperator<String> replaceWhitespace =
-                srcCode -> srcCode.replace("First description line.", "First description line.  ")
-                        .replace("\n", lineSeparator);
+        UnaryOperator<String> replaceWhitespace = fixtureSrcCode -> fixtureSrcCode
+                .replace("First description line.", "First description line.  ")
+                .replace("\n", lineSeparator);
 
         // When / Then
         processFixtureVariant("09-footer-javadoc", "FooterJavaDocScenario.java", replaceWhitespace, replaceWhitespace);
@@ -110,8 +113,8 @@ class SrcPrinterE2ETest extends AbstractCompilableSrcProcessorE2ETest {
         processFixtureVariant(
                 "19-leading-type-comments",
                 "LeadingTypeCommentOrdering.java",
-                srcCode -> srcCode.replace("\n", lineSeparator),
-                srcCode -> srcCode.replace("\n", lineSeparator));
+                originalSrcCode -> originalSrcCode.replace("\n", lineSeparator),
+                expectedSrcCode -> expectedSrcCode.replace("\n", lineSeparator));
     }
 
     @ParameterizedTest(name = "{0}")
@@ -120,19 +123,20 @@ class SrcPrinterE2ETest extends AbstractCompilableSrcProcessorE2ETest {
             @NonNull String scenarioName, @NonNull String inputSeparator, @NonNull String expectedSeparator)
             throws Exception {
         // Given
-        String inputSrcCode = readFixture("07-line-separators/input/LineSeparatorsScenario.java")
+        String originalSrcCode = readFixture("07-line-separators/input/LineSeparatorsScenario.java")
                 .replace("\n", inputSeparator);
         String expectedSrcCode = readFixture("07-line-separators/expected/LineSeparatorsScenario.java");
         String typeHeader = "class LineSeparatorsScenario";
-        String originalHeader =
-                inputSrcCode.substring(0, inputSrcCode.indexOf(typeHeader)).stripTrailing();
+        String originalHeader = originalSrcCode
+                .substring(0, originalSrcCode.indexOf(typeHeader))
+                .stripTrailing();
         // Retained fragments keep their separators; inserted lines use the dominant separator.
         String expectedOutput = originalHeader
                 + expectedSeparator.repeat(2)
                 + expectedSrcCode.substring(expectedSrcCode.indexOf(typeHeader)).replace("\n", expectedSeparator);
 
         // When / Then
-        processVariant("07-line-separators", "LineSeparatorsScenario.java", inputSrcCode, expectedOutput);
+        processVariant("07-line-separators", "LineSeparatorsScenario.java", originalSrcCode, expectedOutput);
     }
 
     @ParameterizedTest(name = "{0}")
@@ -141,7 +145,7 @@ class SrcPrinterE2ETest extends AbstractCompilableSrcProcessorE2ETest {
             @NonNull String scenario, @NonNull String lineSeparator, @NonNull String fileEnding) throws Exception {
         // Given
         UnaryOperator<String> replaceWhitespace =
-                srcCode -> srcCode.stripTrailing().replace("\n", lineSeparator) + fileEnding;
+                fixtureSrcCode -> fixtureSrcCode.stripTrailing().replace("\n", lineSeparator) + fileEnding;
 
         // When / Then
         processFixtureVariant("16-raw-source-tail", "IndentedTail.java", replaceWhitespace, replaceWhitespace);

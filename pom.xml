@@ -96,6 +96,7 @@ SPDX-License-Identifier: Apache-2.0
         <pmd.version>7.24.0</pmd.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <sortpom-maven-plugin.version>4.0.0</sortpom-maven-plugin.version>
+        <!-- When changing this version, follow docs/TODO.md#rechecking-spoon-workarounds-on-upgrade. -->
         <spoon.version>11.5.0</spoon.version>
         <spotbugs-maven-plugin.version>4.9.8.3</spotbugs-maven-plugin.version>
         <spotbugs.version>4.9.8</spotbugs.version>

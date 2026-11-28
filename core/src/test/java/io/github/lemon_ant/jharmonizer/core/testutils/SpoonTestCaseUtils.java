@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package io.github.lemon_ant.jharmonizer.core.testutils;
 
-import static io.github.lemon_ant.jharmonizer.core.files_handler.SrcFileCreator.createSrcFile;
+import static io.github.lemon_ant.jharmonizer.core.files_handler.SrcFileCreator.createUnicodeTranslatedSrcFile;
 import static java.util.Objects.requireNonNull;
 
 import io.github.lemon_ant.jharmonizer.core.config.unified.MemberDescriptor;
@@ -35,9 +35,9 @@ public class SpoonTestCaseUtils {
     public static SpoonAstModel parseAstModelFromJavaFixtureResource(URL javaFixtureResource) {
         requireNonNull(javaFixtureResource, "javaFixtureResource cannot be null");
 
-        String srcCode = TestCaseResourceUtils.readClasspathResourceAsString(javaFixtureResource);
-        return SpoonParser.parseJavaSrcFile(
-                createSrcFile(srcCode, Path.of(extractFileNameWithExtension(javaFixtureResource))));
+        String originalSrcCode = TestCaseResourceUtils.readClasspathResourceAsString(javaFixtureResource);
+        return SpoonParser.parseJavaSrcFile(createUnicodeTranslatedSrcFile(
+                Path.of(extractFileNameWithExtension(javaFixtureResource)), originalSrcCode));
     }
 
     /**
@@ -47,7 +47,7 @@ public class SpoonTestCaseUtils {
      */
     @NonNull
     public static CtCompilationUnit parseCompilationUnitFromJavaFixtureResource(@NonNull URL javaFixtureResource) {
-        String srcCode = TestCaseResourceUtils.readClasspathResourceAsString(javaFixtureResource);
+        String originalSrcCode = TestCaseResourceUtils.readClasspathResourceAsString(javaFixtureResource);
         String fixtureFileName = extractFileNameWithExtension(javaFixtureResource);
         Launcher launcher;
         try {
@@ -59,7 +59,7 @@ public class SpoonTestCaseUtils {
         } catch (ReflectiveOperationException exception) {
             throw new IllegalStateException("Cannot reuse the Spoon parser launcher factory", exception);
         }
-        launcher.addInputResource(new VirtualFile(srcCode, fixtureFileName));
+        launcher.addInputResource(new VirtualFile(originalSrcCode, fixtureFileName));
         launcher.buildModel();
         return launcher.getFactory().CompilationUnit().getOrCreate(fixtureFileName);
     }
@@ -134,13 +134,15 @@ public class SpoonTestCaseUtils {
 
     /**
      * Scans source fragments with an empty Spoon type context without parsing partial or invalid input into an AST.
-     * @param srcCode source text to scan, including partial Java snippets
+     * @param originalSrcCode source text to scan, including partial Java snippets
      * @return immutable annotation groups in source order
      */
     @NonNull
-    public static List<AnnotationSrcGroup> scanAnnotationSrcGroups(@NonNull String srcCode) {
+    public static List<AnnotationSrcGroup> scanAnnotationSrcGroups(@NonNull String originalSrcCode) {
         Factory factory = new FactoryImpl(new DefaultCoreFactory(), new StandardEnvironment());
-        return AnnotationSourceScanner.scan(srcCode, factory.Core().createCompilationUnit());
+        return AnnotationSourceScanner.scan(
+                createUnicodeTranslatedSrcFile(Path.of("Snippet.java"), originalSrcCode),
+                factory.Core().createCompilationUnit());
     }
 
     /**

@@ -7,8 +7,8 @@ SPDX-License-Identifier: Apache-2.0
 
 ## Purpose
 
-Convert each `.java` source file into an AST that the rest of the pipeline (sorter,
-serializer, formatter) can manipulate and reserialize back into Java source.
+The parser accepts a `UnicodeTranslatedSrcFile` from the flow's preprocessing stage and builds the Spoon model for
+sorting and serialization.
 
 ## Library
 
@@ -23,16 +23,16 @@ mode, so some external declarations may be unavailable. [Declaration-order depen
 ## Where it fits in the pipeline
 
 ```
-SrcFile (raw text + path)
+Flow: SrcFile → JavaUnicodeSourceTranslator.translate(originalSrcFile) → UnicodeTranslatedSrcFile
     ↓
-SpoonParser.parseJavaSrcFile(srcFile)
+SrcAstTranslator.parse(unicodeTranslatedSrcFile) → SpoonParser.parseJavaSrcFile(unicodeTranslatedSrcFile)
     ↓
 SpoonAstModel
     ├─ CtCompilationUnit           (Spoon AST)
     ├─ JHarmonizerOptOuts          (resolved file/type-scope opt-out directives)
     ├─ originalMemberOrder         (DFS source-order snapshot of CtTypeMembers)
     ├─ originalAnnotationSrcGroups (immutable source fragments, gap layouts, and original replacement code)
-    └─ srcCode                     (exact original text for source offsets)
+    └─ unicodeTranslatedSrcFile    (UnicodeTranslatedSrcFile with path, both source texts and offset index)
     ↓
 Sorter → SortingResult (same SpoonAstModel after sorting, selected orders, change flags, diagnostics, timing)
     ↓
@@ -43,17 +43,18 @@ Flow: SortingResult → SpoonPrintingInput → SpoonSrcPrinter → Formatter
 
 | Class                                | Role                                                                                                  |
 |--------------------------------------|-------------------------------------------------------------------------------------------------------|
-| `SpoonParser`                        | Entry point. Wraps the source in a `VirtualFile`, builds a `Launcher` with `complianceLevel = 21`, and assembles the `SpoonAstModel`. |
+| `SrcAstTranslator.parse`             | Passes the prepared file to `SpoonParser` and collects parsing statistics. |
+| `SpoonParser`                        | Wraps the original text in a `VirtualFile`, builds a `Launcher` with `complianceLevel = 21`, and assembles the `SpoonAstModel`. |
 | `SpoonAstModel`                      | Typed processing context with the mutable Spoon AST, immutable annotation groups, original source, opt-outs, and source-order snapshot. |
 | `SpoonPrintingInput`                 | Post-parse printing context with the shared working AST, source data, skipped types, and selected annotation orders. |
-| `JHarmonizerOptOutResolver`          | Resolves file-scope and type-scope opt-out directives from the original source and the parsed `CtCompilationUnit`. |
+| `JHarmonizerOptOutResolver`          | Resolves file-scope and type-scope directives using translated comment text and the parsed `CtCompilationUnit`. |
 | `SpoonTypeTreeUtils`                  | Traverses source type trees and enclosing types; captures the original DFS order of `CtTypeMember`s with `streamDeclaredHierarchy`. |
 | `SpoonSrcPrinter` / `SrcPrinterOutput` | Standalone source-fragment printing and member layout; see [source printer](source-printer.md). |
 | `SpoonModelBuildException`           | Wraps Spoon parse failures with the offending source path and a human-readable diagnostic.            |
 
 ## Annotation groups
 
-The parser supplies the original source and Spoon model to `AnnotationSourceScanner`. Spoon's original-source accessor
+The parser supplies the prepared file and Spoon model to `AnnotationSourceScanner`. Spoon's original-source accessor
 reads from disk, so a path used for an in-memory `VirtualFile` can have no corresponding source or different
 contents. [Spoon 11.5.0 source accessor](https://github.com/INRIA/spoon/blob/v11.5.0/src/main/java/spoon/support/reflect/declaration/CtCompilationUnitImpl.java#L301)
 
@@ -80,6 +81,6 @@ and [annotation rendering](source-printer.md#annotation-group-rendering).
 
 ## Failure mode
 
-If Spoon fails to build the model for a file, `SpoonParser` throws
-`SpoonModelBuildException` carrying the source path and a normalized message. The
-flow layer captures it as a per-file processing failure without aborting the whole run.
+The flow reports malformed Unicode escapes during [source preprocessing](06-Processor.md#source-preprocessing).
+If Spoon fails to build the model after preprocessing, the flow handles `SpoonModelBuildException` by attempting
+formatting on the original source.

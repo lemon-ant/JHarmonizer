@@ -4,7 +4,7 @@ package io.github.lemon_ant.jharmonizer.core.translator;
 
 import static io.github.lemon_ant.jharmonizer.core.translator.spoon.SpoonTypeTreeUtils.streamAllTypes;
 
-import io.github.lemon_ant.jharmonizer.core.files_handler.SrcFile;
+import io.github.lemon_ant.jharmonizer.core.preprocessor.UnicodeTranslatedSrcFile;
 import io.github.lemon_ant.jharmonizer.core.translator.spoon.PrinterConfig;
 import io.github.lemon_ant.jharmonizer.core.translator.spoon.SpoonAstModel;
 import io.github.lemon_ant.jharmonizer.core.translator.spoon.SpoonParser;
@@ -33,20 +33,22 @@ public final class SrcAstTranslator {
     private static final TypeFilter<CtTypeMember> TYPE_MEMBER_FILTER = new TypeFilter<>(CtTypeMember.class);
 
     /**
-     * Parses the source file.
+     * Parses the original text of a preprocessed source file.
      *
-     * @param srcFile the source file to parse
+     * @param unicodeTranslatedSrcFile the source file prepared by the flow
      * @return the parsing result containing the Spoon model and parsing statistics
      */
     @SuppressWarnings("PMD.GuardLogStatement")
     @NonNull
-    public static ParsingResult parse(@NonNull SrcFile srcFile) {
-        log.trace("Parsing {}", srcFile.getPath());
+    public static ParsingResult parse(@NonNull UnicodeTranslatedSrcFile unicodeTranslatedSrcFile) {
+        log.trace("Parsing {}", unicodeTranslatedSrcFile.getPath());
 
-        TimedResult<SpoonAstModel> parsingTimedResult = StopWatch.measure(() -> SpoonParser.parseJavaSrcFile(srcFile));
+        TimedResult<SpoonAstModel> parsingTimedResult =
+                StopWatch.measure(() -> SpoonParser.parseJavaSrcFile(unicodeTranslatedSrcFile));
 
         SpoonAstModel spoonASTModel = parsingTimedResult.getResult();
-        ParsingStatistic statistic = createParsingStatistic(srcFile.getSrcCode(), parsingTimedResult);
+        ParsingStatistic statistic =
+                createParsingStatistic(unicodeTranslatedSrcFile.getOriginalSrcCode(), parsingTimedResult);
         return new ParsingResult(statistic, spoonASTModel);
     }
 
@@ -61,7 +63,7 @@ public final class SrcAstTranslator {
     @NonNull
     public static SerializationResult serialize(
             @NonNull SpoonPrintingInput printingInput, @NonNull PrinterConfig printerConfig) {
-        log.trace("Serializing {}", printingInput.getPath());
+        log.trace("Serializing {}", printingInput.getUnicodeTranslatedSrcFile().getPath());
 
         TimedResult<SerializedSrcWithSkippedTypeRanges> serializationTimedResult =
                 StopWatch.measure(() -> SpoonSrcPrinter.serializeCompilationUnit(printingInput, printerConfig));

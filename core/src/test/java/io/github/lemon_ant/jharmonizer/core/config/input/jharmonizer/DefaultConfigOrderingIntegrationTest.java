@@ -27,9 +27,9 @@ class DefaultConfigOrderingIntegrationTest {
     @Test
     void applyEmbeddedDefaultConfig_sampleAllJava21FeaturesList_matchExpectedOrdering() throws Exception {
         // Given
-        String sampleSrcCode =
+        String originalSrcCode =
                 TestCaseResourceUtils.readClasspathResourceAsString(Constants.SAMPLE_ALL_JAVA21_RESOURCE_URL);
-        Path javaFilePath = writeJavaFile(temporaryDirectory, Constants.SAMPLE_ALL_JAVA21_FILE_NAME, sampleSrcCode);
+        Path javaFilePath = writeJavaFile(temporaryDirectory, Constants.SAMPLE_ALL_JAVA21_FILE_NAME, originalSrcCode);
         SrcProcessor srcProcessor = new SrcProcessor();
 
         // When
@@ -68,8 +68,8 @@ class DefaultConfigOrderingIntegrationTest {
                 .isLessThan(packagePrivateStaticNestedClassIndex);
     }
 
-    private static int requireSrcFragmentIndex(String srcCode, String srcFragment) {
-        int srcFragmentIndex = srcCode.indexOf(srcFragment);
+    private static int requireSrcFragmentIndex(String processedSrcCode, String srcFragment) {
+        int srcFragmentIndex = processedSrcCode.indexOf(srcFragment);
         if (srcFragmentIndex < 0) {
             throw new IllegalStateException("Source fragment not found: " + srcFragment);
         }

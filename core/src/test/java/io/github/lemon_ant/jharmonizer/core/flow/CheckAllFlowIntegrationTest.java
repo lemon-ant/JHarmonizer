@@ -7,7 +7,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.lemon_ant.jharmonizer.core.config.ConfigurationManager;
 import io.github.lemon_ant.jharmonizer.core.config.compiled.CompiledConfig;
-import io.github.lemon_ant.jharmonizer.core.files_handler.SrcFile;
+import io.github.lemon_ant.jharmonizer.core.files_handler.OriginalSrcFile;
 import io.github.lemon_ant.jharmonizer.core.formatter.Formatter;
 import io.github.lemon_ant.jharmonizer.core.sorter.Sorter;
 import io.github.lemon_ant.jharmonizer.core.translator.spoon.PrinterConfig;
@@ -35,11 +35,12 @@ class CheckAllFlowIntegrationTest {
     @Test
     void processStream_alreadyFormattedAndOrdered_returnsCheckedResult() {
         // Given
-        SrcFile srcFile = createSrcFile("class A {\n    void a() {}\n\n    void b() {}\n}\n", Path.of("A.java"));
+        OriginalSrcFile originalSrcFile =
+                createSrcFile("class A {\n    void a() {}\n\n    void b() {}\n}\n", Path.of("A.java"));
 
         // When
         FileProcessingResult fileProcessingResult =
-                FLOW.processStream(Stream.of(srcFile)).findFirst().orElseThrow();
+                FLOW.processStream(Stream.of(originalSrcFile)).findFirst().orElseThrow();
 
         // Then
         assertThat(fileProcessingResult.getFileProcessingStatus()).isEqualTo(FileProcessingStatus.CHECKED);
@@ -50,11 +51,11 @@ class CheckAllFlowIntegrationTest {
     @Test
     void processStream_formattingOnlyViolation_returnsFormattedResult() {
         // Given
-        SrcFile srcFile = createSrcFile("class A{void a(){}}", Path.of("A.java"));
+        OriginalSrcFile originalSrcFile = createSrcFile("class A{void a(){}}", Path.of("A.java"));
 
         // When
         FileProcessingResult fileProcessingResult =
-                FLOW.processStream(Stream.of(srcFile)).findFirst().orElseThrow();
+                FLOW.processStream(Stream.of(originalSrcFile)).findFirst().orElseThrow();
 
         // Then
         assertThat(fileProcessingResult.getFileProcessingStatus()).isEqualTo(FileProcessingStatus.FORMATTED);
@@ -63,29 +64,40 @@ class CheckAllFlowIntegrationTest {
     }
 
     @Test
-    void processStream_fullyOffOptOut_returnsSkippedResult() {
+    void processStream_malformedUnicodeEscape_reportsFileErrorAndChecksNextFile() {
         // Given
-        SrcFile srcFile =
-                createSrcFile("// @jharmonizer:fully-off\nclass Z { void b() {} void a() {} }\n", Path.of("Z.java"));
+        OriginalSrcFile malformedFile = createSrcFile("// \\u12G4\nclass Broken {}\n", Path.of("Broken.java"));
+        OriginalSrcFile validFile = createSrcFile("class Valid {}\n", Path.of("Valid.java"));
 
         // When
-        FileProcessingResult fileProcessingResult =
-                FLOW.processStream(Stream.of(srcFile)).findFirst().orElseThrow();
+        List<FileProcessingResult> results =
+                FLOW.processStream(Stream.of(malformedFile, validFile)).toList();
 
         // Then
-        assertThat(fileProcessingResult.getFileProcessingStatus()).isEqualTo(FileProcessingStatus.SKIPPED);
-        assertThat(fileProcessingResult.getDiff()).isNull();
-        assertThat(fileProcessingResult.getMemberRelocations()).isNull();
+        assertThat(results)
+                .extracting(FileProcessingResult::getPath)
+                .containsExactly(malformedFile.getPath(), validFile.getPath());
+        assertThat(results)
+                .extracting(FileProcessingResult::getFileProcessingStatus)
+                .containsExactly(FileProcessingStatus.ERROR, FileProcessingStatus.CHECKED);
+        assertThat(results.getFirst().getPreprocessingTimeInNanos()).isPositive();
+        assertThat(results.getFirst().getParsingStatistic().getParsingTimeInNanos())
+                .isZero();
+        assertThat(results.getFirst().getFormattingStatistic().getFormattingTimeInNanos())
+                .isZero();
+        assertThat(results.getLast().getPreprocessingTimeInNanos()).isPositive();
+        assertThat(results.getLast().getParsingStatistic().getParsingTimeInNanos())
+                .isPositive();
     }
 
     @Test
     void processStream_membersOutOfOrderAndFormattingViolation_returnsSortingOnlyResult() {
         // Given: file has both sorting and formatting violations
-        SrcFile srcFile = createSrcFile("class A{void b(){}void a(){}}", Path.of("A.java"));
+        OriginalSrcFile originalSrcFile = createSrcFile("class A{void b(){}void a(){}}", Path.of("A.java"));
 
         // When
         FileProcessingResult fileProcessingResult =
-                FLOW.processStream(Stream.of(srcFile)).findFirst().orElseThrow();
+                FLOW.processStream(Stream.of(originalSrcFile)).findFirst().orElseThrow();
 
         // Then
         assertThat(fileProcessingResult.getFileProcessingStatus()).isEqualTo(FileProcessingStatus.REORDERED);
@@ -96,11 +108,12 @@ class CheckAllFlowIntegrationTest {
     @Test
     void processStream_membersOutOfOrder_returnsReorderedResult() {
         // Given: file is properly formatted but members are out of alphabetical order
-        SrcFile srcFile = createSrcFile("class A {\n    void b() {}\n\n    void a() {}\n}\n", Path.of("A.java"));
+        OriginalSrcFile originalSrcFile =
+                createSrcFile("class A {\n    void b() {}\n\n    void a() {}\n}\n", Path.of("A.java"));
 
         // When
         FileProcessingResult fileProcessingResult =
-                FLOW.processStream(Stream.of(srcFile)).findFirst().orElseThrow();
+                FLOW.processStream(Stream.of(originalSrcFile)).findFirst().orElseThrow();
 
         // Then
         assertThat(fileProcessingResult.getFileProcessingStatus()).isEqualTo(FileProcessingStatus.REORDERED);
@@ -111,8 +124,8 @@ class CheckAllFlowIntegrationTest {
     @Test
     void processStream_multipleFiles_returnsResultsInEncounterOrder() {
         // Given
-        SrcFile cleanFile = createSrcFile("class A {\n    void a() {}\n}\n", Path.of("A.java"));
-        SrcFile dirtyFile = createSrcFile("class B{void b(){}}", Path.of("B.java"));
+        OriginalSrcFile cleanFile = createSrcFile("class A {\n    void a() {}\n}\n", Path.of("A.java"));
+        OriginalSrcFile dirtyFile = createSrcFile("class B{void b(){}}", Path.of("B.java"));
 
         // When
         List<FileProcessingResult> fileProcessingResults =
@@ -127,14 +140,14 @@ class CheckAllFlowIntegrationTest {
     @Test
     void processStream_sortingOffOptOut_skipsReorderingAndFormatsSrcCode() {
         // Given
-        SrcFile srcFile = createSrcFile(
+        OriginalSrcFile originalSrcFile = createSrcFile(
                 "// @jharmonizer:sort-off\n@SuppressWarnings(\"all\") @Deprecated"
                         + " public class B { public void b() {} public void a() {} }",
                 Path.of("B.java"));
 
         // When
         FileProcessingResult fileProcessingResult =
-                FLOW.processStream(Stream.of(srcFile)).findFirst().orElseThrow();
+                FLOW.processStream(Stream.of(originalSrcFile)).findFirst().orElseThrow();
 
         // Then
         assertThat(fileProcessingResult.getFileProcessingStatus())
@@ -142,6 +155,22 @@ class CheckAllFlowIntegrationTest {
         assertThat(fileProcessingResult.getMemberRelocations()).isEmpty();
         assertThat(fileProcessingResult.getSortingStatistic().getSortingTimeInNanos())
                 .isZero();
+    }
+
+    @Test
+    void processStream_unicodeEscapedFullyOffOptOut_returnsSkippedResult() {
+        // Given
+        OriginalSrcFile originalSrcFile = createSrcFile(
+                "// \\u0040jharmonizer:fully-off\nclass Z { void b() {} void a() {} }\n", Path.of("Z.java"));
+
+        // When
+        FileProcessingResult fileProcessingResult =
+                FLOW.processStream(Stream.of(originalSrcFile)).findFirst().orElseThrow();
+
+        // Then
+        assertThat(fileProcessingResult.getFileProcessingStatus()).isEqualTo(FileProcessingStatus.SKIPPED);
+        assertThat(fileProcessingResult.getDiff()).isNull();
+        assertThat(fileProcessingResult.getMemberRelocations()).isNull();
     }
 
     @NonNull

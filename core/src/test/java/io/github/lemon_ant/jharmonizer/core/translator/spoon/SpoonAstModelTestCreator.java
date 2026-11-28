@@ -41,8 +41,7 @@ public class SpoonAstModelTestCreator {
                 .mainType(templateModel.getMainType().orElse(null))
                 .optOuts(templateModel.getOptOuts())
                 .originalMemberOrder(templateModel.getOriginalMemberOrder())
-                .path(templateModel.getPath())
-                .srcCode(templateModel.getSrcCode())
+                .unicodeTranslatedSrcFile(templateModel.getUnicodeTranslatedSrcFile())
                 .build();
     }
 }

@@ -2,12 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 package io.github.lemon_ant.jharmonizer.core.translator;
 
-import static io.github.lemon_ant.jharmonizer.core.files_handler.SrcFileCreator.createSrcFile;
+import static io.github.lemon_ant.jharmonizer.core.files_handler.SrcFileCreator.createUnicodeTranslatedSrcFile;
 import static io.github.lemon_ant.jharmonizer.core.testutils.TestCaseResourceUtils.TEST_CASES_DIR;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.data.Percentage.withPercentage;
 
-import io.github.lemon_ant.jharmonizer.core.files_handler.SrcFile;
+import io.github.lemon_ant.jharmonizer.core.preprocessor.UnicodeTranslatedSrcFile;
 import io.github.lemon_ant.jharmonizer.core.testutils.TestCaseResourceUtils;
 import io.github.lemon_ant.jharmonizer.core.translator.spoon.PrinterConfig;
 import io.github.lemon_ant.jharmonizer.core.translator.spoon.SpoonAstModel;
@@ -20,19 +20,20 @@ import org.junit.jupiter.api.Test;
 class ParseAllJava21FeaturesTest {
     private static final PrinterConfig DEFAULT_PRINTER_CONFIG = new PrinterConfig(true, true, false);
     private static final int ORIGINAL_SOURCE_CODE_LENGTH = 10053;
-    private static final Path SAMPLE_ALL_JAVA21_PSEUDO_SOURCE_PATH = Path.of("SampleAllJava21FeaturesList.java");
     private static final String SAMPLE_ALL_JAVA21_RESOURCE_PATH =
             "/" + TEST_CASES_DIR + "/core/translator/valid/SampleAllJava21FeaturesList.java";
-    private static final String SAMPLE_ALL_JAVA21_SOURCE_CODE =
+    private static final String SAMPLE_ALL_JAVA21_ORIGINAL_SRC_CODE =
             TestCaseResourceUtils.readClasspathResourceAsString(SAMPLE_ALL_JAVA21_RESOURCE_PATH);
+    private static final Path SAMPLE_ALL_JAVA21_PSEUDO_SOURCE_PATH = Path.of("SampleAllJava21FeaturesList.java");
 
     @Test
     void parseSrcFile_validSampleAllJava21FeaturesList_returnExpectedParsingResult() {
         // Given
-        SrcFile srcFile = createSrcFile(SAMPLE_ALL_JAVA21_SOURCE_CODE, SAMPLE_ALL_JAVA21_PSEUDO_SOURCE_PATH);
+        UnicodeTranslatedSrcFile unicodeTranslatedSrcFile = createUnicodeTranslatedSrcFile(
+                SAMPLE_ALL_JAVA21_PSEUDO_SOURCE_PATH, SAMPLE_ALL_JAVA21_ORIGINAL_SRC_CODE);
 
         // When
-        ParsingResult parsingResult = SrcAstTranslator.parse(srcFile);
+        ParsingResult parsingResult = SrcAstTranslator.parse(unicodeTranslatedSrcFile);
         ParsingStatistic parsingStatistic = parsingResult.getParsingStatistic();
 
         // Then
@@ -53,8 +54,8 @@ class ParseAllJava21FeaturesTest {
     @Test
     void serialize_validSpoonASTModelWithAllJava21Features_returnExpectedSrcCode() {
         // Given
-        SpoonAstModel spoonASTModel = SpoonParser.parseJavaSrcFile(
-                createSrcFile(SAMPLE_ALL_JAVA21_SOURCE_CODE, SAMPLE_ALL_JAVA21_PSEUDO_SOURCE_PATH));
+        SpoonAstModel spoonASTModel = SpoonParser.parseJavaSrcFile(createUnicodeTranslatedSrcFile(
+                SAMPLE_ALL_JAVA21_PSEUDO_SOURCE_PATH, SAMPLE_ALL_JAVA21_ORIGINAL_SRC_CODE));
         SpoonPrintingInput printingInput = new SpoonPrintingInput(spoonASTModel, Map.of());
 
         // When

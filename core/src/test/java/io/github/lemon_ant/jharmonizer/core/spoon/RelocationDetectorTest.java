@@ -2,12 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 package io.github.lemon_ant.jharmonizer.core.spoon;
 
-import static io.github.lemon_ant.jharmonizer.core.files_handler.SrcFileCreator.createSrcFile;
+import static io.github.lemon_ant.jharmonizer.core.files_handler.SrcFileCreator.createUnicodeTranslatedSrcFile;
 import static io.github.lemon_ant.jharmonizer.core.spoon.RelocationDetector.findRelocations;
 import static io.github.lemon_ant.jharmonizer.core.translator.spoon.SpoonTypeTreeTestUtils.collectDeclaredHierarchy;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.lemon_ant.jharmonizer.core.files_handler.SrcFile;
+import io.github.lemon_ant.jharmonizer.core.preprocessor.UnicodeTranslatedSrcFile;
 import io.github.lemon_ant.jharmonizer.core.translator.ParsingResult;
 import io.github.lemon_ant.jharmonizer.core.translator.SrcAstTranslator;
 import io.github.lemon_ant.jharmonizer.core.translator.spoon.SpoonAstModel;
@@ -25,15 +25,15 @@ class RelocationDetectorTest {
     void findRelocations_contiguousChunkMoved_reportsSingleRelocationWithMinimalMovedChunk() {
         // Given — sorted order is [a, b, c, d] but original was [c, d, a, b]
         // (chunk [a, b] moved to the front; equivalently [c, d] moved to the back)
-        SrcFile srcFile = createSrcFile(
+        UnicodeTranslatedSrcFile unicodeTranslatedSrcFile = createUnicodeTranslatedSrcFile(
+                Path.of("Sample.java"),
                 "public class Sample {\n"
                         + "    public void a() {}\n\n"
                         + "    public void b() {}\n\n"
                         + "    public void c() {}\n\n"
                         + "    public void d() {}\n"
-                        + "}\n",
-                Path.of("Sample.java"));
-        ParsingResult parsingResult = SrcAstTranslator.parse(srcFile);
+                        + "}\n");
+        ParsingResult parsingResult = SrcAstTranslator.parse(unicodeTranslatedSrcFile);
         SpoonAstModel spoonAstModel = parsingResult.getSpoonAstModel();
         CtType<?> sampleType =
                 spoonAstModel.getCompilationUnit().getDeclaredTypes().get(0);
@@ -59,9 +59,9 @@ class RelocationDetectorTest {
     @Test
     void findRelocations_memberBelongingToRelocatedType_notFlaggedAsMemberViolation() {
         // Given
-        SrcFile srcFile =
-                createSrcFile("class Alpha { static String label() {} }\nclass Beta {}\n", Path.of("Sample.java"));
-        ParsingResult parsingResult = SrcAstTranslator.parse(srcFile);
+        UnicodeTranslatedSrcFile unicodeTranslatedSrcFile = createUnicodeTranslatedSrcFile(
+                Path.of("Sample.java"), "class Alpha { static String label() {} }\nclass Beta {}\n");
+        ParsingResult parsingResult = SrcAstTranslator.parse(unicodeTranslatedSrcFile);
         SpoonAstModel spoonAstModel = parsingResult.getSpoonAstModel();
         CtType<?> alpha = spoonAstModel.getCompilationUnit().getDeclaredTypes().get(0);
         CtType<?> beta = spoonAstModel.getCompilationUnit().getDeclaredTypes().get(1);
@@ -81,9 +81,9 @@ class RelocationDetectorTest {
     @Test
     void findRelocations_noChanges_returnsEmptyList() {
         // Given
-        SrcFile srcFile = createSrcFile(
-                "public class Sample {\n    public void a() {}\n\n    public void b() {}\n}\n", Path.of("Sample.java"));
-        ParsingResult parsingResult = SrcAstTranslator.parse(srcFile);
+        UnicodeTranslatedSrcFile unicodeTranslatedSrcFile = createUnicodeTranslatedSrcFile(
+                Path.of("Sample.java"), "public class Sample {\n    public void a() {}\n\n    public void b() {}\n}\n");
+        ParsingResult parsingResult = SrcAstTranslator.parse(unicodeTranslatedSrcFile);
         SpoonAstModel spoonAstModel = parsingResult.getSpoonAstModel();
         List<CtTypeMember> originalMemberOrder = collectDeclaredHierarchy(spoonAstModel.getCompilationUnit());
 
@@ -97,15 +97,15 @@ class RelocationDetectorTest {
     @Test
     void findRelocations_oneMemberMovedFromLastToFirst_reportsSingleRelocationForMovedMember() {
         // Given — source-file AST has the "sorted" order [d, a, b, c] (d was last, now first)
-        SrcFile srcFile = createSrcFile(
+        UnicodeTranslatedSrcFile unicodeTranslatedSrcFile = createUnicodeTranslatedSrcFile(
+                Path.of("Sample.java"),
                 "public class Sample {\n"
                         + "    public void d() {}\n\n"
                         + "    public void a() {}\n\n"
                         + "    public void b() {}\n\n"
                         + "    public void c() {}\n"
-                        + "}\n",
-                Path.of("Sample.java"));
-        ParsingResult parsingResult = SrcAstTranslator.parse(srcFile);
+                        + "}\n");
+        ParsingResult parsingResult = SrcAstTranslator.parse(unicodeTranslatedSrcFile);
         SpoonAstModel spoonAstModel = parsingResult.getSpoonAstModel();
         CtType<?> sampleType =
                 spoonAstModel.getCompilationUnit().getDeclaredTypes().get(0);
@@ -130,8 +130,9 @@ class RelocationDetectorTest {
     @Test
     void findRelocations_withEmptyOriginalMemberOrder_returnsEmptyList() {
         // Given
-        SrcFile srcFile = createSrcFile("public class Sample {\n    public void a() {}\n}\n", Path.of("Sample.java"));
-        ParsingResult parsingResult = SrcAstTranslator.parse(srcFile);
+        UnicodeTranslatedSrcFile unicodeTranslatedSrcFile = createUnicodeTranslatedSrcFile(
+                Path.of("Sample.java"), "public class Sample {\n    public void a() {}\n}\n");
+        ParsingResult parsingResult = SrcAstTranslator.parse(unicodeTranslatedSrcFile);
         SpoonAstModel spoonAstModel = parsingResult.getSpoonAstModel();
 
         // When
@@ -144,9 +145,9 @@ class RelocationDetectorTest {
     @Test
     void streamDeclaredHierarchy_multiRootTypeFile_collectsMembersInSourceOrder() {
         // Given
-        SrcFile srcFile =
-                createSrcFile("class Alpha { static String label() {} }\nclass Beta {}\n", Path.of("Sample.java"));
-        ParsingResult parsingResult = SrcAstTranslator.parse(srcFile);
+        UnicodeTranslatedSrcFile unicodeTranslatedSrcFile = createUnicodeTranslatedSrcFile(
+                Path.of("Sample.java"), "class Alpha { static String label() {} }\nclass Beta {}\n");
+        ParsingResult parsingResult = SrcAstTranslator.parse(unicodeTranslatedSrcFile);
         SpoonAstModel spoonAstModel = parsingResult.getSpoonAstModel();
         CtType<?> alpha = spoonAstModel.getCompilationUnit().getDeclaredTypes().get(0);
         CtType<?> beta = spoonAstModel.getCompilationUnit().getDeclaredTypes().get(1);

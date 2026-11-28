@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package io.github.lemon_ant.jharmonizer.core.translator.spoon;
 
-import static io.github.lemon_ant.jharmonizer.core.files_handler.SrcFileCreator.createSrcFile;
+import static io.github.lemon_ant.jharmonizer.core.files_handler.SrcFileCreator.createUnicodeTranslatedSrcFile;
 import static io.github.lemon_ant.jharmonizer.core.testutils.SpoonTestCaseUtils.parseAstModelFromJavaFixtureResource;
 import static io.github.lemon_ant.jharmonizer.core.testutils.TestCaseResourceUtils.readClasspathResourceAsString;
 import static io.github.lemon_ant.jharmonizer.core.testutils.TestCaseResourceUtils.requireClasspathResourceUrl;
@@ -39,13 +39,15 @@ class SpoonSrcPrinterTest {
     @Test
     void serializeCompilationUnit_interleavedSourcesAndConfigurations_keepsResultsIndependent() {
         // Given
-        String srcCode = readClasspathResourceAsString(
+        String originalSrcCode = readClasspathResourceAsString(
                 "/test-cases/core/e2e/printer/scenarios/05-combined-boundaries/input/BoundarySample.java");
-        SpoonAstModel model = SpoonParser.parseJavaSrcFile(createSrcFile(srcCode, Path.of("BoundarySample.java")));
+        SpoonAstModel model = SpoonParser.parseJavaSrcFile(
+                createUnicodeTranslatedSrcFile(Path.of("BoundarySample.java"), originalSrcCode));
         SpoonPrintingInput printingInput = new SpoonPrintingInput(model, Map.of());
         String otherSrcCode = "class Other {\r\n    int value;\r\n}\r\n";
         PrinterConfig otherPrinterConfig = new PrinterConfig(false, false, false);
-        SpoonAstModel otherModel = SpoonParser.parseJavaSrcFile(createSrcFile(otherSrcCode, Path.of("Other.java")));
+        SpoonAstModel otherModel =
+                SpoonParser.parseJavaSrcFile(createUnicodeTranslatedSrcFile(Path.of("Other.java"), otherSrcCode));
         SpoonPrintingInput otherPrintingInput = new SpoonPrintingInput(otherModel, Map.of());
         SerializedSrcWithSkippedTypeRanges firstResult = serializeCompilationUnit(printingInput, printerConfig);
         Map<CtType<?>, SrcCharacterRange> originalRanges = Map.copyOf(firstResult.getSortingSkippedTypeRanges());
@@ -94,18 +96,19 @@ class SpoonSrcPrinterTest {
             @NonNull String fileName, int trailingTerminators) {
         // Given
         String fixtureRoot = "/test-cases/core/e2e/printer/scenarios/08-footer-comments/";
-        String inputSrcCode =
+        String originalSrcCode =
                 readClasspathResourceAsString(fixtureRoot + "input/" + fileName).stripTrailing()
                         + "\n".repeat(trailingTerminators);
         String expectedSrcCode = readClasspathResourceAsString(fixtureRoot + "expected/" + fileName)
                         .stripTrailing()
                 + "\n".repeat(trailingTerminators);
         Path srcPath = temporaryDirectory.resolve(fileName);
-        SpoonAstModel model = SpoonParser.parseJavaSrcFile(createSrcFile(inputSrcCode, srcPath));
+        SpoonAstModel model = SpoonParser.parseJavaSrcFile(createUnicodeTranslatedSrcFile(srcPath, originalSrcCode));
         SpoonPrintingInput printingInput = new SpoonPrintingInput(model, Map.of());
         String printedSrcCode =
                 serializeCompilationUnit(printingInput, printerConfig).getSerializedSrcCode();
-        SpoonAstModel repeatedModel = SpoonParser.parseJavaSrcFile(createSrcFile(printedSrcCode, srcPath));
+        SpoonAstModel repeatedModel =
+                SpoonParser.parseJavaSrcFile(createUnicodeTranslatedSrcFile(srcPath, printedSrcCode));
         SpoonPrintingInput repeatedPrintingInput = new SpoonPrintingInput(repeatedModel, Map.of());
 
         // When

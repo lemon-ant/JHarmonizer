@@ -8,7 +8,7 @@ import lombok.NonNull;
 import lombok.experimental.UtilityClass;
 
 /**
- * Provides helpers for working with raw source code text.
+ * Scans the supplied text as-is. All offsets refer to that string, whether original, translated, or serialized.
  */
 @UtilityClass
 // Raw source-offset operations stay together; private scans share bounds checks and character policies.
@@ -102,15 +102,15 @@ public class SrcCodeUtils {
     }
 
     /**
-     * Finds the first CR or LF in a source range.
+     * Finds the first CR or LF at or after a source offset.
      * @param start first source offset to inspect
-     * @param endExclusive first source offset after the range
      * @param srcCode source code text
-     * @return first line-separator offset, or {@code endExclusive} if none occurs in the range
-     * @throws IndexOutOfBoundsException if the range is invalid for the source text
+     * @return first line-separator offset, or the source length if neither occurs
+     * @throws IndexOutOfBoundsException if the offset is outside the source text or its end boundary
      */
-    public static int findLineEnd(int start, int endExclusive, @NonNull String srcCode) {
-        return skipCharactersForward(start, endExclusive, srcCode, character -> !isLineSeparatorCharacter(character));
+    public static int findLineEnd(int start, @NonNull String srcCode) {
+        return skipCharactersForward(
+                start, srcCode.length(), srcCode, character -> !isLineSeparatorCharacter(character));
     }
 
     /**

@@ -12,6 +12,7 @@ import static io.github.lemon_ant.jharmonizer.core.translator.spoon.SpoonTypeMem
 import static io.github.lemon_ant.jharmonizer.core.translator.spoon.SpoonTypeMemberUtils.hasLeadingCommentOnSeparateLine;
 import static io.github.lemon_ant.jharmonizer.core.translator.spoon.SpoonTypeMemberUtils.hasMatchingLeadingComment;
 
+import io.github.lemon_ant.jharmonizer.core.preprocessor.UnicodeTranslatedSrcFile;
 import io.github.lemon_ant.jharmonizer.core.spoon.SpoonGroupSeparatorUtils.GroupSeparator;
 import io.github.lemon_ant.jharmonizer.core.spoon.SpoonTypeUtils;
 import io.github.lemon_ant.jharmonizer.core.translator.SerializedSrcWithSkippedTypeRanges;
@@ -45,10 +46,14 @@ public final class SpoonSrcPrinter {
     public static SerializedSrcWithSkippedTypeRanges serializeCompilationUnit(
             @NonNull SpoonPrintingInput printingInput, @NonNull PrinterConfig printerConfig) {
         CtCompilationUnit compilationUnit = printingInput.getCompilationUnit();
-        String srcCode = printingInput.getSrcCode();
         if (SpoonTypeTreeUtils.hasNoDeclaredTypes(compilationUnit)) {
             SrcPrinterOutput srcPrinterOutput = new SrcPrinterOutput(printingInput);
-            srcPrinterOutput.printSrcRange(0, srcCode.length());
+            srcPrinterOutput.printSrcRange(
+                    0,
+                    printingInput
+                            .getUnicodeTranslatedSrcFile()
+                            .getOriginalSrcCode()
+                            .length());
             return new SerializedSrcWithSkippedTypeRanges(srcPrinterOutput.toString(), Map.of());
         }
         return new Serialization(printingInput, printerConfig).serializeCompilationUnit(compilationUnit);
@@ -68,10 +73,10 @@ public final class SpoonSrcPrinter {
         private final Set<CtType<?>> sortingSkippedTypes;
 
         @NonNull
-        private final String srcCode;
+        private final SrcPrinterOutput srcPrinterOutput;
 
         @NonNull
-        private final SrcPrinterOutput srcPrinterOutput;
+        private final UnicodeTranslatedSrcFile unicodeTranslatedSrcFile;
 
         private static boolean needsSeparatorBefore(CtTypeMember member, boolean first) {
             return member instanceof CtType<?>
@@ -81,9 +86,24 @@ public final class SpoonSrcPrinter {
 
         private Serialization(SpoonPrintingInput printingInput, PrinterConfig printerConfig) {
             srcPrinterOutput = new SrcPrinterOutput(printingInput);
-            srcCode = printingInput.getSrcCode();
+            unicodeTranslatedSrcFile = printingInput.getUnicodeTranslatedSrcFile();
             sortingSkippedTypes = printingInput.getSortingSkippedTypes();
             this.printerConfig = printerConfig;
+        }
+
+        private int findRootTypeEnd(CtType<?> rootType) {
+            int reportedOriginalEnd = rootType.getPosition().getSourceEnd();
+            String translatedSrcCode = unicodeTranslatedSrcFile.getTranslatedSrcCode();
+            // In compilable Java, a final translated backslash can only occur in a line comment.
+            // TODO(Spoon 11.5.0): In EscapedBackslashFooter (printer scenario 16), the reported type range stops
+            // before the six-character escape ending its attached line comment. printTail would move it to a new line.
+            // Drop this extension once the type range includes the final backslash's full spelling, escaped or literal.
+            if (translatedSrcCode.endsWith("\\")
+                    && reportedOriginalEnd + 1
+                            >= unicodeTranslatedSrcFile.findOriginalOffset(translatedSrcCode.length() - 1)) {
+                return unicodeTranslatedSrcFile.getOriginalSrcCode().length() - 1;
+            }
+            return reportedOriginalEnd;
         }
 
         private boolean needsSeparatorAfter(CtTypeMember member) {
@@ -114,17 +134,17 @@ public final class SpoonSrcPrinter {
             }
         }
 
-        private void printType(CtType<?> type, int typeStart) {
+        private void printType(CtType<?> type, int typeStart, int typeEnd) {
             SourcePosition position = type.getPosition();
             if (sortingSkippedTypes.contains(type)) {
                 int start = srcPrinterOutput.getPrintedLength();
-                srcPrinterOutput.printFragment(typeStart, position.getSourceEnd());
+                srcPrinterOutput.printFragment(typeStart, typeEnd);
                 sortingSkippedTypeRanges.put(type, new SrcCharacterRange(start, srcPrinterOutput.getPrintedLength()));
                 return;
             }
             List<CtTypeMember> members = streamExplicitSrcTypeMembers(type).toList();
             if (members.isEmpty()) {
-                srcPrinterOutput.printFragment(typeStart, position.getSourceEnd());
+                srcPrinterOutput.printFragment(typeStart, typeEnd);
                 return;
             }
             int[] memberStarts = members.stream()
@@ -141,12 +161,15 @@ public final class SpoonSrcPrinter {
                     .mapToInt(SpoonTypeMemberUtils::findEffectiveMemberEnd)
                     .max()
                     .orElseThrow(IllegalStateException::new);
-            srcPrinterOutput.printFragment(lastMemberEnd + 1, position.getSourceEnd());
+            srcPrinterOutput.printFragment(lastMemberEnd + 1, typeEnd);
         }
 
         private void printTypeMember(CtTypeMember member, int... memberStarts) {
             if (member instanceof CtType<?> nestedType) {
-                printType(nestedType, findEffectiveMemberStart(nestedType));
+                printType(
+                        nestedType,
+                        findEffectiveMemberStart(nestedType),
+                        nestedType.getPosition().getSourceEnd());
                 return;
             }
             // Locate the next original declaration even after sorting; equal starts can occur in multi-field
@@ -182,7 +205,8 @@ public final class SpoonSrcPrinter {
                     .mapToInt(SpoonTypeUtils::findEffectiveMemberStart)
                     .min()
                     .orElseThrow(IllegalStateException::new);
-            int firstTypeCommentStart = findLeadingTypeCommentStart(compilationUnit, firstTypeStart, srcCode);
+            int firstTypeCommentStart =
+                    findLeadingTypeCommentStart(unicodeTranslatedSrcFile, compilationUnit, firstTypeStart);
             if (srcPrinterOutput.printFragment(0, firstTypeCommentStart - 1)) {
                 srcPrinterOutput.writeln();
             }
@@ -193,8 +217,9 @@ public final class SpoonSrcPrinter {
                     srcPrinterOutput.writeln();
                 }
                 int typeStart = findEffectiveMemberStart(rootType);
-                printType(rootType, typeStart == firstTypeStart ? firstTypeCommentStart : typeStart);
-                lastTypeEnd = Math.max(lastTypeEnd, rootType.getPosition().getSourceEnd());
+                int typeEnd = findRootTypeEnd(rootType);
+                printType(rootType, typeStart == firstTypeStart ? firstTypeCommentStart : typeStart, typeEnd);
+                lastTypeEnd = Math.max(lastTypeEnd, typeEnd);
                 first = false;
             }
             // Spoon's type range can include trailing comments; copying after its end prevents duplicates.

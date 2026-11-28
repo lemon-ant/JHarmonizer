@@ -415,44 +415,40 @@ class SrcCodeUtilsTest {
     @Nested
     class FindLineEnd {
 
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("io.github.lemon_ant.jharmonizer.core.utilities.SrcCodeUtilsTest#provideInvalidRanges")
-        void findLineEnd_invalidRange_throwsIndexOutOfBoundsException(
-                @NonNull String scenario, int start, int endExclusive) {
-            assertThatThrownBy(() -> findLineEnd(start, endExclusive, "text"))
-                    .as(scenario)
-                    .isInstanceOf(IndexOutOfBoundsException.class);
+        @ParameterizedTest
+        @ValueSource(ints = {-1, 5})
+        void findLineEnd_invalidOffset_throwsIndexOutOfBoundsException(int start) {
+            assertThatThrownBy(() -> findLineEnd(start, "text")).isInstanceOf(IndexOutOfBoundsException.class);
         }
 
         @Test
         @SuppressWarnings("DataFlowIssue")
         void findLineEnd_nullSource_throwsNullPointerException() {
-            assertThatThrownBy(() -> findLineEnd(0, 0, null)).isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> findLineEnd(0, null)).isInstanceOf(NullPointerException.class);
         }
 
         @ParameterizedTest(name = "{0}")
-        @MethodSource("provideSourceRanges")
-        void findLineEnd_sourceRange_returnsFirstSeparatorOrRangeEnd(
-                @NonNull String scenario, @NonNull String srcCode, int start, int endExclusive, int expectedEnd) {
-            assertThat(findLineEnd(start, endExclusive, srcCode)).as(scenario).isEqualTo(expectedEnd);
+        @MethodSource("provideSourcePositions")
+        void findLineEnd_sourcePosition_returnsFirstSeparatorOrSourceEnd(
+                @NonNull String scenario, @NonNull String srcCode, int start, int expectedEnd) {
+            assertThat(findLineEnd(start, srcCode)).as(scenario).isEqualTo(expectedEnd);
         }
 
         @NonNull
-        private static Stream<Arguments> provideSourceRanges() {
+        private static Stream<Arguments> provideSourcePositions() {
             return Stream.of(
-                    Arguments.of("empty source", "", 0, 0, 0),
-                    Arguments.of("empty range at LF", "x\n", 1, 1, 1),
-                    Arguments.of("no separator", "xy", 0, 2, 2),
-                    Arguments.of("LF before more content", "x\ny", 0, 3, 1),
-                    Arguments.of("CR before more content", "x\ry", 0, 3, 1),
-                    Arguments.of("CRLF before more content", "x\r\ny", 0, 4, 1),
-                    Arguments.of("range begins inside CRLF", "x\r\ny", 2, 4, 2),
-                    Arguments.of("range ends inside CRLF", "x\r\ny", 0, 2, 1),
-                    Arguments.of("earlier separator is ignored", "x\nnext", 2, 6, 6),
-                    Arguments.of("separator at excluded end", "x\n", 0, 1, 1),
-                    Arguments.of("consecutive separators", "x\n\n", 0, 3, 1),
-                    Arguments.of("spaces and tabs are content", " \tx", 0, 3, 3),
-                    Arguments.of("Unicode separator is not CR or LF", "x\u2028y", 0, 3, 3));
+                    Arguments.of("empty source", "", 0, 0),
+                    Arguments.of("start at EOF", "xy", 2, 2),
+                    Arguments.of("start at LF", "x\n", 1, 1),
+                    Arguments.of("no separator", "xy", 0, 2),
+                    Arguments.of("LF before more content", "x\ny", 0, 1),
+                    Arguments.of("CR before more content", "x\ry", 0, 1),
+                    Arguments.of("CRLF before more content", "x\r\ny", 0, 1),
+                    Arguments.of("start inside CRLF", "x\r\ny", 2, 2),
+                    Arguments.of("earlier separator is ignored", "x\nnext", 2, 6),
+                    Arguments.of("consecutive separators", "x\n\n", 0, 1),
+                    Arguments.of("spaces and tabs are content", " \tx", 0, 3),
+                    Arguments.of("Unicode separator is not CR or LF", "x\u2028y", 0, 3));
         }
     }
 

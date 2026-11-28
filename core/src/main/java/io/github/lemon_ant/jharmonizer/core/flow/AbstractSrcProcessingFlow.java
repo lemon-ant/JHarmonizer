@@ -6,12 +6,14 @@ import static io.github.lemon_ant.jharmonizer.core.diff.DiffReporter.computeDiff
 import static io.github.lemon_ant.jharmonizer.core.flow.FileProcessingStatus.defineFileProcessingStatus;
 import static io.github.lemon_ant.jharmonizer.core.flow.FlowResultUtils.buildFormattingOnlyFallbackResult;
 
-import io.github.lemon_ant.jharmonizer.core.files_handler.SrcFile;
+import io.github.lemon_ant.jharmonizer.core.files_handler.OriginalSrcFile;
 import io.github.lemon_ant.jharmonizer.core.formatter.Formatter;
 import io.github.lemon_ant.jharmonizer.core.formatter.FormattingResult;
 import io.github.lemon_ant.jharmonizer.core.formatter.FormattingStatistic;
 import io.github.lemon_ant.jharmonizer.core.optout.JHarmonizerOptOutMode;
 import io.github.lemon_ant.jharmonizer.core.optout.OptOutFormattingRangeResolver;
+import io.github.lemon_ant.jharmonizer.core.preprocessor.JavaUnicodeSourceTranslator;
+import io.github.lemon_ant.jharmonizer.core.preprocessor.UnicodeTranslatedSrcFile;
 import io.github.lemon_ant.jharmonizer.core.sorter.Sorter;
 import io.github.lemon_ant.jharmonizer.core.sorter.SortingResult;
 import io.github.lemon_ant.jharmonizer.core.sorter.SortingStatistic;
@@ -65,8 +67,8 @@ abstract class AbstractSrcProcessingFlow implements IFlow {
      */
     @NonNull
     @Override
-    public final Stream<FileProcessingResult> processStream(@NonNull Stream<SrcFile> srcFiles) {
-        Stream<SrcFile> preCheckedSrcFiles = preCheckSrcFiles(srcFiles);
+    public final Stream<FileProcessingResult> processStream(@NonNull Stream<OriginalSrcFile> srcFiles) {
+        Stream<OriginalSrcFile> preCheckedSrcFiles = preCheckSrcFiles(srcFiles);
         Stream<FileProcessingResult> mappedResults = preCheckedSrcFiles.map(this::processSrcSafely);
         return postProcessResults(mappedResults);
     }
@@ -88,7 +90,7 @@ abstract class AbstractSrcProcessingFlow implements IFlow {
      * Checks declaration and annotation order before formatting. A sorting violation returns
      * member relocations and, when annotation order changed, a diff against the serialized source.
      *
-     * @param srcFile the source file being processed
+     * @param unicodeTranslatedSrcFile the source file being processed
      * @param parsedSpoonAstModel the parsed Spoon AST model for the source file
      * @param parsingResult the parsing result, used to populate per-phase statistics
      * @param stopOnViolation whether to set {@code stopRequested = true} when a violation is detected
@@ -96,12 +98,12 @@ abstract class AbstractSrcProcessingFlow implements IFlow {
      */
     @NonNull
     protected final FileProcessingResult checkSortingThenFormattingIfOrdered(
-            @NonNull SrcFile srcFile,
+            @NonNull UnicodeTranslatedSrcFile unicodeTranslatedSrcFile,
             @NonNull SpoonAstModel parsedSpoonAstModel,
             @NonNull ParsingResult parsingResult,
             boolean stopOnViolation) {
-        SortingAndSerializationResult sortingAndSerializationResult =
-                sortAndSerializeOrReuseOriginalSrc(srcFile, parsedSpoonAstModel, "sorting checks", true);
+        SortingAndSerializationResult sortingAndSerializationResult = sortAndSerializeOrReuseOriginalSrc(
+                unicodeTranslatedSrcFile, parsedSpoonAstModel, "sorting checks", true);
         SortingResult sortingResult = sortingAndSerializationResult.getSortingResult();
 
         List<MemberRelocation> memberRelocations = sortingResult.getMemberRelocations();
@@ -109,12 +111,12 @@ abstract class AbstractSrcProcessingFlow implements IFlow {
         if (sortingResult.isReordered()) {
             String annotationSrcDiff = annotationsReordered
                     ? computeDiff(
-                            srcFile.getPath().toString(),
-                            srcFile.getSrcCode(),
+                            unicodeTranslatedSrcFile.getPath().toString(),
+                            unicodeTranslatedSrcFile.getOriginalSrcCode(),
                             sortingAndSerializationResult.getSerializedSrcCode())
                     : "";
             return FileProcessingResult.builder()
-                    .path(srcFile.getPath())
+                    .path(unicodeTranslatedSrcFile.getPath())
                     .memberRelocations(memberRelocations)
                     .diff(annotationSrcDiff)
                     .parsingStatistic(parsingResult.getParsingStatistic())
@@ -130,16 +132,18 @@ abstract class AbstractSrcProcessingFlow implements IFlow {
         FormattingResult formattingResult = getFormatter()
                 .formatSrc(
                         sortingAndSerializationResult.getSerializedSrcCode(),
-                        srcFile.getPath(),
+                        unicodeTranslatedSrcFile.getPath(),
                         OptOutFormattingRangeResolver.resolveFormattingSkippedRanges(
                                 sortingResult.getSortedSpoonAstModel().getOptOuts(),
                                 sortingAndSerializationResult.getSerializedSrcWithSkippedTypeRanges()));
 
-        if (!srcFile.getSrcCode().equals(formattingResult.getFormattedSrcCode())) {
+        if (!unicodeTranslatedSrcFile.getOriginalSrcCode().equals(formattingResult.getFormattedSrcCode())) {
             String srcDiff = computeDiff(
-                    srcFile.getPath().toString(), srcFile.getSrcCode(), formattingResult.getFormattedSrcCode());
+                    unicodeTranslatedSrcFile.getPath().toString(),
+                    unicodeTranslatedSrcFile.getOriginalSrcCode(),
+                    formattingResult.getFormattedSrcCode());
             return FileProcessingResult.builder()
-                    .path(srcFile.getPath())
+                    .path(unicodeTranslatedSrcFile.getPath())
                     .memberRelocations(List.of())
                     .diff(srcDiff)
                     .parsingStatistic(parsingResult.getParsingStatistic())
@@ -153,7 +157,7 @@ abstract class AbstractSrcProcessingFlow implements IFlow {
         }
 
         return FileProcessingResult.builder()
-                .path(srcFile.getPath())
+                .path(unicodeTranslatedSrcFile.getPath())
                 .memberRelocations(List.of())
                 .diff("")
                 .parsingStatistic(parsingResult.getParsingStatistic())
@@ -169,16 +173,20 @@ abstract class AbstractSrcProcessingFlow implements IFlow {
     @NonNull
     @SuppressWarnings("PMD.GuardLogStatement")
     protected final FormattingResult formatSrcAfterModelBuildFailure(
-            @NonNull SrcFile srcFile, @NonNull String failureMessage) {
+            @NonNull UnicodeTranslatedSrcFile unicodeTranslatedSrcFile, @NonNull String failureMessage) {
         if (JvmShutdownSignal.isShuttingDown()) {
-            log.debug("Skipping sorting for {} after model build failure (JVM is shutting down).", srcFile.getPath());
+            log.debug(
+                    "Skipping sorting for {} after model build failure (JVM is shutting down).",
+                    unicodeTranslatedSrcFile.getPath());
         } else {
             log.warn(
                     "Skipping sorting for {} because Spoon model creation failed ({}). Trying formatting only.",
-                    srcFile.getPath(),
+                    unicodeTranslatedSrcFile.getPath(),
                     failureMessage);
         }
-        return getFormatter().formatSrc(srcFile.getSrcCode(), srcFile.getPath(), List.of());
+        return getFormatter()
+                .formatSrc(
+                        unicodeTranslatedSrcFile.getOriginalSrcCode(), unicodeTranslatedSrcFile.getPath(), List.of());
     }
 
     /**
@@ -215,7 +223,7 @@ abstract class AbstractSrcProcessingFlow implements IFlow {
      * @return the filtered stream of source files to process
      */
     @NonNull
-    protected Stream<SrcFile> preCheckSrcFiles(@NonNull Stream<SrcFile> srcFiles) {
+    protected Stream<OriginalSrcFile> preCheckSrcFiles(@NonNull Stream<OriginalSrcFile> srcFiles) {
         return srcFiles.takeWhile(srcFile -> !JvmShutdownSignal.isShuttingDown());
     }
 
@@ -224,20 +232,21 @@ abstract class AbstractSrcProcessingFlow implements IFlow {
      * Subclasses that must signal a stop at the first violation should override
      * {@link #isStopRequestedOnFormattingChange()} to return {@code true}.
      *
-     * @param srcFile the source file whose model build failed
+     * @param unicodeTranslatedSrcFile the source file whose model build failed
      * @param failureMessage the failure message from the model-build exception
      * @return the formatting-only fallback processing result
      */
     @NonNull
     protected final FileProcessingResult processSrcWithFormattingOnlyFallback(
-            @NonNull SrcFile srcFile, @NonNull String failureMessage) {
-        FormattingResult formattingResult = formatSrcAfterModelBuildFailure(srcFile, failureMessage);
-        return buildFormattingOnlyFallbackResult(srcFile, formattingResult, isStopRequestedOnFormattingChange());
+            @NonNull UnicodeTranslatedSrcFile unicodeTranslatedSrcFile, @NonNull String failureMessage) {
+        FormattingResult formattingResult = formatSrcAfterModelBuildFailure(unicodeTranslatedSrcFile, failureMessage);
+        return buildFormattingOnlyFallbackResult(
+                unicodeTranslatedSrcFile, formattingResult, isStopRequestedOnFormattingChange());
     }
 
     /**
      * Sorts and serializes enabled input, or preserves source text for a file-level sorting opt-out.
-     * @param srcFile source file being processed
+     * @param unicodeTranslatedSrcFile source file being processed
      * @param parsedSpoonAstModel freshly parsed model
      * @param skippedOperationDescription operation description for opt-out logging
      * @param collectMemberRelocations whether the flow needs the detailed member report
@@ -245,7 +254,7 @@ abstract class AbstractSrcProcessingFlow implements IFlow {
      */
     @NonNull
     protected final SortingAndSerializationResult sortAndSerializeOrReuseOriginalSrc(
-            @NonNull SrcFile srcFile,
+            @NonNull UnicodeTranslatedSrcFile unicodeTranslatedSrcFile,
             @NonNull SpoonAstModel parsedSpoonAstModel,
             @NonNull String skippedOperationDescription,
             boolean collectMemberRelocations) {
@@ -256,8 +265,8 @@ abstract class AbstractSrcProcessingFlow implements IFlow {
                 .orElse(false);
         if (reuseOriginalSrc) {
             JHarmonizerOptOutMode reuseMode = fileOptOutMode.orElseThrow();
-            FlowResultUtils.logFileOptOutSkip(srcFile, skippedOperationDescription, reuseMode);
-            String originalSrcCode = srcFile.getSrcCode();
+            FlowResultUtils.logFileOptOutSkip(unicodeTranslatedSrcFile, skippedOperationDescription, reuseMode);
+            String originalSrcCode = unicodeTranslatedSrcFile.getOriginalSrcCode();
             return new SortingAndSerializationResult(
                     new SerializationResult(
                             new SerializationStatistic(originalSrcCode.length(), 0),
@@ -280,21 +289,24 @@ abstract class AbstractSrcProcessingFlow implements IFlow {
     /**
      * Performs the shared sorting, serialization, and formatting pipeline.
      *
-     * @param srcFile the source file being processed
+     * @param unicodeTranslatedSrcFile the source file being processed
      * @param parsedSpoonAstModel the parsed Spoon AST model for the source file
      * @param sortingDescription the human-readable sorting description used in skip logging
      * @return the combined sorting and formatting pipeline result
      */
     @NonNull
     protected final SortingSerializationAndFormattingResult sortSerializeAndFormatSrc(
-            @NonNull SrcFile srcFile, @NonNull SpoonAstModel parsedSpoonAstModel, @NonNull String sortingDescription) {
-        SortingAndSerializationResult sortingAndSerializationResult =
-                sortAndSerializeOrReuseOriginalSrc(srcFile, parsedSpoonAstModel, sortingDescription, false);
+            @NonNull UnicodeTranslatedSrcFile unicodeTranslatedSrcFile,
+            @NonNull SpoonAstModel parsedSpoonAstModel,
+            /* TODO Inline value ??? */
+            @NonNull String sortingDescription) {
+        SortingAndSerializationResult sortingAndSerializationResult = sortAndSerializeOrReuseOriginalSrc(
+                unicodeTranslatedSrcFile, parsedSpoonAstModel, sortingDescription, false);
         SortingResult sortingResult = sortingAndSerializationResult.getSortingResult();
         FormattingResult formattingResult = getFormatter()
                 .formatSrc(
                         sortingAndSerializationResult.getSerializedSrcCode(),
-                        srcFile.getPath(),
+                        unicodeTranslatedSrcFile.getPath(),
                         OptOutFormattingRangeResolver.resolveFormattingSkippedRanges(
                                 sortingResult.getSortedSpoonAstModel().getOptOuts(),
                                 sortingAndSerializationResult.getSerializedSrcWithSkippedTypeRanges()));
@@ -304,11 +316,34 @@ abstract class AbstractSrcProcessingFlow implements IFlow {
     /**
      * Processes a single source file with the current flow strategy.
      *
-     * @param srcFile the source file to process
+     * @param unicodeTranslatedSrcFile the source file to process
      * @return the processing result for the source file
      */
     @NonNull
-    abstract FileProcessingResult processSrc(@NonNull SrcFile srcFile);
+    abstract FileProcessingResult processSrc(@NonNull UnicodeTranslatedSrcFile unicodeTranslatedSrcFile);
+
+    @NonNull
+    @SuppressWarnings("PMD.GuardLogStatement")
+    private static FileProcessingResult buildProcessingErrorResult(
+            OriginalSrcFile originalSrcFile, RuntimeException exception, long preprocessingTimeInNanos) {
+        log.warn(
+                "Unexpected internal processing error for file {}: {}",
+                originalSrcFile.getPath(),
+                describeRuntimeFailure(exception));
+        log.debug("Stack trace for processing error in file {}", originalSrcFile.getPath(), exception);
+        return FileProcessingResult.builder()
+                .path(originalSrcFile.getPath())
+                .memberRelocations(List.of())
+                .diff("")
+                .preprocessingTimeInNanos(preprocessingTimeInNanos)
+                .parsingStatistic(FlowResultUtils.buildSyntheticParsingStatistic(originalSrcFile.getOriginalSrcCode()))
+                .sortingStatistic(new SortingStatistic(0))
+                .serializationStatistic(new SerializationStatistic(0, 0))
+                .formattingStatistic(new FormattingStatistic(0, 0))
+                .fileProcessingStatus(FileProcessingStatus.ERROR)
+                .stopRequested(false)
+                .build();
+    }
 
     @NonNull
     private static String describeRuntimeFailure(@NonNull RuntimeException exception) {
@@ -321,27 +356,20 @@ abstract class AbstractSrcProcessingFlow implements IFlow {
     }
 
     @NonNull
-    @SuppressWarnings({"PMD.AvoidCatchingGenericException", "PMD.GuardLogStatement"})
-    private FileProcessingResult processSrcSafely(SrcFile srcFile) {
+    @SuppressWarnings("PMD.AvoidCatchingGenericException")
+    private FileProcessingResult processSrcSafely(OriginalSrcFile originalSrcFile) {
+        long preprocessingStart = System.nanoTime();
+        UnicodeTranslatedSrcFile unicodeTranslatedSrcFile;
         try {
-            return processSrc(srcFile);
+            unicodeTranslatedSrcFile = JavaUnicodeSourceTranslator.translate(originalSrcFile);
         } catch (RuntimeException exception) {
-            log.warn(
-                    "Unexpected internal processing error for file {}: {}",
-                    srcFile.getPath(),
-                    describeRuntimeFailure(exception));
-            log.debug("Stack trace for processing error in file {}", srcFile.getPath(), exception);
-            return FileProcessingResult.builder()
-                    .path(srcFile.getPath())
-                    .memberRelocations(List.of())
-                    .diff("")
-                    .parsingStatistic(FlowResultUtils.buildSyntheticParsingStatistic(srcFile))
-                    .sortingStatistic(new SortingStatistic(0))
-                    .serializationStatistic(new SerializationStatistic(0, 0))
-                    .formattingStatistic(new FormattingStatistic(0, 0))
-                    .fileProcessingStatus(FileProcessingStatus.ERROR)
-                    .stopRequested(false)
-                    .build();
+            return buildProcessingErrorResult(originalSrcFile, exception, System.nanoTime() - preprocessingStart);
+        }
+        long preprocessingTimeInNanos = System.nanoTime() - preprocessingStart;
+        try {
+            return processSrc(unicodeTranslatedSrcFile).withPreprocessingTimeInNanos(preprocessingTimeInNanos);
+        } catch (RuntimeException exception) {
+            return buildProcessingErrorResult(originalSrcFile, exception, preprocessingTimeInNanos);
         }
     }
 

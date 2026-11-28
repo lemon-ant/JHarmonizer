@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Configurable annotation sorting through [`annotations-ordering`](docs/config-dsl.md#annotations-ordering), including
   annotations on packages, modules, declarations, parameters, record components, and type uses.
 - Checks detect annotation-only ordering violations and report source diffs.
+- The detailed processing report shows source preprocessing time separately from parsing time.
 
 ### Changed
 
@@ -36,6 +37,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   lines and comment indentation.
 - Recognized Unicode-escaped opt-out directives and leading type comment gaps. Comment-shaped annotation strings
   in package and module descriptors no longer disable processing.
+- Files with malformed Java Unicode escapes report the original character offset before parsing or formatting.
+- Preserved the last backslash of a line comment at end of file, including its Unicode escape spelling.
 - Null entries in YAML configuration collections now produce a configuration error.
 - TRACE logging no longer creates intermediate Java files under `debug/` or fails processing while writing them.
 

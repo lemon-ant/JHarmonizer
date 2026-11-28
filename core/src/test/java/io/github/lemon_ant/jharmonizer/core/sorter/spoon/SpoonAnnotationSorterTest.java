@@ -75,7 +75,7 @@ class SpoonAnnotationSorterTest {
         externalInheritedAliasesModel = parseAstModelFromJavaFixtureResource(EXTERNAL_INHERITED_ALIASES);
         sourceGroups = parseAstModelFromJavaFixtureResource(GROUP_INPUT).getOriginalAnnotationSrcGroups();
         expectedReplacementCodes = scanAnnotationSrcGroups(readClasspathResourceAsString(GROUP_EXPECTED)).stream()
-                .map(AnnotationSrcGroup::getReplacementCode)
+                .map(AnnotationSrcGroup::getOriginalSrcCode)
                 .toList();
         partiallyResolvedAliasesModel = parseAstModelFromJavaFixtureResource(PARTIALLY_RESOLVED_ALIASES);
         visibleExternalAnnotationsModel = parseAstModelFromJavaFixtureResource(VISIBLE_EXTERNAL_ANNOTATIONS);
@@ -90,7 +90,7 @@ class SpoonAnnotationSorterTest {
             }
         }.scan(unavailableBindingsModel.getCompilationUnit().getDeclaredTypes());
         unavailableBindingGroups = AnnotationSourceScanner.scan(
-                readClasspathResourceAsString(UNAVAILABLE_BINDINGS), unavailableBindingsModel.getCompilationUnit());
+                unavailableBindingsModel.getUnicodeTranslatedSrcFile(), unavailableBindingsModel.getCompilationUnit());
     }
 
     @ParameterizedTest
@@ -230,7 +230,7 @@ class SpoonAnnotationSorterTest {
         // Given
         Comparator<AnnotationDescriptor> comparator = Comparator.comparing(AnnotationDescriptor::getName);
         List<String> originalReplacementCodes = sourceGroups.stream()
-                .map(AnnotationSrcGroup::getReplacementCode)
+                .map(AnnotationSrcGroup::getOriginalSrcCode)
                 .toList();
         Map<Integer, List<AnnotationSrcFragment>> ascendingOrders = sortAnnotationGroups(sourceGroups, comparator);
         List<String> ascendingReplacementCodes = sourceGroups.stream()
@@ -258,7 +258,7 @@ class SpoonAnnotationSorterTest {
                         .toList())
                 .containsExactlyElementsOf(ascendingReplacementCodes);
         assertThat(sourceGroups)
-                .extracting(AnnotationSrcGroup::getReplacementCode)
+                .extracting(AnnotationSrcGroup::getOriginalSrcCode)
                 .containsExactlyElementsOf(originalReplacementCodes);
     }
 

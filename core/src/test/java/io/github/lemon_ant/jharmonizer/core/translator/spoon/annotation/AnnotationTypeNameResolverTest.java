@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package io.github.lemon_ant.jharmonizer.core.translator.spoon.annotation;
 
-import static io.github.lemon_ant.jharmonizer.core.files_handler.SrcFileCreator.createSrcFile;
+import static io.github.lemon_ant.jharmonizer.core.files_handler.SrcFileCreator.createUnicodeTranslatedSrcFile;
 import static io.github.lemon_ant.jharmonizer.core.sorter.spoon.SpoonAnnotationSorterTestUtils.findAnnotationOrder;
 import static io.github.lemon_ant.jharmonizer.core.sorter.spoon.SpoonAnnotationSorterTestUtils.sortAnnotationGroups;
 import static io.github.lemon_ant.jharmonizer.core.testutils.SpoonTestCaseUtils.parseAstModelFromJavaFixtureResource;
@@ -128,15 +128,15 @@ class AnnotationTypeNameResolverTest {
                 .replace(
                         "@MultiHopOwnerDerived.Inner.Tag []",
                         "@annotationmultihop.MultiHopAnnotationBase.Tag @MultiHopOwnerDerived.Inner.Tag []");
-        srcQualifiedArrayModel =
-                SpoonParser.parseJavaSrcFile(createSrcFile(srcQualifiedArrayCode, Path.of("package-info.java")));
+        srcQualifiedArrayModel = SpoonParser.parseJavaSrcFile(
+                createUnicodeTranslatedSrcFile(Path.of("package-info.java"), srcQualifiedArrayCode));
         typeModel = parseAstModelFromJavaFixtureResource(TYPE_FIXTURE);
         typeResolver = createResolver(typeModel.getCompilationUnit());
         // Keep the unnamed-package Deprecated local to this test's source.
         String unnamedPackageSrc =
                 readClasspathResourceAsString(SAME_PACKAGE_FIXTURE).replace("package annotationjavalangshadow;", "");
-        unnamedPackageModel =
-                SpoonParser.parseJavaSrcFile(createSrcFile(unnamedPackageSrc, Path.of("JavaLangShadowConsumer.java")));
+        unnamedPackageModel = SpoonParser.parseJavaSrcFile(
+                createUnicodeTranslatedSrcFile(Path.of("JavaLangShadowConsumer.java"), unnamedPackageSrc));
     }
 
     @Test
@@ -145,8 +145,10 @@ class AnnotationTypeNameResolverTest {
         SpoonAstModel parsedModel =
                 parseAstModelFromJavaFixtureResource(IMPORTED_EXTERNAL_REPEATABLE_CONTAINER_FIXTURE);
         String containerTypeName = "annotationimportedexternalcontainer.library.Stamps";
-        int containerSrcOffset = parsedModel.getSrcCode().indexOf("@Stamps");
-        int stampSrcOffset = parsedModel.getSrcCode().indexOf("@Stamp(\"a\")");
+        int containerSrcOffset =
+                parsedModel.getUnicodeTranslatedSrcFile().getOriginalSrcCode().indexOf("@Stamps");
+        int stampSrcOffset =
+                parsedModel.getUnicodeTranslatedSrcFile().getOriginalSrcCode().indexOf("@Stamp(\"a\")");
         CtAnnotation<?> containerUse = requireAnnotationUse(parsedModel, containerSrcOffset);
         AnnotationTypeNameResolver resolver = createResolver(parsedModel.getCompilationUnit());
         AnnotationDependencyKeyResolver dependencyResolver =
@@ -182,16 +184,17 @@ class AnnotationTypeNameResolverTest {
         // Given
         SpoonAstModel parsedModel = parseAstModelFromJavaFixtureResource(SINGLE_IMPORT_ANNOTATION_IDENTITIES_FIXTURE);
         String writtenTypeName = "Owner.NestedTag";
-        int srcOffset = parsedModel.getSrcCode().indexOf("@" + writtenTypeName);
-        CtAnnotation<?> annotationUse = requireAnnotationUse(parsedModel, srcOffset);
+        int originalOffset =
+                parsedModel.getUnicodeTranslatedSrcFile().getOriginalSrcCode().indexOf("@" + writtenTypeName);
+        CtAnnotation<?> annotationUse = requireAnnotationUse(parsedModel, originalOffset);
         AnnotationTypeNameResolver resolver = createResolver(parsedModel.getCompilationUnit());
         AnnotationDependencyKeyResolver dependencyResolver =
                 new AnnotationDependencyKeyResolver(parsedModel.getCompilationUnit());
 
         // When
         AnnotationTypeNameResolution typeNameResolution =
-                resolver.resolveAnnotationTypeName(srcOffset, writtenTypeName);
-        String dependencyKey = dependencyResolver.resolveOriginalGroupKey(srcOffset, writtenTypeName);
+                resolver.resolveAnnotationTypeName(originalOffset, writtenTypeName);
+        String dependencyKey = dependencyResolver.resolveOriginalGroupKey(originalOffset, writtenTypeName);
 
         // Then
         assertThat(annotationUse.getAnnotationType().getDeclaration()).isNotNull();
@@ -210,8 +213,10 @@ class AnnotationTypeNameResolverTest {
         // Given
         SpoonAstModel parsedModel =
                 parseAstModelFromJavaFixtureResource(INHERITED_EXTERNAL_REPEATABLE_CONTAINER_FIXTURE);
-        int containerSrcOffset = parsedModel.getSrcCode().indexOf("@Owner.Tags");
-        int tagSrcOffset = parsedModel.getSrcCode().indexOf("@Tag(\"a\")");
+        int containerSrcOffset =
+                parsedModel.getUnicodeTranslatedSrcFile().getOriginalSrcCode().indexOf("@Owner.Tags");
+        int tagSrcOffset =
+                parsedModel.getUnicodeTranslatedSrcFile().getOriginalSrcCode().indexOf("@Tag(\"a\")");
         AnnotationDependencyKeyResolver dependencyResolver =
                 new AnnotationDependencyKeyResolver(parsedModel.getCompilationUnit());
         AnnotationSrcGroup originalGroup = parsedModel.getOriginalAnnotationSrcGroups().stream()
@@ -269,17 +274,17 @@ class AnnotationTypeNameResolverTest {
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException("Missing annotated field: " + fieldName));
         CtAnnotation<?> annotationUse = annotatedField.getAnnotations().getFirst();
-        int srcOffset = annotationUse.getPosition().getSourceStart();
+        int originalOffset = annotationUse.getPosition().getSourceStart();
         AnnotationTypeNameResolver resolver = createResolver(localScopeModel.getCompilationUnit());
         AnnotationDependencyKeyResolver dependencyResolver =
                 new AnnotationDependencyKeyResolver(localScopeModel.getCompilationUnit());
 
         // When
-        AnnotationTypeNameResolution typeNameResolution = resolver.resolveAnnotationTypeName(srcOffset, "Tag");
-        String dependencyKey = dependencyResolver.resolveOriginalGroupKey(srcOffset, "Tag");
+        AnnotationTypeNameResolution typeNameResolution = resolver.resolveAnnotationTypeName(originalOffset, "Tag");
+        String dependencyKey = dependencyResolver.resolveOriginalGroupKey(originalOffset, "Tag");
 
         // Then
-        assertScannedUse(localScopeModel, srcOffset);
+        assertScannedUse(localScopeModel, originalOffset);
         assertThat(typeNameResolution.getAnnotationTypeName()).isEqualTo(expectedTypeName);
         assertThat(typeNameResolution.isCanonicalTypeNameConfirmed()).isEqualTo(expectedConfirmation);
         assertThat(dependencyKey).isEqualTo(expectedConfirmation ? expectedTypeName : "?." + expectedTypeName);
@@ -291,16 +296,17 @@ class AnnotationTypeNameResolverTest {
         SpoonAstModel parsedModel = parseAstModelFromJavaFixtureResource(LOCAL_INHERITED_ANNOTATION_FIXTURE);
         String writtenTypeName = "Tag";
         String guessedTypeName = "annotationcontextconfidence.Tag";
-        int srcOffset = parsedModel.getSrcCode().indexOf("@" + writtenTypeName);
-        CtAnnotation<?> annotationUse = requireAnnotationUse(parsedModel, srcOffset);
+        int originalOffset =
+                parsedModel.getUnicodeTranslatedSrcFile().getOriginalSrcCode().indexOf("@" + writtenTypeName);
+        CtAnnotation<?> annotationUse = requireAnnotationUse(parsedModel, originalOffset);
         AnnotationTypeNameResolver resolver = createResolver(parsedModel.getCompilationUnit());
         AnnotationDependencyKeyResolver dependencyResolver =
                 new AnnotationDependencyKeyResolver(parsedModel.getCompilationUnit());
 
         // When
         AnnotationTypeNameResolution typeNameResolution =
-                resolver.resolveAnnotationTypeName(srcOffset, writtenTypeName);
-        String dependencyKey = dependencyResolver.resolveOriginalGroupKey(srcOffset, writtenTypeName);
+                resolver.resolveAnnotationTypeName(originalOffset, writtenTypeName);
+        String dependencyKey = dependencyResolver.resolveOriginalGroupKey(originalOffset, writtenTypeName);
 
         // Then
         // LocalAnnotationBase.Tag is declared in another fixture file; Spoon instead guesses a top-level Tag.
@@ -309,7 +315,7 @@ class AnnotationTypeNameResolverTest {
         assertThat(formatCanonicalTypeName(annotationUse.getAnnotationType())).isEqualTo(guessedTypeName);
         assertThat(annotationUse.getAnnotationType().getPackage().getQualifiedName())
                 .isEqualTo(parsedModel.getCompilationUnit().getDeclaredPackage().getQualifiedName());
-        assertScannedUse(parsedModel, srcOffset);
+        assertScannedUse(parsedModel, originalOffset);
         assertThat(typeNameResolution.getAnnotationTypeName()).isEqualTo(writtenTypeName);
         assertThat(typeNameResolution.isCanonicalTypeNameConfirmed()).isFalse();
         assertThat(dependencyKey).isEqualTo("?." + writtenTypeName);
@@ -330,20 +336,21 @@ class AnnotationTypeNameResolverTest {
             @NonNull String expectedTypeName,
             boolean expectedCanonicalConfirmation) {
         // Given
-        String moduleSrcCode = readClasspathResourceAsString(MODULE_WITH_STATIC_METHOD_IMPORT_FIXTURE)
+        String originalModuleSrcCode = readClasspathResourceAsString(MODULE_WITH_STATIC_METHOD_IMPORT_FIXTURE)
                 .replace("import static java.util.Collections.emptyList;", importDeclaration);
-        SpoonAstModel parsedModel =
-                SpoonParser.parseJavaSrcFile(createSrcFile(moduleSrcCode, Path.of("module-info.java")));
+        SpoonAstModel parsedModel = SpoonParser.parseJavaSrcFile(
+                createUnicodeTranslatedSrcFile(Path.of("module-info.java"), originalModuleSrcCode));
         String writtenTypeName = "Deprecated";
-        int srcOffset = parsedModel.getSrcCode().indexOf("@" + writtenTypeName);
+        int originalOffset =
+                parsedModel.getUnicodeTranslatedSrcFile().getOriginalSrcCode().indexOf("@" + writtenTypeName);
         AnnotationTypeNameResolver resolver = createResolver(parsedModel.getCompilationUnit());
         AnnotationDependencyKeyResolver dependencyResolver =
                 new AnnotationDependencyKeyResolver(parsedModel.getCompilationUnit());
 
         // When
         AnnotationTypeNameResolution typeNameResolution =
-                resolver.resolveAnnotationTypeName(srcOffset, writtenTypeName);
-        String dependencyKey = dependencyResolver.resolveOriginalGroupKey(srcOffset, writtenTypeName);
+                resolver.resolveAnnotationTypeName(originalOffset, writtenTypeName);
+        String dependencyKey = dependencyResolver.resolveOriginalGroupKey(originalOffset, writtenTypeName);
 
         // Then
         assertThat(parsedModel.getCompilationUnit().getImports())
@@ -351,7 +358,7 @@ class AnnotationTypeNameResolverTest {
                 .containsExactly(expectedImportKind);
         assertThat(parsedModel.getCompilationUnit().getDeclaredModule().getAnnotations())
                 .isEmpty();
-        assertScannedUse(parsedModel, srcOffset);
+        assertScannedUse(parsedModel, originalOffset);
         assertThat(typeNameResolution.getAnnotationTypeName()).isEqualTo(expectedTypeName);
         assertThat(typeNameResolution.isCanonicalTypeNameConfirmed()).isEqualTo(expectedCanonicalConfirmation);
         assertThat(dependencyKey).isEqualTo(expectedCanonicalConfirmation ? expectedTypeName : "?." + expectedTypeName);
@@ -362,10 +369,11 @@ class AnnotationTypeNameResolverTest {
     void resolveAnnotationTypeName_nonAnnotationModuleTypeInput_rejectsKnownRuntimeType(
             @NonNull String writtenTypeName) {
         // The source model is valid; supplying a non-annotation name intentionally violates the helper input contract.
-        int srcOffset = moduleModel.getSrcCode().indexOf("@java.lang.Deprecated");
+        int originalOffset =
+                moduleModel.getUnicodeTranslatedSrcFile().getOriginalSrcCode().indexOf("@java.lang.Deprecated");
 
         // When / Then
-        assertThatThrownBy(() -> moduleResolver.resolveAnnotationTypeName(srcOffset, writtenTypeName))
+        assertThatThrownBy(() -> moduleResolver.resolveAnnotationTypeName(originalOffset, writtenTypeName))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageStartingWith(
                         "Expected an annotation declaration, but resolved runtime type java.lang.Thread");
@@ -376,16 +384,17 @@ class AnnotationTypeNameResolverTest {
         // Given
         SpoonAstModel parsedModel = parseAstModelFromJavaFixtureResource(NON_ANNOTATION_SPELLING_COLLISION_FIXTURE);
         String writtenTypeName = "EqualsAndHashCode.Exclude";
-        int srcOffset = parsedModel.getSrcCode().indexOf("@" + writtenTypeName);
-        CtAnnotation<?> annotationUse = requireAnnotationUse(parsedModel, srcOffset);
+        int originalOffset =
+                parsedModel.getUnicodeTranslatedSrcFile().getOriginalSrcCode().indexOf("@" + writtenTypeName);
+        CtAnnotation<?> annotationUse = requireAnnotationUse(parsedModel, originalOffset);
         AnnotationTypeNameResolver resolver = createResolver(parsedModel.getCompilationUnit());
         AnnotationDependencyKeyResolver dependencyResolver =
                 new AnnotationDependencyKeyResolver(parsedModel.getCompilationUnit());
 
         // When
         AnnotationTypeNameResolution typeNameResolution =
-                resolver.resolveAnnotationTypeName(srcOffset, writtenTypeName);
-        String dependencyKey = dependencyResolver.resolveOriginalGroupKey(srcOffset, writtenTypeName);
+                resolver.resolveAnnotationTypeName(originalOffset, writtenTypeName);
+        String dependencyKey = dependencyResolver.resolveOriginalGroupKey(originalOffset, writtenTypeName);
 
         // Then
         assertThat(parsedModel.getCompilationUnit().getDeclaredTypes())
@@ -408,8 +417,10 @@ class AnnotationTypeNameResolverTest {
         // Given
         SpoonAstModel parsedModel = parseAstModelFromJavaFixtureResource(EXTERNAL_REPEATABLE_CONTAINER_FIXTURE);
         String containerTypeName = "annotationexternalcontainer.library.Stamps";
-        int containerSrcOffset = parsedModel.getSrcCode().indexOf("@" + containerTypeName);
-        int stampSrcOffset = parsedModel.getSrcCode().indexOf("@Stamp");
+        int containerSrcOffset =
+                parsedModel.getUnicodeTranslatedSrcFile().getOriginalSrcCode().indexOf("@" + containerTypeName);
+        int stampSrcOffset =
+                parsedModel.getUnicodeTranslatedSrcFile().getOriginalSrcCode().indexOf("@Stamp");
         CtAnnotation<?> containerUse = requireAnnotationUse(parsedModel, containerSrcOffset);
         AnnotationTypeNameResolver resolver = createResolver(parsedModel.getCompilationUnit());
         AnnotationDependencyKeyResolver dependencyResolver =
@@ -464,12 +475,13 @@ class AnnotationTypeNameResolverTest {
     void resolveAnnotationTypeName_qualifiedExternalUseWithMatchingAst_keepsWrittenName() {
         // Given
         String writtenTypeName = "java.lang.Deprecated";
-        int srcOffset = typeModel.getSrcCode().indexOf("@" + writtenTypeName);
-        CtAnnotation<?> annotationUse = requireAnnotationUse(typeModel, srcOffset);
+        int originalOffset =
+                typeModel.getUnicodeTranslatedSrcFile().getOriginalSrcCode().indexOf("@" + writtenTypeName);
+        CtAnnotation<?> annotationUse = requireAnnotationUse(typeModel, originalOffset);
 
         // When
         AnnotationTypeNameResolution typeNameResolution =
-                typeResolver.resolveAnnotationTypeName(srcOffset, writtenTypeName);
+                typeResolver.resolveAnnotationTypeName(originalOffset, writtenTypeName);
 
         // Then
         assertThat(formatCanonicalTypeName(annotationUse.getAnnotationType())).isEqualTo(writtenTypeName);
@@ -485,21 +497,22 @@ class AnnotationTypeNameResolverTest {
     void resolveAnnotationTypeName_qualifiedModuleUseWithoutAst_confirmsRuntimeJavaLangName() {
         // Given
         String writtenTypeName = "java.lang.Deprecated";
-        int srcOffset = moduleModel.getSrcCode().indexOf("@" + writtenTypeName);
+        int originalOffset =
+                moduleModel.getUnicodeTranslatedSrcFile().getOriginalSrcCode().indexOf("@" + writtenTypeName);
         AnnotationDependencyKeyResolver dependencyResolver =
                 new AnnotationDependencyKeyResolver(moduleModel.getCompilationUnit());
 
         // When
         AnnotationTypeNameResolution typeNameResolution =
-                moduleResolver.resolveAnnotationTypeName(srcOffset, writtenTypeName);
-        String dependencyKey = dependencyResolver.resolveOriginalGroupKey(srcOffset, writtenTypeName);
+                moduleResolver.resolveAnnotationTypeName(originalOffset, writtenTypeName);
+        String dependencyKey = dependencyResolver.resolveOriginalGroupKey(originalOffset, writtenTypeName);
 
         // Then
         assertThat(moduleModel.getCompilationUnit().getDeclaredTypes()).isEmpty();
         assertThat(moduleModel.getCompilationUnit().getImports()).isEmpty();
         assertThat(moduleModel.getCompilationUnit().getDeclaredModule().getAnnotations())
                 .isEmpty();
-        assertScannedUse(moduleModel, srcOffset);
+        assertScannedUse(moduleModel, originalOffset);
         assertThat(typeNameResolution).satisfies(annotationTypeNameResolution -> {
             assertThat(annotationTypeNameResolution.getAnnotationTypeName()).isEqualTo(writtenTypeName);
             assertThat(annotationTypeNameResolution.isCanonicalTypeNameConfirmed())
@@ -512,15 +525,16 @@ class AnnotationTypeNameResolverTest {
     void resolveAnnotationTypeName_relativeArrayUseWithoutAst_keepsNonCanonicalSpelling() {
         // Given
         String writtenTypeName = "ExternalOwner.Tag";
-        int srcOffset = typeModel.getSrcCode().indexOf("@" + writtenTypeName);
+        int originalOffset =
+                typeModel.getUnicodeTranslatedSrcFile().getOriginalSrcCode().indexOf("@" + writtenTypeName);
 
         // When
         AnnotationTypeNameResolution typeNameResolution =
-                typeResolver.resolveAnnotationTypeName(srcOffset, writtenTypeName);
+                typeResolver.resolveAnnotationTypeName(originalOffset, writtenTypeName);
 
         // Then
-        assertThat(findAnnotationUse(typeModel, srcOffset)).isEmpty();
-        assertScannedUse(typeModel, srcOffset);
+        assertThat(findAnnotationUse(typeModel, originalOffset)).isEmpty();
+        assertScannedUse(typeModel, originalOffset);
         assertThat(typeNameResolution).satisfies(annotationTypeNameResolution -> {
             assertThat(annotationTypeNameResolution.getAnnotationTypeName())
                     .isEqualTo(writtenTypeName)
@@ -536,18 +550,19 @@ class AnnotationTypeNameResolverTest {
             @NonNull String writtenTypeName) {
         // Given
         SpoonAstModel parsedModel = javaLangOwnerShadowingModel;
-        int srcOffset = parsedModel.getSrcCode().indexOf("@" + writtenTypeName);
+        int originalOffset =
+                parsedModel.getUnicodeTranslatedSrcFile().getOriginalSrcCode().indexOf("@" + writtenTypeName);
         AnnotationTypeNameResolver resolver = createResolver(parsedModel.getCompilationUnit());
         AnnotationDependencyKeyResolver dependencyResolver =
                 new AnnotationDependencyKeyResolver(parsedModel.getCompilationUnit());
 
         // When
         AnnotationTypeNameResolution typeNameResolution =
-                resolver.resolveAnnotationTypeName(srcOffset, writtenTypeName);
-        String dependencyKey = dependencyResolver.resolveOriginalGroupKey(srcOffset, writtenTypeName);
+                resolver.resolveAnnotationTypeName(originalOffset, writtenTypeName);
+        String dependencyKey = dependencyResolver.resolveOriginalGroupKey(originalOffset, writtenTypeName);
 
         // Then
-        assertScannedUse(parsedModel, srcOffset);
+        assertScannedUse(parsedModel, originalOffset);
         assertThat(parsedModel.getCompilationUnit().getImports()).isEmpty();
         assertThat(typeNameResolution.getAnnotationTypeName()).isEqualTo(writtenTypeName);
         assertThat(typeNameResolution.isCanonicalTypeNameConfirmed()).isFalse();
@@ -559,20 +574,22 @@ class AnnotationTypeNameResolverTest {
         // Given
         SpoonAstModel parsedModel = parseAstModelFromJavaFixtureResource(SHADOWED_EXTERNAL_ANNOTATION_FIXTURE);
         String writtenTypeName = "EqualsAndHashCode.Exclude";
-        int srcOffset = parsedModel.getSrcCode().indexOf("@" + writtenTypeName);
-        CtAnnotation<?> annotationUse = requireAnnotationUse(parsedModel, srcOffset);
+        int originalOffset =
+                parsedModel.getUnicodeTranslatedSrcFile().getOriginalSrcCode().indexOf("@" + writtenTypeName);
+        CtAnnotation<?> annotationUse = requireAnnotationUse(parsedModel, originalOffset);
         AnnotationTypeNameResolver resolver = createResolver(parsedModel.getCompilationUnit());
         AnnotationDependencyKeyResolver dependencyResolver =
                 new AnnotationDependencyKeyResolver(parsedModel.getCompilationUnit());
         String directTypeName = "ShadowAnnotationBase.Exclude";
-        int directSrcOffset = parsedModel.getSrcCode().indexOf("@" + directTypeName);
+        int directSrcOffset =
+                parsedModel.getUnicodeTranslatedSrcFile().getOriginalSrcCode().indexOf("@" + directTypeName);
 
         // When
         AnnotationTypeNameResolution typeNameResolution =
-                resolver.resolveAnnotationTypeName(srcOffset, writtenTypeName);
+                resolver.resolveAnnotationTypeName(originalOffset, writtenTypeName);
         AnnotationTypeNameResolution directTypeNameResolution =
                 resolver.resolveAnnotationTypeName(directSrcOffset, directTypeName);
-        String dependencyKey = dependencyResolver.resolveOriginalGroupKey(srcOffset, writtenTypeName);
+        String dependencyKey = dependencyResolver.resolveOriginalGroupKey(originalOffset, writtenTypeName);
         String directDependencyKey = dependencyResolver.resolveOriginalGroupKey(directSrcOffset, directTypeName);
         List<Set<String>> dependencyKeys = dependencyResolver.collectConservativeOrderPreservationGroupKeys(
                 List.of(Set.of(dependencyKey), Set.of(directDependencyKey)));
@@ -601,21 +618,24 @@ class AnnotationTypeNameResolverTest {
     void resolveAnnotationTypeName_simpleModuleUseWithoutAst_resolvesJavaLangName() {
         // Given
         String writtenTypeName = "Deprecated";
-        int srcOffset = simpleModuleModel.getSrcCode().indexOf("@" + writtenTypeName);
+        int originalOffset = simpleModuleModel
+                .getUnicodeTranslatedSrcFile()
+                .getOriginalSrcCode()
+                .indexOf("@" + writtenTypeName);
         AnnotationTypeNameResolver resolver = createResolver(simpleModuleModel.getCompilationUnit());
         AnnotationDependencyKeyResolver dependencyResolver =
                 new AnnotationDependencyKeyResolver(simpleModuleModel.getCompilationUnit());
 
         // When
         AnnotationTypeNameResolution typeNameResolution =
-                resolver.resolveAnnotationTypeName(srcOffset, writtenTypeName);
-        String dependencyKey = dependencyResolver.resolveOriginalGroupKey(srcOffset, writtenTypeName);
+                resolver.resolveAnnotationTypeName(originalOffset, writtenTypeName);
+        String dependencyKey = dependencyResolver.resolveOriginalGroupKey(originalOffset, writtenTypeName);
 
         // Then
         assertThat(simpleModuleModel.getCompilationUnit().getDeclaredModule().getAnnotations())
                 .isEmpty();
         assertThat(simpleModuleModel.getCompilationUnit().getImports()).isEmpty();
-        assertScannedUse(simpleModuleModel, srcOffset);
+        assertScannedUse(simpleModuleModel, originalOffset);
         assertThat(typeNameResolution).satisfies(annotationTypeNameResolution -> {
             assertThat(annotationTypeNameResolution.getAnnotationTypeName()).isEqualTo("java.lang.Deprecated");
             assertThat(annotationTypeNameResolution.isCanonicalTypeNameConfirmed())
@@ -628,23 +648,26 @@ class AnnotationTypeNameResolverTest {
     void resolveAnnotationTypeName_srcQualifiedArrayUseWithoutAst_retainsDeclaredName() {
         // Given
         String writtenTypeName = "annotationmultihop.MultiHopAnnotationBase.Tag";
-        int srcOffset = srcQualifiedArrayModel.getSrcCode().indexOf("@" + writtenTypeName);
+        int originalOffset = srcQualifiedArrayModel
+                .getUnicodeTranslatedSrcFile()
+                .getOriginalSrcCode()
+                .indexOf("@" + writtenTypeName);
         AnnotationTypeNameResolver resolver = createResolver(srcQualifiedArrayModel.getCompilationUnit());
         AnnotationDependencyKeyResolver dependencyResolver =
                 new AnnotationDependencyKeyResolver(srcQualifiedArrayModel.getCompilationUnit());
 
         // When
         AnnotationTypeNameResolution typeNameResolution =
-                resolver.resolveAnnotationTypeName(srcOffset, writtenTypeName);
-        String dependencyKey = dependencyResolver.resolveOriginalGroupKey(srcOffset, writtenTypeName);
+                resolver.resolveAnnotationTypeName(originalOffset, writtenTypeName);
+        String dependencyKey = dependencyResolver.resolveOriginalGroupKey(originalOffset, writtenTypeName);
 
         // Then
         assertThat(SpoonTypeTreeUtils.streamAllTypes(srcQualifiedArrayModel.getCompilationUnit()))
                 .filteredOn(CtType::isAnnotationType)
                 .extracting(srcType -> formatCanonicalTypeName(srcType.getReference()))
                 .contains(writtenTypeName);
-        assertThat(findAnnotationUse(srcQualifiedArrayModel, srcOffset)).isEmpty();
-        assertScannedUse(srcQualifiedArrayModel, srcOffset);
+        assertThat(findAnnotationUse(srcQualifiedArrayModel, originalOffset)).isEmpty();
+        assertScannedUse(srcQualifiedArrayModel, originalOffset);
         assertThat(typeNameResolution).satisfies(annotationTypeNameResolution -> {
             assertThat(annotationTypeNameResolution.getAnnotationTypeName()).isEqualTo(writtenTypeName);
             assertThat(annotationTypeNameResolution.isCanonicalTypeNameConfirmed())
@@ -653,7 +676,7 @@ class AnnotationTypeNameResolverTest {
         // The matching spelling is unconfirmed, so the resolver skips container metadata.
         assertThat(dependencyKey).isEqualTo("?." + writtenTypeName);
         assertThat(srcQualifiedArrayModel.getOriginalAnnotationSrcGroups())
-                .filteredOn(group -> group.getStart() == srcOffset)
+                .filteredOn(group -> group.getStart() == originalOffset)
                 .singleElement()
                 .satisfies(group -> {
                     assertThat(group.getAnnotationSrcFragmentsInSrcOrder()).hasSize(2);
@@ -672,16 +695,17 @@ class AnnotationTypeNameResolverTest {
     void resolveAnnotationTypeName_suffixOfExternalAstName_retainsWrittenName() {
         // Given
         String writtenTypeName = "EqualsAndHashCode.Exclude";
-        int srcOffset = typeModel.getSrcCode().indexOf("@" + writtenTypeName);
-        CtAnnotation<?> annotationUse = requireAnnotationUse(typeModel, srcOffset);
+        int originalOffset =
+                typeModel.getUnicodeTranslatedSrcFile().getOriginalSrcCode().indexOf("@" + writtenTypeName);
+        CtAnnotation<?> annotationUse = requireAnnotationUse(typeModel, originalOffset);
         String boundTypeName = formatCanonicalTypeName(annotationUse.getAnnotationType());
         AnnotationDependencyKeyResolver dependencyResolver =
                 new AnnotationDependencyKeyResolver(typeModel.getCompilationUnit());
 
         // When
         AnnotationTypeNameResolution typeNameResolution =
-                typeResolver.resolveAnnotationTypeName(srcOffset, writtenTypeName);
-        String dependencyKey = dependencyResolver.resolveOriginalGroupKey(srcOffset, writtenTypeName);
+                typeResolver.resolveAnnotationTypeName(originalOffset, writtenTypeName);
+        String dependencyKey = dependencyResolver.resolveOriginalGroupKey(originalOffset, writtenTypeName);
 
         // Then
         assertThat(boundTypeName).isEqualTo("lombok.EqualsAndHashCode.Exclude");
@@ -701,23 +725,24 @@ class AnnotationTypeNameResolverTest {
         SpoonAstModel parsedModel = parseAstModelFromJavaFixtureResource(UNAVAILABLE_SAME_PACKAGE_ANNOTATION_FIXTURE);
         String writtenTypeName = "ImportedOnlyTag";
         String qualifiedTypeName = "annotationimportdependencies.ImportedOnlyTag";
-        int srcOffset = parsedModel.getSrcCode().indexOf("@" + writtenTypeName);
-        CtAnnotation<?> annotationUse = requireAnnotationUse(parsedModel, srcOffset);
+        int originalOffset =
+                parsedModel.getUnicodeTranslatedSrcFile().getOriginalSrcCode().indexOf("@" + writtenTypeName);
+        CtAnnotation<?> annotationUse = requireAnnotationUse(parsedModel, originalOffset);
         AnnotationTypeNameResolver resolver = createResolver(parsedModel.getCompilationUnit());
         AnnotationDependencyKeyResolver dependencyResolver =
                 new AnnotationDependencyKeyResolver(parsedModel.getCompilationUnit());
 
         // When
         AnnotationTypeNameResolution typeNameResolution =
-                resolver.resolveAnnotationTypeName(srcOffset, writtenTypeName);
-        String dependencyKey = dependencyResolver.resolveOriginalGroupKey(srcOffset, writtenTypeName);
+                resolver.resolveAnnotationTypeName(originalOffset, writtenTypeName);
+        String dependencyKey = dependencyResolver.resolveOriginalGroupKey(originalOffset, writtenTypeName);
 
         // Then
         assertThat(parsedModel.getCompilationUnit().getImports()).isEmpty();
         assertThat(annotationUse.getAnnotationType().getDeclaration()).isNull();
         assertThat(annotationUse.getAnnotationType().getPackage().getQualifiedName())
                 .isEqualTo(parsedModel.getCompilationUnit().getDeclaredPackage().getQualifiedName());
-        assertScannedUse(parsedModel, srcOffset);
+        assertScannedUse(parsedModel, originalOffset);
         assertThat(typeNameResolution.getAnnotationTypeName()).isEqualTo(qualifiedTypeName);
         assertThat(typeNameResolution.isCanonicalTypeNameConfirmed()).isFalse();
         assertThat(dependencyKey).isEqualTo("?." + qualifiedTypeName);
@@ -732,13 +757,14 @@ class AnnotationTypeNameResolverTest {
         AnnotationDependencyKeyResolver dependencyResolver =
                 new AnnotationDependencyKeyResolver(parsedModel.getCompilationUnit());
         String writtenTypeName = "Deprecated";
-        int srcOffset = parsedModel.getSrcCode().indexOf("@" + writtenTypeName);
-        CtAnnotation<?> annotationUse = requireAnnotationUse(parsedModel, srcOffset);
+        int originalOffset =
+                parsedModel.getUnicodeTranslatedSrcFile().getOriginalSrcCode().indexOf("@" + writtenTypeName);
+        CtAnnotation<?> annotationUse = requireAnnotationUse(parsedModel, originalOffset);
 
         // When
         AnnotationTypeNameResolution typeNameResolution =
-                resolver.resolveAnnotationTypeName(srcOffset, writtenTypeName);
-        String dependencyKey = dependencyResolver.resolveOriginalGroupKey(srcOffset, writtenTypeName);
+                resolver.resolveAnnotationTypeName(originalOffset, writtenTypeName);
+        String dependencyKey = dependencyResolver.resolveOriginalGroupKey(originalOffset, writtenTypeName);
 
         // Then
         assertThat(parsedModel.getCompilationUnit().getDeclaredPackage().isUnnamedPackage())
@@ -750,10 +776,10 @@ class AnnotationTypeNameResolverTest {
         assertThat(dependencyKey).isEqualTo("?.Deprecated");
     }
 
-    private static void assertScannedUse(SpoonAstModel parsedModel, int srcOffset) {
+    private static void assertScannedUse(SpoonAstModel parsedModel, int originalOffset) {
         assertThat(parsedModel.getOriginalAnnotationSrcGroups().stream()
                         .flatMap(annotationGroup -> annotationGroup.getAnnotationSrcFragmentsInSrcOrder().stream()))
-                .anyMatch(annotationFragment -> annotationFragment.getAnnotationStart() == srcOffset);
+                .anyMatch(annotationFragment -> annotationFragment.getAnnotationStart() == originalOffset);
     }
 
     @NonNull
@@ -767,17 +793,17 @@ class AnnotationTypeNameResolverTest {
     }
 
     @NonNull
-    private static Optional<CtAnnotation<?>> findAnnotationUse(SpoonAstModel parsedModel, int srcOffset) {
+    private static Optional<CtAnnotation<?>> findAnnotationUse(SpoonAstModel parsedModel, int originalOffset) {
         return parsedModel.getCompilationUnit().getDeclaredTypes().stream()
                 .flatMap(srcType -> srcType.getElements(new TypeFilter<CtAnnotation<?>>(CtAnnotation.class)).stream())
                 .filter(annotationUse -> annotationUse.getPosition().isValidPosition()
-                        && annotationUse.getPosition().getSourceStart() == srcOffset)
+                        && annotationUse.getPosition().getSourceStart() == originalOffset)
                 .findFirst();
     }
 
     @NonNull
-    private static CtAnnotation<?> requireAnnotationUse(SpoonAstModel parsedModel, int srcOffset) {
-        return findAnnotationUse(parsedModel, srcOffset)
-                .orElseThrow(() -> new IllegalStateException("No annotation AST use at offset " + srcOffset));
+    private static CtAnnotation<?> requireAnnotationUse(SpoonAstModel parsedModel, int originalOffset) {
+        return findAnnotationUse(parsedModel, originalOffset)
+                .orElseThrow(() -> new IllegalStateException("No annotation AST use at offset " + originalOffset));
     }
 }

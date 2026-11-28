@@ -4,9 +4,10 @@ package io.github.lemon_ant.jharmonizer.core.flow;
 
 import static io.github.lemon_ant.jharmonizer.core.flow.FlowResultUtils.buildFullyOffFileSkippedResult;
 
-import io.github.lemon_ant.jharmonizer.core.files_handler.SrcFile;
+import io.github.lemon_ant.jharmonizer.core.files_handler.OriginalSrcFile;
 import io.github.lemon_ant.jharmonizer.core.formatter.Formatter;
 import io.github.lemon_ant.jharmonizer.core.optout.JHarmonizerOptOutMode;
+import io.github.lemon_ant.jharmonizer.core.preprocessor.UnicodeTranslatedSrcFile;
 import io.github.lemon_ant.jharmonizer.core.sorter.Sorter;
 import io.github.lemon_ant.jharmonizer.core.translator.ParsingResult;
 import io.github.lemon_ant.jharmonizer.core.translator.SpoonModelBuildException;
@@ -85,29 +86,29 @@ public class CheckFailFastFlow extends AbstractSrcProcessingFlow {
      */
     @NonNull
     @Override
-    protected Stream<SrcFile> preCheckSrcFiles(@NonNull Stream<SrcFile> srcFiles) {
+    protected Stream<OriginalSrcFile> preCheckSrcFiles(@NonNull Stream<OriginalSrcFile> srcFiles) {
         return super.preCheckSrcFiles(srcFiles).takeWhile(srcFile -> !stopFlag.get());
     }
 
     /**
      * Processes the source file and returns a result that may signal pipeline stop.
      *
-     * @param srcFile the source file
+     * @param unicodeTranslatedSrcFile the source file
      * @return the result, with {@code stopRequested = true} if a violation was detected
      */
     @NonNull
     @Override
-    FileProcessingResult processSrc(@NonNull SrcFile srcFile) {
+    FileProcessingResult processSrc(@NonNull UnicodeTranslatedSrcFile unicodeTranslatedSrcFile) {
         ParsingResult parsingResult;
         try {
-            parsingResult = SrcAstTranslator.parse(srcFile);
+            parsingResult = SrcAstTranslator.parse(unicodeTranslatedSrcFile);
         } catch (SpoonModelBuildException modelBuildException) {
-            return processSrcWithFormattingOnlyFallback(srcFile, modelBuildException.getMessage());
+            return processSrcWithFormattingOnlyFallback(unicodeTranslatedSrcFile, modelBuildException.getMessage());
         }
         SpoonAstModel parsedSpoonAstModel = parsingResult.getSpoonAstModel();
         if (parsedSpoonAstModel.getOptOuts().hasFileOptOutMode(JHarmonizerOptOutMode.FULLY_OFF)) {
-            return buildFullyOffFileSkippedResult(srcFile, parsingResult, "all harmonization checks");
+            return buildFullyOffFileSkippedResult(unicodeTranslatedSrcFile, parsingResult, "all harmonization checks");
         }
-        return checkSortingThenFormattingIfOrdered(srcFile, parsedSpoonAstModel, parsingResult, true);
+        return checkSortingThenFormattingIfOrdered(unicodeTranslatedSrcFile, parsedSpoonAstModel, parsingResult, true);
     }
 }

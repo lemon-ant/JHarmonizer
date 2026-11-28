@@ -14,7 +14,7 @@ The benchmark:
 
 - uses fixtures from `src/test/resources/test-cases/core/e2e/reorder/**/input/*.java`
   and `src/test/resources/test-cases/core/e2e/regression/**/input/*.java`;
-- parses fixtures once during JMH setup;
+- preprocesses and parses fixtures once during JMH setup;
 - clones each fixture's `CtCompilationUnit` model, preserves its matching model state, and runs
   `SpoonSorter.sortCompilationUnitRecursively(...)` in benchmarked operations;
 - reuses immutable annotation source groups and input text without reparsing Java source.

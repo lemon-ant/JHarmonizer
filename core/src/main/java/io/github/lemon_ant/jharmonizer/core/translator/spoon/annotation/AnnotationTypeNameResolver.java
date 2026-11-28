@@ -94,6 +94,9 @@ final class AnnotationTypeNameResolver {
         }
 
         // 3. Check explicit imports: import library.Tag; @Tag.
+        // TODO(Spoon 11.5.0): With "import library.Deprecated;" and no library on the classpath, Spoon binds
+        // @Deprecated to java.lang.Deprecated. The unresolved import retains the written name, so this lookup
+        // selects library.Deprecated. Recheck whether the annotation-use reference identifies that type on upgrade.
         CanonicalAnnotationTypeNameLookupResult importLookup =
                 resolveCanonicalAnnotationTypeNameFromImports(writtenAnnotationTypeName);
         if (importLookup.isTerminal()) {
@@ -219,6 +222,10 @@ final class AnnotationTypeNameResolver {
         }
         if (compilationUnit.getUnitType() == CtCompilationUnit.UNIT_TYPE.MODULE_DECLARATION) {
             // A module descriptor has no current package that could shadow the implicit JDK import.
+            // TODO(Spoon 11.5.0): For "@Deprecated module m {}", CtModule.getAnnotations() is empty. JDT visits
+            // the module without traversing its annotations, and Spoon's module builder copies only directives
+            // and module properties. Look up the scanned name in the running JDK. Recheck whether Spoon supplies
+            // the annotation and its JDK declaration on upgrade so this use can rely on that binding directly.
             return resolveModuleAnnotationTypeName(writtenAnnotationTypeName);
         }
         if (writtenAnnotationTypeName.indexOf('.') >= 0) {
