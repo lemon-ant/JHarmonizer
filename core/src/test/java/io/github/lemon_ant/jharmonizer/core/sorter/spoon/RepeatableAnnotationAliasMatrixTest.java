@@ -136,6 +136,14 @@ class RepeatableAnnotationAliasMatrixTest {
         }
     }
 
+    @Test
+    void orderPreservationGroupKeys_confirmedDistinctHomonyms_keepsFamiliesDisjoint() {
+        List<AnnotationSrcFragment> originalAnnotations = independentHomonymGroup.getAnnotationSrcFragmentsInSrcOrder();
+        assertThat(originalAnnotations.getFirst().getDescriptor().getOrderPreservationGroupKeys())
+                .doesNotContainAnyElementsOf(
+                        originalAnnotations.get(1).getDescriptor().getOrderPreservationGroupKeys());
+    }
+
     @ParameterizedTest(name = "{index}: {0}")
     @MethodSource("containerAndLeafGroups")
     void orderPreservationGroupKeys_containerAndLeafAliases_sharesDependency(
@@ -146,14 +154,6 @@ class RepeatableAnnotationAliasMatrixTest {
                 .as(description)
                 .containsAnyElementsOf(
                         annotationFragments.getLast().getDescriptor().getOrderPreservationGroupKeys());
-    }
-
-    @Test
-    void orderPreservationGroupKeys_confirmedDistinctHomonyms_keepsFamiliesDisjoint() {
-        List<AnnotationSrcFragment> originalAnnotations = independentHomonymGroup.getAnnotationSrcFragmentsInSrcOrder();
-        assertThat(originalAnnotations.getFirst().getDescriptor().getOrderPreservationGroupKeys())
-                .doesNotContainAnyElementsOf(
-                        originalAnnotations.get(1).getDescriptor().getOrderPreservationGroupKeys());
     }
 
     @NonNull

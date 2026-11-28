@@ -66,7 +66,8 @@ public class JavaUnicodeSourceTranslator {
             precedingBackslashes = translatedCharacter == '\\' ? precedingBackslashes + 1 : 0;
         }
         UnicodeEscapeOffsets escapeOffsets = new UnicodeEscapeOffsets(
-                originalEscapeEndsBuilder.build().toArray(), translatedEscapeEndsBuilder.build().toArray());
+                originalEscapeEndsBuilder.build().toArray(),
+                translatedEscapeEndsBuilder.build().toArray());
         return new UnicodeTranslatedSrcFile(
                 escapeOffsets, originalSrcCode, originalSrcFile.getPath(), translatedSrcCode.toString());
     }

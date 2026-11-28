@@ -20,8 +20,8 @@ import org.junit.jupiter.api.Test;
 class ParseAllJava21FeaturesTest {
     private static final PrinterConfig DEFAULT_PRINTER_CONFIG = new PrinterConfig(true, true, false);
     private static final int ORIGINAL_SOURCE_CODE_LENGTH = 10053;
-    private static final String SAMPLE_ALL_JAVA21_RESOURCE_PATH =
-            "/" + TEST_CASES_DIR + "/core/e2e/reorder/47-java21-default-ordering/input/SampleAllJava21FeaturesList.java";
+    private static final String SAMPLE_ALL_JAVA21_RESOURCE_PATH = "/" + TEST_CASES_DIR
+            + "/core/e2e/reorder/47-java21-default-ordering/input/SampleAllJava21FeaturesList.java";
     private static final String SAMPLE_ALL_JAVA21_ORIGINAL_SRC_CODE =
             TestCaseResourceUtils.readClasspathResourceAsString(SAMPLE_ALL_JAVA21_RESOURCE_PATH);
     private static final Path SAMPLE_ALL_JAVA21_PSEUDO_SOURCE_PATH = Path.of("SampleAllJava21FeaturesList.java");

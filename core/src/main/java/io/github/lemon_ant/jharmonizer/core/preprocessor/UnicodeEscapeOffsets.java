@@ -29,7 +29,7 @@ class UnicodeEscapeOffsets {
      * @param originalEscapeEnds exclusive ends in the original source
      * @param translatedEscapeEnds corresponding exclusive ends in the translated text
      */
-    @SuppressWarnings("PMD.UseVarargs")
+    @SuppressWarnings({"PMD.UseVarargs", "PMD.ArrayIsStoredDirectly"})
     UnicodeEscapeOffsets(int[] originalEscapeEnds, int[] translatedEscapeEnds) {
         this.originalEscapeEnds = originalEscapeEnds;
         this.translatedEscapeEnds = translatedEscapeEnds;

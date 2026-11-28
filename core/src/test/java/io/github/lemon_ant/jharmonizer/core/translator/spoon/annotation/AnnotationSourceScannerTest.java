@@ -205,13 +205,6 @@ class AnnotationSourceScannerTest {
         assertThat(group.getOriginalSrcCode()).isEqualTo(originalAnnotationGroupCode);
     }
 
-    @Test
-    void scan_unterminatedStringArgument_rejectsSource() {
-        assertThatThrownBy(() -> scanAnnotationSrcGroups("@A(\""))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("JDT");
-    }
-
     @ParameterizedTest
     @ValueSource(
             strings = {
@@ -462,6 +455,13 @@ class AnnotationSourceScannerTest {
         assertThat(fragment.getDescriptor().getDeclarationLength()).isEqualTo("@A(\"\"\"\n\\u0061\n\"\"\")".length());
         assertThat(fragment.getDescriptor().getArguments()).isEqualTo("\"\"\"\na\n\"\"\"");
         assertThat(fragment.getOriginalSrcCode()).isEqualTo(originalAnnotation);
+    }
+
+    @Test
+    void scan_unterminatedStringArgument_rejectsSource() {
+        assertThatThrownBy(() -> scanAnnotationSrcGroups("@A(\""))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("JDT");
     }
 
     @Test

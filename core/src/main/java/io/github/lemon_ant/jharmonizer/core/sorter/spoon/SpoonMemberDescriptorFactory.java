@@ -46,6 +46,7 @@ class SpoonMemberDescriptorFactory {
             Map.entry(ModifierKind.PUBLIC, MemberAccess.PUBLIC),
             Map.entry(ModifierKind.PROTECTED, MemberAccess.PROTECTED),
             Map.entry(ModifierKind.PRIVATE, MemberAccess.PRIVATE));
+
     // TODO Map ModifierKind.SEALED and NON_SEALED to their DeclarationModifier counterparts. In Spoon 11.5.0,
     // "sealed interface Shape permits Circle" has SEALED because it restricts its direct subtypes to Circle.
     // "non-sealed class Circle implements Shape" has NON_SEALED because it allows further subclasses.
