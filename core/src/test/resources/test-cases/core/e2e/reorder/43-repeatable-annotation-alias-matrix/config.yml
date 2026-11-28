@@ -7,6 +7,7 @@ formatting:
   blank-line-before-comment: false
   blank-line-between-fields: false
 backups-enabled: false
+annotations-ordering: [ arguments-alpha, declaration-length-asc, name-length-asc, alpha ]
 top-level-types-ordering:
   main-type-first: true
   type-groups: [ [class, interface, enum, annotation, record] ]

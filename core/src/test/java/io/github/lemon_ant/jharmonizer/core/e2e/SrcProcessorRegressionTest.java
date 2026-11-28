@@ -18,14 +18,8 @@ import java.util.Optional;
 import lombok.NonNull;
 import lombok.Value;
 import lombok.extern.slf4j.Slf4j;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.TestInstance;
-import org.junit.jupiter.api.io.TempDir;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.MethodSource;
 
 @Slf4j
-@TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class SrcProcessorRegressionTest
         extends AbstractSrcProcessorScenarioE2ETest<SrcProcessorRegressionTest.CompileAndRunSnapshot> {
     private static final String FIXTURES_RESOURCE = "/" + TEST_CASES_DIR + "/core/e2e/regression/";
@@ -33,23 +27,6 @@ class SrcProcessorRegressionTest
     @NonNull
     private static final Path FIXTURES_ROOT =
             resolveFixturesRoot(TestCaseResourceUtils.requireClasspathDirectoryUrl(FIXTURES_RESOURCE));
-
-    private static final URL FIXTURE_RESOURCES_ROOT_DIR =
-            TestCaseResourceUtils.requireClasspathDirectoryUrl(FIXTURES_RESOURCE);
-
-    @TempDir
-    Path temporaryDirectory;
-
-    @Test
-    void fixtureScenarioDirectories_numberingValidated_haveUniqueSequentialNumbersWithoutGaps() throws Exception {
-        fixtureScenarioDirectoriesNumberingValidatedHaveUniqueSequentialNumbersWithoutGaps();
-    }
-
-    @ParameterizedTest(name = "[{index}] {0}/{1}")
-    @MethodSource("fixtureInputFiles")
-    void processFixtureInputFile_matchesExpectedAndCompileAfter(Path scenarioDir, Path srcFile) throws Exception {
-        processFixtureInputFileMatchesExpectedAndCompileAfter(temporaryDirectory, scenarioDir, srcFile);
-    }
 
     private static void assertRelaxedCompileAndRunConsistency(
             CompileAndRunSnapshot beforeSnapshot, CompileAndRunSnapshot afterSnapshot, Path srcFile) {

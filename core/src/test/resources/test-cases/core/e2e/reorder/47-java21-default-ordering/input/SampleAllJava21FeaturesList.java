@@ -21,7 +21,6 @@ import java.util.Objects;
 import java.util.SequencedCollection;
 import java.util.concurrent.Callable;
 import java.util.function.Function;
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 
 // Annotation declarations
 @Retention(RetentionPolicy.RUNTIME)
@@ -54,7 +53,6 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
  * Designed for exhaustive translator testing
  */
 @SuppressWarnings("PMD")
-@SuppressFBWarnings
 @ClassAnnotation
 @Deprecated(forRemoval = true)
 // IT WAS MOVED TO RESOURCES

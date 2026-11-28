@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Anton Lem <antonlem78@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
-public class TopLevelTypesOrderingFixture {
+
+public interface MainInterfaceFirst {
     public static void main(String[] args) {
         System.out.println(new BetaRecord(1).value()
                 + AlphaUtility.message()
@@ -15,12 +16,26 @@ public class TopLevelTypesOrderingFixture {
     }
 }
 
-enum AlphaKind {
-    TWO
+class AlphaUtility {
+    static String message() {
+        return "ok";
+    }
 }
 
-enum ZetaKind {
-    ONE
+record BetaRecord(int value) {}
+
+class BetaUtility {
+    static String message() {
+        return "beta";
+    }
+}
+
+record GammaRecord(String value) {}
+
+class ZetaUtility {
+    static String message() {
+        return "zeta";
+    }
 }
 
 interface BetaContract {
@@ -31,28 +46,14 @@ interface GammaContract {
     String value();
 }
 
-class BetaUtility {
-    static String message() {
-        return "beta";
-    }
+enum AlphaKind {
+    TWO
 }
 
-class ZetaUtility {
-    static String message() {
-        return "zeta";
-    }
+enum ZetaKind {
+    ONE
 }
-
-@interface ZetaAnnotation {}
 
 @interface AlphaAnnotation {}
 
-record GammaRecord(String value) {}
-
-record BetaRecord(int value) {}
-
-class AlphaUtility {
-    static String message() {
-        return "ok";
-    }
-}
+@interface ZetaAnnotation {}

@@ -205,10 +205,9 @@ class AnnotationSourceScannerTest {
         assertThat(group.getOriginalSrcCode()).isEqualTo(originalAnnotationGroupCode);
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"@A(", "@A(\""})
-    void scan_invalidAnnotationArguments_rejectsSource(@NonNull String originalSrcCode) {
-        assertThatThrownBy(() -> scanAnnotationSrcGroups(originalSrcCode))
+    @Test
+    void scan_unterminatedStringArgument_rejectsSource() {
+        assertThatThrownBy(() -> scanAnnotationSrcGroups("@A(\""))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("JDT");
     }

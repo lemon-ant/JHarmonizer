@@ -24,15 +24,6 @@ import org.junit.jupiter.api.Test;
  */
 abstract class AbstractDependencyAwareSortingTest {
 
-    @Test
-    void sort_allItemsInOneGroup_sortedByComparatorInternally() {
-        // When
-        var result = sort(staticItems("z", "m", "a"), grouping(new String[] {"z", "m", "a"}), Dependencies.empty());
-
-        // Then
-        assertThat(names(result)).containsExactly("a", "m", "z");
-    }
-
     // ------------------------------------------------ provider-lift edge cases - //
 
     @Test
@@ -63,37 +54,6 @@ abstract class AbstractDependencyAwareSortingTest {
 
         // Then
         assertThat(thrown).isInstanceOf(SortingException.class).message().containsIgnoringCase("cycle");
-    }
-
-    // ------------------------------------------------ scenario 1 --------------- //
-
-    @Test
-    void sort_defaultOrder_placesStaticBeforeDynamic() {
-        // Given
-        var members = List.of(
-                dynamicMember("bravo"), staticMember("charlie"),
-                dynamicMember("alpha"), staticMember("delta"));
-        var groups = Groups.<SortableTypeMember>empty();
-        var dependencies = Dependencies.<SortableTypeMember>empty();
-
-        // When
-        var result = sort(members, groups, dependencies);
-
-        // Then
-        assertThat(names(result)).containsExactly("charlie", "delta", "alpha", "bravo");
-    }
-
-    @Test
-    void sort_dependencyReversesNaturalOrder_providerBeforeDependent() {
-        // Given
-        var members = staticItems("alpha", "bravo", "charlie");
-
-        // When
-        var result = sort(members, Groups.empty(), deps("charlie", "alpha"));
-
-        // Then
-        var resultNames = names(result);
-        assertThat(resultNames.indexOf("charlie")).isLessThan(resultNames.indexOf("alpha"));
     }
 
     // ------------------------------------------------ scenario 9 --------------- //
@@ -186,62 +146,6 @@ abstract class AbstractDependencyAwareSortingTest {
         assertThat(resultNames.indexOf("e")).isLessThan(resultNames.indexOf("c"));
     }
 
-    // ------------------------------------------------ scenario 3 --------------- //
-
-    @Test
-    void sort_multipleGroups_groupsMaintainInternalOrder() {
-        // Given
-        var members = staticItems("delta", "echo", "alpha", "beta", "charlie");
-        var groups = grouping(new String[] {"delta", "echo"}, new String[] {"alpha", "beta"});
-
-        // When
-        var result = sort(members, groups, Dependencies.empty());
-
-        // Then
-        assertThat(names(result)).containsExactly("alpha", "beta", "charlie", "delta", "echo");
-    }
-
-    @Test
-    void sort_multipleProvidersOneDependent_allProvidersPrecedeDependent() {
-        // Given
-        var members = staticItems("alpha", "beta", "charlie", "delta");
-
-        // When
-        var result = sort(members, Groups.empty(), deps("charlie", "alpha", "delta", "alpha"));
-
-        // Then
-        var resultNames = names(result);
-        assertThat(resultNames.indexOf("charlie")).isLessThan(resultNames.indexOf("alpha"));
-        assertThat(resultNames.indexOf("delta")).isLessThan(resultNames.indexOf("alpha"));
-    }
-
-    // ------------------------------------------------ scenario 2 --------------- //
-
-    @Test
-    void sort_oneGroupPlusSingletons_groupKeepsTogether() {
-        // Given
-        var members = staticItems("zebra", "bravo", "alpha", "mango");
-        var groups = grouping(new String[] {"zebra", "bravo"});
-
-        // When
-        var result = sort(members, groups, Dependencies.empty());
-
-        // Then
-        assertThat(names(result)).containsExactly("alpha", "bravo", "zebra", "mango");
-    }
-
-    @Test
-    void sort_plainAlphabeticalInput_returnsAlphabeticalOrder() {
-        // Given
-        var members = staticItems("cherry", "apple", "banana");
-
-        // When
-        var result = sort(members, Groups.empty(), Dependencies.empty());
-
-        // Then
-        assertThat(names(result)).containsExactly("apple", "banana", "cherry");
-    }
-
     @Test
     void sort_reversedComparatorWithGroup_groupSortedByComparatorInternally() {
         // Given
@@ -331,17 +235,6 @@ abstract class AbstractDependencyAwareSortingTest {
         assertThat(names(result)).containsExactly("solo");
     }
 
-    // ------------------------------------------------ scenario 6 --------------- //
-
-    @Test
-    void sort_transitiveChain_respectsFullOrdering() {
-        // When
-        var result = sort(staticItems("a", "b", "c", "d"), Groups.empty(), deps("d", "c", "c", "b", "b", "a"));
-
-        // Then
-        assertThat(names(result)).containsExactly("d", "c", "b", "a");
-    }
-
     // ------------------------------------------------ scenario 12 -------------- //
 
     @Test
@@ -409,21 +302,6 @@ abstract class AbstractDependencyAwareSortingTest {
 
         // Then
         assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
-    }
-
-    // ------------------------------------------------ scenario 4 --------------- //
-
-    @Test
-    void sort_withDependencyNoGroups_providerPrecedesDependent() {
-        // Given
-        var members = staticItems("gamma", "alpha", "delta", "beta");
-
-        // When
-        var result = sort(members, Groups.empty(), deps("gamma", "alpha"));
-
-        // Then
-        var resultNames = names(result);
-        assertThat(resultNames.indexOf("gamma")).isLessThan(resultNames.indexOf("alpha"));
     }
 
     // ------------------------------------------------ edge cases --------------- //

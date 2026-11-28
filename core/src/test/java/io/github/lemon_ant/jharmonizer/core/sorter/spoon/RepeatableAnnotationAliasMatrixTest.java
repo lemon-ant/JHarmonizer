@@ -2,8 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package io.github.lemon_ant.jharmonizer.core.sorter.spoon;
 
-import static io.github.lemon_ant.jharmonizer.core.sorter.spoon.SpoonAnnotationSorterTestUtils.findAnnotationOrder;
-import static io.github.lemon_ant.jharmonizer.core.sorter.spoon.SpoonAnnotationSorterTestUtils.sortAnnotationGroups;
 import static io.github.lemon_ant.jharmonizer.core.testutils.SpoonTestCaseUtils.parseAstModelFromJavaFixtureResource;
 import static io.github.lemon_ant.jharmonizer.core.testutils.TestCaseResourceUtils.requireClasspathResourceUrl;
 import static java.util.stream.Collectors.toSet;
@@ -13,9 +11,7 @@ import io.github.lemon_ant.jharmonizer.core.config.unified.AnnotationDescriptor;
 import io.github.lemon_ant.jharmonizer.core.translator.spoon.annotation.AnnotationSrcGroup;
 import io.github.lemon_ant.jharmonizer.core.translator.spoon.annotation.AnnotationSrcGroup.AnnotationSrcFragment;
 import java.net.URL;
-import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
 import lombok.NonNull;
@@ -44,9 +40,6 @@ class RepeatableAnnotationAliasMatrixTest {
 
     @NonNull
     private AnnotationSrcGroup independentHomonymGroup;
-
-    @NonNull
-    private Comparator<AnnotationDescriptor> reverseSourceOrderComparator;
 
     @BeforeAll
     void setUp() {
@@ -89,9 +82,6 @@ class RepeatableAnnotationAliasMatrixTest {
                         .equals(List.of("\"primary-z\"", "\"other-z\"", "\"primary-a\"", "\"other-a\"")))
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException("The matrix fixture has no independent homonym group"));
-        reverseSourceOrderComparator = Comparator.comparing(
-                        AnnotationDescriptor::getArguments, Comparator.nullsFirst(Comparator.<String>naturalOrder()))
-                .thenComparing(AnnotationDescriptor::getName);
     }
 
     @Test
@@ -158,40 +148,12 @@ class RepeatableAnnotationAliasMatrixTest {
                         annotationFragments.getLast().getDescriptor().getOrderPreservationGroupKeys());
     }
 
-    @ParameterizedTest(name = "{index}: {0}")
-    @MethodSource("aliasSpellingPairs")
-    void sort_aliasSpellingPair_preservesRepeatedSourceOrder(
-            @NonNull String description, @NonNull AnnotationSrcGroup annotationGroup) {
-        // When
-        Map<Integer, List<AnnotationSrcFragment>> annotationOrderByGroupSrcStart =
-                sortAnnotationGroups(List.of(annotationGroup), reverseSourceOrderComparator);
-
-        // Then
-        assertThat(findAnnotationOrder(annotationGroup, annotationOrderByGroupSrcStart))
-                .as(description)
-                .containsExactlyElementsOf(annotationGroup.getAnnotationSrcFragmentsInSrcOrder());
-    }
-
     @Test
-    void sort_confirmedDistinctHomonyms_keepsIndependentFamiliesSortable() {
-        // Given
+    void orderPreservationGroupKeys_confirmedDistinctHomonyms_keepsFamiliesDisjoint() {
         List<AnnotationSrcFragment> originalAnnotations = independentHomonymGroup.getAnnotationSrcFragmentsInSrcOrder();
-
-        // When
-        Map<Integer, List<AnnotationSrcFragment>> annotationOrderByGroupSrcStart =
-                sortAnnotationGroups(List.of(independentHomonymGroup), reverseSourceOrderComparator);
-
-        // Then
         assertThat(originalAnnotations.getFirst().getDescriptor().getOrderPreservationGroupKeys())
                 .doesNotContainAnyElementsOf(
                         originalAnnotations.get(1).getDescriptor().getOrderPreservationGroupKeys());
-        assertThat(findAnnotationOrder(independentHomonymGroup, annotationOrderByGroupSrcStart).stream()
-                        .map(AnnotationSrcFragment::getDescriptor)
-                        .filter(annotationDescriptor ->
-                                annotationDescriptor.getName().equals("Tag"))
-                        .map(AnnotationDescriptor::getArguments)
-                        .toList())
-                .containsExactly("\"other-z\"", "\"other-a\"", "\"primary-z\"", "\"primary-a\"");
     }
 
     @NonNull

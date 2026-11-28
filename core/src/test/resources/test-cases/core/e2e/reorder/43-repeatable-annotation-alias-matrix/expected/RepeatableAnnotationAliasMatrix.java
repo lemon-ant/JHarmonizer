@@ -444,9 +444,9 @@ public class RepeatableAnnotationAliasMatrix {
     @Dollar$Owner.Tags$Kinds @annotationaliasmatrix.Dollar$Owner.Tag$Kind("dollar-a")
     int dollarContainerFirst;
 
-    @Tag("primary-z")
     @Other.Tag("other-z")
     @Other.Tag("other-a")
+    @Tag("primary-z")
     @TagOwnerDerived.Tag("primary-a")
     int independentHomonyms;
 
@@ -550,15 +550,15 @@ public class RepeatableAnnotationAliasMatrix {
 
 class TagOwnerBase {
 
-    @Repeatable(Tags.class)
     @Retention(RetentionPolicy.RUNTIME)
+    @Repeatable(Tags.class)
     @Target({ElementType.FIELD, ElementType.TYPE_USE})
     public @interface Tag {
         String value();
     }
 
-    @Repeatable(TagGroups.class)
     @Retention(RetentionPolicy.RUNTIME)
+    @Repeatable(TagGroups.class)
     @Target({ElementType.FIELD, ElementType.TYPE_USE})
     public @interface Tags {
         Tag[] value() default {@Tag("default")};
@@ -588,8 +588,8 @@ class OwnerDerived extends OwnerMid {}
 
 class Dollar$Owner {
 
-    @Repeatable(Tags$Kinds.class)
     @Retention(RetentionPolicy.RUNTIME)
+    @Repeatable(Tags$Kinds.class)
     @Target({ElementType.FIELD, ElementType.TYPE_USE})
     public @interface Tag$Kind {
         String value();
@@ -604,8 +604,8 @@ class Dollar$Owner {
 
 class Other {
 
-    @Repeatable(Tags.class)
     @Retention(RetentionPolicy.RUNTIME)
+    @Repeatable(Tags.class)
     @Target({ElementType.FIELD, ElementType.TYPE_USE})
     public @interface Tag {
         String value();

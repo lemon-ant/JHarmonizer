@@ -80,27 +80,6 @@ class SrcAstTranslatorTest {
     }
 
     @Test
-    void serialize_validSpoonAstModel_returnSerializedCode() {
-        // Given: simple source code
-        String originalSrcCode = "class Demo { void m() {} }";
-        UnicodeTranslatedSrcFile unicodeTranslatedSrcFile =
-                createUnicodeTranslatedSrcFile(Path.of("Demo.java"), originalSrcCode);
-        SpoonAstModel model = SrcAstTranslator.parse(unicodeTranslatedSrcFile).getSpoonAstModel();
-        SpoonPrintingInput printingInput = new SpoonPrintingInput(model, Map.of());
-
-        // When
-        SerializationResult result = SrcAstTranslator.serialize(printingInput, DEFAULT_PRINTER_CONFIG);
-
-        // Then
-        assertThat(result).isNotNull();
-        assertThat(result.getSerializedSrcWithSkippedTypeRanges().getSerializedSrcCode())
-                .contains("class Demo");
-        assertThat(result.getSerializationStatistic().getSerializedCodeLength()).isGreaterThan(0);
-        assertThat(result.getSerializationStatistic().getProcessingTimeInNanos())
-                .isGreaterThan(0);
-    }
-
-    @Test
     void serializedSrcWithSkippedTypeRanges_mutableInputMap_returnsUnmodifiableMap() {
         // Given
         String originalSrcCode = "class Gamma {}";

@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 Anton Lem <antonlem78@gmail.com>
+# SPDX-License-Identifier: Apache-2.0
+formatting:
+  formatter-style: PALANTIR
+  fix-imports: false
+  blank-line-after-type-header: false
+  blank-line-before-comment: false
+  blank-line-between-fields: false
+backups-enabled: false
+type-members-ordering:
+  - name: Members
+    includes: ~.*
+    ordering-rules: alpha
+    keepAccessorsTogether: true

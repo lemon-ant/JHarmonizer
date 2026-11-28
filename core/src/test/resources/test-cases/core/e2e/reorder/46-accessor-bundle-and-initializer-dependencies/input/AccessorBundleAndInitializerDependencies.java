@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package io.github.lemon_ant.jharmonizer.core.sorter.spoon;
 
-public class GroupOrderingRuleComplexFixture {
+public class AccessorBundleAndInitializerDependencies {
 
     private static final int y_provider = 2;
     private static final int w_provider = 1;

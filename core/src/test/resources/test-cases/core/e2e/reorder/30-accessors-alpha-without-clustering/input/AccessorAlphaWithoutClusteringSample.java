@@ -7,6 +7,10 @@ public class AccessorAlphaWithoutClusteringSample {
     private boolean disconnectedNodeAcknowledged;
     private String processorId;
 
+    public String readClientId() {
+        return clientId;
+    }
+
     public boolean isDisconnectedNodeAcknowledged() {
         return disconnectedNodeAcknowledged;
     }

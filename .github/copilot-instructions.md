@@ -473,7 +473,7 @@ SPDX-License-Identifier: Apache-2.0
 
 ### Tooling and libraries
 
-- JUnit 5 is the test runner.
+- Use JUnit Jupiter for tests.
 - AssertJ is the assertion library.
 - Do not use `org.junit.jupiter.api.Assertions.*` in new or updated tests.
 - Prefer ordinary imports over repeated fully qualified names in test code.
@@ -491,6 +491,9 @@ SPDX-License-Identifier: Apache-2.0
 - If similar fragments appear in more than one test, or are likely to be reused, extract them into a shared test utility
   class.
 - Re-run this reuse analysis when adding tests, refactoring tests, and during cleanup passes.
+- Compare tests and fixtures by their input conditions, observable expectations, and the regression each can detect.
+  Before removing a duplicate, identify its remaining coverage and transfer any unique assertion. Keep distinct boundary
+  cases even when their expected output or code path coincides.
 - Before adding a scenario test, trace the existing runner's fixture discovery, configuration loading, compilation,
   output comparison, and repeated-processing checks.
 - Express source-output scenarios through the existing E2E fixtures before adding Java test methods:
@@ -664,7 +667,7 @@ SPDX-License-Identifier: Apache-2.0
 ### Temporary files and formatting
 
 - Tests must not write into `src/test/resources`.
-- Use `@TempDir` (JUnit 5) or write into `target/`.
+- Use `@TempDir` (JUnit Jupiter) or write into `target/`.
 - Avoid inserting empty lines between closely related constant declarations.
 - Use a blank line only to separate semantic groups.
 - Keep `// Given` immediately after the opening brace.
@@ -677,14 +680,14 @@ SPDX-License-Identifier: Apache-2.0
 - Prefer Stream API when it makes the flow clearer.
 - Keep helpers small and single-purpose.
 
-### JUnit 5 visibility rules
+### JUnit Jupiter visibility rules
 
-JUnit 5 discovers test and lifecycle methods through reflection and does not require `public` visibility.
+JUnit Jupiter discovers test and lifecycle methods through reflection and does not require `public` visibility.
 
-- JUnit 5 test classes should use package-private visibility by default (no access modifier).
-- JUnit 5 test methods annotated with `@Test`, `@ParameterizedTest`, `@RepeatedTest`, `@TestFactory`, or `@TestTemplate`
+- JUnit Jupiter test classes should use package-private visibility by default (no access modifier).
+- Test methods annotated with `@Test`, `@ParameterizedTest`, `@RepeatedTest`, `@TestFactory`, or `@TestTemplate`
   should use package-private visibility by default.
-- JUnit 5 lifecycle methods annotated with `@BeforeEach`, `@AfterEach`, `@BeforeAll`, or `@AfterAll` should use
+- Lifecycle methods annotated with `@BeforeEach`, `@AfterEach`, `@BeforeAll`, or `@AfterAll` should use
   package-private visibility by default.
 - `@Nested` test classes should use package-private visibility by default.
 - Helper methods, constants, and helper nested classes that are only used inside one test class must remain `private`.

@@ -4,10 +4,10 @@
 @LongerName
 @Short("abcdefghijklmnopqrstuvwxyz")
 @Bee
-@Ax
+@Zx
 class AlphabeticalAnnotationOrdering {}
 
-@interface Ax {}
+@interface Zx {}
 
 @interface Bee {}
 

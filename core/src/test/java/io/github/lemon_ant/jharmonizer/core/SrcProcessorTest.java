@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package io.github.lemon_ant.jharmonizer.core;
 
+import static io.github.lemon_ant.jharmonizer.core.flow.FileProcessingStatus.CHECKED;
 import static io.github.lemon_ant.jharmonizer.core.flow.FileProcessingStatus.REORDERED;
 import static io.github.lemon_ant.jharmonizer.core.testutils.TestCaseResourceUtils.TEST_CASES_DIR;
 import static io.github.lemon_ant.jharmonizer.core.testutils.TestCaseResourceUtils.requireClasspathResourceUrl;
@@ -65,17 +66,14 @@ class SrcProcessorTest {
         public class Sample {}
         interface Alpha {}
         """;
-    private static final URL SAMPLE_ALL_JAVA21_RESOURCE_URL = TestCaseResourceUtils.requireClasspathResourceUrl(
-            "/" + TEST_CASES_DIR + "/core/translator/valid/SampleAllJava21FeaturesList.java");
 
     @TempDir
     Path temporaryDirectory;
 
     @Test
-    void processSources_alreadyReorderedFile_checkFailFastFlowCompletesWithoutExceptions() throws Exception {
+    void processSources_checkAfterReorderOnSameProcessor_reportsCheckedFile() throws Exception {
         // Given
-        String originalSrcCode = TestCaseResourceUtils.readClasspathResourceAsString(SAMPLE_ALL_JAVA21_RESOURCE_URL);
-        Path javaFilePath = writeJavaFile(temporaryDirectory, "SampleAllJava21FeaturesList.java", originalSrcCode);
+        writeJavaFile(temporaryDirectory, "Sample.java", "class Sample{int z;int a;}");
         SrcProcessor srcProcessor = new SrcProcessor();
         srcProcessor.processSources(temporaryDirectory, INCLUDE_ALL_JAVA_FILES, EXCLUDE_NO_FILES, FlowType.REORDER);
 
@@ -85,8 +83,7 @@ class SrcProcessorTest {
 
         // Then
         assertThat(result.isSuccess()).isTrue();
-        String finalSrcCode = Files.readString(javaFilePath, StandardCharsets.UTF_8);
-        assertThat(finalSrcCode).isNotBlank();
+        assertThat(result.getStatistics().getStatusCounts()).containsEntry(CHECKED, 1L);
     }
 
     @Test
@@ -492,21 +489,6 @@ class SrcProcessorTest {
     }
 
     @Test
-    void processSources_singleJavaFile_reorderFlowRewritesFile() throws Exception {
-        // Given
-        String originalSrcCode = TestCaseResourceUtils.readClasspathResourceAsString(SAMPLE_ALL_JAVA21_RESOURCE_URL);
-        Path javaFilePath = writeJavaFile(temporaryDirectory, "SampleAllJava21FeaturesList.java", originalSrcCode);
-        SrcProcessor srcProcessor = new SrcProcessor();
-
-        // When
-        srcProcessor.processSources(temporaryDirectory, INCLUDE_ALL_JAVA_FILES, EXCLUDE_NO_FILES, FlowType.REORDER);
-        String processedSrcCode = Files.readString(javaFilePath, StandardCharsets.UTF_8);
-
-        // Then
-        assertThat(processedSrcCode).isNotBlank().isNotEqualTo(originalSrcCode);
-    }
-
-    @Test
     void processSources_unexpectedPerFileRuntimeError_logsErrorAndContinuesOtherFiles() throws Exception {
         // Given
         Path brokenJavaFilePath = writeJavaFile(
@@ -686,7 +668,7 @@ class SrcProcessorTest {
             if (flowType != FlowType.REORDER) {
                 assertThat(statistics.getTotalFormattingTimeNanos()).isZero();
                 assertThat(collectLogMessages(listAppender))
-                        .contains("Detected formatting violations in:", "@Ax", "@LongerName");
+                        .contains("Detected formatting violations in:", "@Bee", "@LongerName");
                 assertThat(Files.readString(srcPath, StandardCharsets.UTF_8)).isEqualTo(originalSrcCode);
             }
         }

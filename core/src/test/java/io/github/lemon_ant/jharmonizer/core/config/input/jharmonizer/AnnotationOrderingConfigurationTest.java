@@ -63,12 +63,6 @@ class AnnotationOrderingConfigurationTest {
                 .isNegative();
     }
 
-    @Test
-    void loadDefault_annotationCriteria_usesArgumentAlphabetAsFinalCriterion() {
-        assertThat(defaultConfig.getAnnotationOrderingRules())
-                .containsExactly(DECLARATION_LENGTH_ASC, NAME_LENGTH_ASC, ALPHA, ARGUMENTS_ALPHA);
-    }
-
     @ParameterizedTest
     @ValueSource(strings = {"unknown.yml", "null-entry.yml", "object.yml"})
     void loadFlexible_invalidAnnotationCriterion_rejectsConfiguration(@NonNull String fixture) {

@@ -11,7 +11,6 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 import com.fasterxml.jackson.databind.exc.InvalidNullException;
 import com.fasterxml.jackson.databind.exc.MismatchedInputException;
 import com.fasterxml.jackson.databind.exc.ValueInstantiationException;
-import io.github.lemon_ant.jharmonizer.core.config.input.jharmonizer.model.FormatterStyle;
 import io.github.lemon_ant.jharmonizer.core.config.input.jharmonizer.model.JHarmonizerConfig;
 import io.github.lemon_ant.jharmonizer.core.config.input.jharmonizer.model.JHarmonizerFlexibleConfig;
 import io.github.lemon_ant.jharmonizer.core.config.input.jharmonizer.model.JHarmonizerOrderingRule;
@@ -224,26 +223,6 @@ class JHarmonizerConfigLoaderTest {
                 .containsExactly(JHarmonizerTypeKind.ANNOTATION);
         assertThat(topLevelTypesOrdering.getOrderingRules())
                 .containsExactly(JHarmonizerOrderingRule.VISIBILITY_DESC, JHarmonizerOrderingRule.ALPHA);
-    }
-
-    @Test
-    void loadFrom_validDefaultConfig_returnsParsedConfigRoot() {
-        // When
-        JHarmonizerConfig jharmonizerConfig = JHarmonizerConfigLoader.loadDefault();
-
-        // Then
-        assertThat(jharmonizerConfig).isNotNull();
-        JHarmonizerTopLevelTypesOrdering topLevelTypesOrdering = jharmonizerConfig.getTopLevelTypesOrdering();
-        assertThat(topLevelTypesOrdering).isNotNull();
-        assertThat(topLevelTypesOrdering.isMainTypeFirst()).isTrue();
-        assertThat(topLevelTypesOrdering.getTopLevelTypeSelectors()).isNotEmpty();
-        topLevelTypesOrdering
-                .getTopLevelTypeSelectors()
-                .forEach(entry -> assertThat(entry.getTypeKinds()).isNotEmpty());
-        assertThat(topLevelTypesOrdering.getOrderingRules())
-                .containsExactly(JHarmonizerOrderingRule.VISIBILITY_DESC, JHarmonizerOrderingRule.ALPHA);
-        assertThat(jharmonizerConfig.getFormatting().isFixImports()).isTrue();
-        assertThat(jharmonizerConfig.getFormatting().getFormatterStyle()).isEqualTo(FormatterStyle.PALANTIR);
     }
 
     @Nested

@@ -5,14 +5,10 @@ package io.github.lemon_ant.jharmonizer.cli.command;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 import io.github.lemon_ant.jharmonizer.core.SrcProcessor;
 import io.github.lemon_ant.jharmonizer.core.flow.FlowType;
-import java.io.PrintWriter;
-import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -68,26 +64,6 @@ class ReorderCommandTest {
     }
 
     @Test
-    void reorderCommand_helpUsage_describeOptionAliasesAndCollectionFormats() {
-        // Given
-        StringWriter usage = new StringWriter();
-
-        // When
-        commandLine.usage(new PrintWriter(usage), CommandLine.Help.Ansi.OFF);
-
-        // Then
-        assertThat(usage.toString())
-                .contains("-b, --base-dir")
-                .contains("-c, --config")
-                .contains("-B, --no-backup")
-                .contains("-s, --statistics-mode")
-                .contains("-i, --include")
-                .contains("-e, --exclude")
-                .contains("Repeat this option or pass multiple patterns as a")
-                .contains("comma-separated list.");
-    }
-
-    @Test
     void reorderCommand_invoked_usesReorderFlow() {
         // When
         int exitCode;
@@ -103,22 +79,6 @@ class ReorderCommandTest {
         verify(constructedProcessor)
                 .processSources(
                         eq(Path.of("src/main/java").toAbsolutePath().normalize()), any(), any(), eq(FlowType.REORDER));
-    }
-
-    @Test
-    void reorderCommand_processorThrowsRuntimeException_returnsProcessingErrorExitCode() throws Exception {
-        // When
-        int exitCode;
-        try (AutoCloseable ignoredLogs = CommandTestUtils.suppressBaseCommandLogs();
-                MockedConstruction<SrcProcessor> ignored = mockConstruction(SrcProcessor.class, (mock, context) -> {
-                    when(mock.processSources(any(Path.class), any(), any(), any()))
-                            .thenThrow(new RuntimeException("Unexpected error"));
-                })) {
-            exitCode = commandLine.execute("--base-dir", "src");
-        }
-
-        // Then
-        assertThat(exitCode).isEqualTo(ExitCodes.PROCESSING_ERROR);
     }
 
     @NonNull

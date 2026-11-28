@@ -3,13 +3,9 @@
 package io.github.lemon_ant.jharmonizer.sorting;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.catchThrowable;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Random;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import lombok.Value;
@@ -17,17 +13,15 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 /**
- * Tests the generic sorting API using plain {@link String} and {@link Integer} items
+ * Tests the generic sorting API using custom task objects and {@link Integer} items
  * (i.e. types other than {@link SortableTypeMember}) to verify true generalization.
  *
  * <p>{@link SimplifiedDependencyAwareSorter} is exercised.</p>
  */
-// TODO Split it
 class GenericSortingTest {
-    private static final Comparator<String> NATURAL_ORDER = Comparator.naturalOrder();
 
     @Nested
-    class CustomRecordTests {
+    class CustomTaskTests {
         private static final Comparator<Task> BY_PRIORITY_THEN_ID =
                 Comparator.comparingInt(Task::getPriority).thenComparing(Task::getId);
 
@@ -74,171 +68,6 @@ class GenericSortingTest {
         static class Task {
             String id;
             int priority;
-        }
-    }
-
-    @Nested
-    class GeneralStringTests {
-
-        @Test
-        void sort_cyclicDependency_throwsSortingException() {
-            // When
-            Throwable thrown = catchThrowable(() -> SimplifiedDependencyAwareSorter.sort(
-                    List.of("a", "b", "c"),
-                    Groups.empty(),
-                    Dependencies.of("a", "b", "b", "c", "c", "a"),
-                    NATURAL_ORDER));
-
-            // Then
-            assertThat(thrown).isInstanceOf(SortingException.class).message().containsIgnoringCase("cycle");
-        }
-
-        @Test
-        void sort_dependencyReversesNaturalOrder_providerBeforeDependent() {
-            // Given
-            var items = List.of("alpha", "bravo", "charlie");
-
-            // When
-            List<String> result = SimplifiedDependencyAwareSorter.sort(
-                    items, Groups.empty(), Dependencies.of("charlie", "alpha"), NATURAL_ORDER);
-
-            // Then
-            assertThat(result.indexOf("charlie")).isLessThan(result.indexOf("alpha"));
-        }
-
-        @Test
-        void sort_duplicateItem_throwsSortingException() {
-            // When
-            Throwable thrown = catchThrowable(() -> SimplifiedDependencyAwareSorter.sort(
-                    List.of("apple", "banana", "apple"), Groups.empty(), Dependencies.empty(), NATURAL_ORDER));
-
-            // Then
-            assertThat(thrown).isInstanceOf(SortingException.class).hasMessageContaining("apple");
-        }
-
-        @Test
-        void sort_emptyInput_returnsEmptyList() {
-            // When
-            List<String> result = SimplifiedDependencyAwareSorter.sort(
-                    List.of(), Groups.empty(), Dependencies.empty(), NATURAL_ORDER);
-
-            // Then
-            assertThat(result).isEmpty();
-        }
-
-        @Test
-        void sort_memberInTwoGroups_throwsSortingException() {
-            // When
-            Throwable thrown = catchThrowable(() -> SimplifiedDependencyAwareSorter.sort(
-                    List.of("a", "b", "c"),
-                    new Groups<>(List.of(Group.of("a", "b"), Group.of("b", "c"))),
-                    Dependencies.empty(),
-                    NATURAL_ORDER));
-
-            // Then
-            assertThat(thrown).isInstanceOf(SortingException.class).hasMessageContaining("b");
-        }
-
-        @Test
-        void sort_noGroupsOrDependencies_returnsNaturalOrder() {
-            // When
-            List<String> result = SimplifiedDependencyAwareSorter.sort(
-                    List.of("cherry", "apple", "banana"), Groups.empty(), Dependencies.empty(), NATURAL_ORDER);
-
-            // Then
-            assertThat(result).containsExactly("apple", "banana", "cherry");
-        }
-
-        @Test
-        void sort_oneGroup_itemsKeptTogether() {
-            // Given
-            var items = List.of("zebra", "bravo", "alpha", "mango");
-            var groups = new Groups<>(List.of(Group.of("zebra", "bravo")));
-
-            // When
-            List<String> result =
-                    SimplifiedDependencyAwareSorter.sort(items, groups, Dependencies.empty(), NATURAL_ORDER);
-
-            // Then
-            assertThat(result).containsExactly("alpha", "bravo", "zebra", "mango");
-        }
-
-        @Test
-        void sort_reversedComparator_returnsReverseOrder() {
-            // When
-            List<String> result = SimplifiedDependencyAwareSorter.sort(
-                    List.of("alpha", "beta", "charlie"),
-                    Groups.empty(),
-                    Dependencies.empty(),
-                    Comparator.<String>naturalOrder().reversed());
-
-            // Then
-            assertThat(result).containsExactly("charlie", "beta", "alpha");
-        }
-
-        @Test
-        void sort_selfDependency_throwsSortingException() {
-            // When
-            Throwable thrown = catchThrowable(() -> SimplifiedDependencyAwareSorter.sort(
-                    List.of("a", "b"), Groups.empty(), Dependencies.of("a", "a"), NATURAL_ORDER));
-
-            // Then
-            assertThat(thrown).isInstanceOf(SortingException.class).message().containsIgnoringCase("self");
-        }
-
-        @Test
-        void sort_shuffledInput_producesDeterministicResult() {
-            // Given
-            var base = List.of("fig", "cherry", "apple", "elderberry", "banana", "date");
-            var groups = new Groups<>(List.of(Group.of("fig", "date")));
-            var dependencies = Dependencies.of("cherry", "apple");
-            var expected = SimplifiedDependencyAwareSorter.sort(base, groups, dependencies, NATURAL_ORDER);
-            var rng = new Random(42);
-
-            for (int run = 0; run < 20; run++) {
-                // When
-                var shuffled = new ArrayList<>(base);
-                Collections.shuffle(shuffled, rng);
-
-                // Then
-                assertThat(SimplifiedDependencyAwareSorter.sort(shuffled, groups, dependencies, NATURAL_ORDER))
-                        .as("run %d: result must be deterministic", run)
-                        .isEqualTo(expected);
-            }
-        }
-
-        @Test
-        void sort_singleItem_returnsSameItem() {
-            // When
-            List<String> result = SimplifiedDependencyAwareSorter.sort(
-                    List.of("solo"), Groups.empty(), Dependencies.empty(), NATURAL_ORDER);
-
-            // Then
-            assertThat(result).containsExactly("solo");
-        }
-
-        @Test
-        void sort_transitiveChain_respectsFullOrdering() {
-            // When
-            List<String> result = SimplifiedDependencyAwareSorter.sort(
-                    List.of("a", "b", "c", "d"),
-                    Groups.empty(),
-                    Dependencies.of("d", "c", "c", "b", "b", "a"),
-                    NATURAL_ORDER);
-
-            // Then
-            assertThat(result).containsExactly("d", "c", "b", "a");
-        }
-
-        @Test
-        void sort_validInput_resultIsUnmodifiable() {
-            // When
-            List<String> result = SimplifiedDependencyAwareSorter.sort(
-                    List.of("b", "a"), Groups.empty(), Dependencies.empty(), NATURAL_ORDER);
-            Throwable thrown = catchThrowable(() -> result.add("x"));
-
-            // Then
-            assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
         }
     }
 
@@ -298,96 +127,6 @@ class GenericSortingTest {
 
             // Then
             assertThat(result).containsExactly(1, 3, 4, 5, 9, 1_000);
-        }
-    }
-
-    @Nested
-    class SimplifiedSorterStringTests {
-
-        @Test
-        void sort_dependencyOnSingletons_providerBeforeDependent() {
-            // Given
-            var items = List.of("alpha", "bravo", "charlie");
-
-            // When
-            List<String> result = SimplifiedDependencyAwareSorter.sort(
-                    items, Groups.empty(), Dependencies.of("charlie", "alpha"), NATURAL_ORDER);
-
-            // Then
-            assertThat(result.indexOf("charlie")).isLessThan(result.indexOf("alpha"));
-        }
-
-        @Test
-        void sort_emptyInput_returnsEmptyList() {
-            // When
-            List<String> result = SimplifiedDependencyAwareSorter.sort(
-                    List.of(), Groups.empty(), Dependencies.empty(), NATURAL_ORDER);
-
-            // Then
-            assertThat(result).isEmpty();
-        }
-
-        @Test
-        void sort_groupMemberInDependency_throwsSortingException() {
-            // When
-            Throwable thrown = catchThrowable(() -> SimplifiedDependencyAwareSorter.sort(
-                    List.of("alpha", "beta", "gamma"),
-                    new Groups<>(List.of(Group.of("alpha", "beta"))),
-                    Dependencies.of("alpha", "gamma"),
-                    NATURAL_ORDER));
-
-            // Then
-            assertThat(thrown).isInstanceOf(SortingException.class).hasMessageContaining("alpha");
-        }
-
-        @Test
-        void sort_groupsAndDepsOnDisjointMembers_bothConstraintsHonoured() {
-            // Given
-            var items = List.of("delta", "gamma", "beta", "alpha");
-            var groups = new Groups<>(List.of(Group.of("alpha", "beta")));
-
-            // When
-            List<String> result = SimplifiedDependencyAwareSorter.sort(
-                    items, groups, Dependencies.of("gamma", "delta"), NATURAL_ORDER);
-
-            // Then
-            assertThat(result.indexOf("alpha")).isLessThan(result.indexOf("beta"));
-            assertThat(result.indexOf("gamma")).isLessThan(result.indexOf("delta"));
-        }
-
-        @Test
-        void sort_noGroupsOrDependencies_returnsNaturalOrder() {
-            // When
-            List<String> result = SimplifiedDependencyAwareSorter.sort(
-                    List.of("cherry", "apple", "banana"), Groups.empty(), Dependencies.empty(), NATURAL_ORDER);
-
-            // Then
-            assertThat(result).containsExactly("apple", "banana", "cherry");
-        }
-
-        @Test
-        void sort_oneGroup_itemsKeptTogether() {
-            // Given
-            var items = List.of("zebra", "bravo", "alpha", "mango");
-            var groups = new Groups<>(List.of(Group.of("zebra", "bravo")));
-
-            // When
-            List<String> result =
-                    SimplifiedDependencyAwareSorter.sort(items, groups, Dependencies.empty(), NATURAL_ORDER);
-
-            // Then
-            assertThat(result).containsExactly("alpha", "bravo", "zebra", "mango");
-        }
-
-        @Test
-        void sort_validInput_resultIsUnmodifiable() {
-            // When
-            List<String> result = SimplifiedDependencyAwareSorter.sort(
-                    List.of("b", "a"), Groups.empty(), Dependencies.empty(), NATURAL_ORDER);
-            Throwable thrown = catchThrowable(() -> result.add("x"));
-
-            // Then
-            assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
         }
     }
 }

@@ -95,23 +95,6 @@ class CheckFailFastFlowIntegrationTest {
     }
 
     @Test
-    void processStream_firstViolationDetected_returnsStopRequestedResult() {
-        // Given
-        CheckFailFastFlow flow = createFlow();
-        OriginalSrcFile originalSrcFile =
-                createSrcFile("class BViolation { int z; int a; }", Path.of("B_Violation.java"));
-
-        // When
-        FileProcessingResult fileProcessingResult =
-                flow.processStream(Stream.of(originalSrcFile)).findFirst().orElseThrow();
-
-        // Then
-        assertThat(fileProcessingResult.isStopRequested()).isTrue();
-        assertThat(fileProcessingResult.getFileProcessingStatus()).isEqualTo(FileProcessingStatus.REORDERED);
-        assertThat(fileProcessingResult.getMemberRelocations()).isNotEmpty();
-    }
-
-    @Test
     void processStream_fullyOffOptOut_returnsSkippedResultWithNoStopRequested() {
         // Given
         CheckFailFastFlow flow = createFlow();
@@ -141,7 +124,10 @@ class CheckFailFastFlowIntegrationTest {
 
         // Then
         assertThat(fileProcessingResults).hasSize(1);
-        assertThat(fileProcessingResults.getFirst().isStopRequested()).isTrue();
+        FileProcessingResult violation = fileProcessingResults.getFirst();
+        assertThat(violation.isStopRequested()).isTrue();
+        assertThat(violation.getFileProcessingStatus()).isEqualTo(FileProcessingStatus.REORDERED);
+        assertThat(violation.getMemberRelocations()).isNotEmpty();
     }
 
     @NonNull

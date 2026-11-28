@@ -165,10 +165,10 @@ mvn test
 All tests are in `src/test/java/io/github/lemon_ant/jharmonizer/sorting/` and cover:
 
 **`AbstractDependencyAwareSortingTest`** (shared base, exercised via `SimplifiedDependencyAwareSorterTest`):
-- Plain sorting with `DEFAULT_ORDER` (STATIC before DYNAMIC, each group by name)
+- Mixed STATIC and DYNAMIC keys within a group
 - Custom comparator overload
-- Group handling, including single and multiple groups
-- Dependency ordering, including transitive and diamond-shaped graphs
+- Empty groups and a custom comparator within a group
+- Provider chains with shared or already emitted providers
 - Error cases such as cycles, duplicate names, invalid group membership
 - Determinism checks across input permutations
 - Large-input sanity/performance-oriented scenarios
@@ -176,11 +176,11 @@ All tests are in `src/test/java/io/github/lemon_ant/jharmonizer/sorting/` and co
 **`SimplifiedDependencyAwareSorterTest`** — adds validation tests specific to the mutual-exclusivity constraint (group
 member used as provider or dependent raises `SortingException`).
 
-**`GenericSortingTest`** — exercises the API with plain `String` and `Integer` items to verify true generalization.
+**`GenericSortingTest`** — checks numeric ordering and sorting custom task objects by priority and ID.
 
 **`JsonDrivenSortingTest`** (integration tests from JSON files, count grows as cases are added):
 
-Each test case lives in `src/test/resources/cases/<name>/` with two files:
+Each test case lives in `src/test/resources/test-cases/<name>/` with two files:
 
 | File | Contents |
 |------|----------|
@@ -195,24 +195,14 @@ Example `input.json` fragment:
     {"name": "alpha", "numeration": "STATIC"},
     {"name": "beta",  "numeration": "DYNAMIC"}
   ],
-  "groups": [["alpha"]],
+  "groups": [],
   "dependencies": [{"provider": "alpha", "dependent": "beta"}]
 }
 ```
 
-Running the test prints a readable table for each case:
-```
-=== 10-complex-mix ===
-Complex mix: three groups, four singletons...
-  Input items : [zulu:STATIC, yankee:STATIC, xray:STATIC, whiskey:STATIC, ...]
-  Groups      : [[zulu, xray], [whiskey, victor], ...]
-  Dependencies: [xray->victor, whiskey->sierra, romeo->papa]
-  Expected    : [quebec, romeo, papa, xray, zulu, ...]
-  Actual (simplified): [quebec, romeo, papa, xray, zulu, ...]
-```
-
-To **add a new test case** simply create a new sub-directory under `cases/` with the
-two JSON files — no code changes required.
+The runner checks the complete output order for each graph with disjoint groups and dependency endpoints.
+It skips the stored examples with overlapping groups and dependencies. The sorter rejects those inputs, and
+`SimplifiedDependencyAwareSorterTest` checks both grouped providers and grouped dependents.
 
 ---
 

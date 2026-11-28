@@ -248,6 +248,9 @@ class SpoonAnnotationSorterTest {
 
         // Then
         assertThat(descendingReplacementCodes).isNotEqualTo(ascendingReplacementCodes);
+        assertThat(repeatedAscendingOrders.keySet())
+                .isSubsetOf(
+                        sourceGroups.stream().map(AnnotationSrcGroup::getStart).toList());
         assertThat(repeatedAscendingOrders).isEqualTo(ascendingOrders);
         assertThat(sourceGroups.stream()
                         .map(group -> renderAnnotationGroup(group, repeatedAscendingOrders))
@@ -288,23 +291,6 @@ class SpoonAnnotationSorterTest {
                         originalAnnotations.get(1),
                         originalAnnotations.get(2),
                         originalAnnotations.get(0));
-    }
-
-    @Test
-    void sort_scannedGroups_rendersSortedReplacementFromSelectedOrder() {
-        // When
-        Map<Integer, List<AnnotationSrcFragment>> annotationOrderByGroupSrcStart =
-                SpoonAnnotationSorter.sort(sourceGroups, Set.of(), Comparator.comparing(AnnotationDescriptor::getName));
-
-        // Then
-        assertThat(annotationOrderByGroupSrcStart).isNotEmpty();
-        assertThat(sourceGroups.stream()
-                        .map(group -> renderAnnotationGroup(group, annotationOrderByGroupSrcStart))
-                        .toList())
-                .containsExactlyElementsOf(expectedReplacementCodes);
-        assertThat(annotationOrderByGroupSrcStart.keySet())
-                .isSubsetOf(
-                        sourceGroups.stream().map(AnnotationSrcGroup::getStart).toList());
     }
 
     @Test

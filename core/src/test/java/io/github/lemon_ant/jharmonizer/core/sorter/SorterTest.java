@@ -76,6 +76,20 @@ class SorterTest {
     }
 
     @Test
+    void sortCompilationUnitRecursively_onlyTopLevelTypesReordered_reportsDeclarationChange() {
+        SpoonAstModel model = SpoonParser.parseJavaSrcFile(
+                createUnicodeTranslatedSrcFile(Path.of("MainType.java"), "class Helper {} public class MainType {}"));
+
+        // When
+        SpoonSorter.SpoonSortingResult result = defaultSpoonSorter.sortCompilationUnitRecursively(model);
+
+        // Then
+        assertThat(result.isAnnotationsReordered()).isFalse();
+        assertThat(result.isMembersReordered()).isTrue();
+        assertThat(result.isReordered()).isTrue();
+    }
+
+    @Test
     void sort_annotationOnlyChanges_returnsNoMemberRelocations() {
         SpoonAstModel model = SpoonParser.parseJavaSrcFile(createUnicodeTranslatedSrcFile(
                 Path.of("AnnotationOnlyRelocation.java"),
@@ -193,21 +207,6 @@ class SorterTest {
                 .forEach(relocation -> assertThatThrownBy(
                                 () -> relocation.getRelocatedMembers().clear())
                         .isInstanceOf(UnsupportedOperationException.class));
-    }
-
-    @Test
-    void sort_orderedDeclarations_returnsNoMemberRelocations() {
-        SpoonAstModel model = SpoonParser.parseJavaSrcFile(
-                createUnicodeTranslatedSrcFile(Path.of("OrderedDeclarations.java"), "class OrderedDeclarations {}"));
-
-        // When
-        SortingResult result = defaultSorter.sort(model);
-
-        // Then
-        assertThat(result.getMemberRelocations()).isEmpty();
-        assertThat(result.isAnnotationsReordered()).isFalse();
-        assertThat(result.isMembersReordered()).isFalse();
-        assertThat(result.isReordered()).isFalse();
     }
 
     @Test
@@ -338,6 +337,7 @@ class SorterTest {
             SortingResult result = new Sorter(annotationConfig).sort(parsedModel);
 
             // Then
+            assertThat(result.getMemberRelocations()).isEmpty();
             assertThat(result.isAnnotationsReordered()).isFalse();
             assertThat(result.isMembersReordered()).isFalse();
             assertThat(result.isReordered()).isFalse();
