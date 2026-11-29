@@ -13,10 +13,11 @@ SPDX-License-Identifier: Apache-2.0
 - Start new or substantially revised algorithm guides with the main flow diagram. Show observable examples of protected
   behavior before implementation details. Name stages for the complete operation and explain short diagram labels and
   intermediate selections in the text. Account for early returns so examples reach the transitions they illustrate.
-- In sorting guides, distinguish comparator criteria from dependency constraints. In lookup guides, define name
-  components and distinguish the lookup outcome from the returned value.
-- Explain framework limitations with concrete inputs and observed behavior. Identify conditions introduced only by a
-  test.
+- When an algorithm uses a name made up of several parts, define those parts. In sorting guides, distinguish
+  comparator criteria from dependency constraints. In lookup guides, distinguish the lookup outcome from the
+  returned value.
+- To explain a parser or framework limitation, show the source snippet that was parsed and describe the observed
+  behavior. State which conditions, if any, were introduced only by the test.
 
 ## Annotation lookup and ordering
 

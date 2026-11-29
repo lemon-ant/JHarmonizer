@@ -19,9 +19,9 @@ SPDX-License-Identifier: Apache-2.0
 - Correct missing, ambiguous, or outdated rules in their owning instruction files in the same task. Keep the
   repository-wide rules in `.github/copilot-instructions.md` aligned with this file and self-contained for Copilot.
 - When shortening a rule, keep its scope, mandatory actions, exact values, and exceptions explicit.
-- Verify disputed framework, plugin, or tool behavior against official documentation before changing code. If a
-  request conflicts with the documented behavior, explain the conflict in review, propose the documented alternative,
-  and prefer that alternative.
+- Verify disputed claims about a framework, plugin, or tool against its official documentation before changing code.
+  If a review comment or user request conflicts with the documentation or with established behavior, explain
+  the conflict in review. Propose and prefer an alternative consistent with the official documentation.
 
 ## Repository workflow
 
@@ -140,8 +140,9 @@ This licensing policy is mandatory for all tracked files in the repository.
 - Name variables for their domain role, maps for their values and keys (such as `srcPathsByModule`), and ordered
   collections for the order that matters. Reserve sorted-order names for sequences already sorted by the comparator.
   Document each level of a nested collection and the scope of one call, such as per-item or file-wide data.
-- Name helpers and carriers for their operations and entities. Use a domain-specific prefix only for a domain-specific
-  contract. A collection helper's name should identify what it collects.
+- Name helpers for their operations and data carriers for the entities they represent. A helper or data-carrier type's
+  name must make its purpose clear when imported and used outside its enclosing class. Use a domain-specific prefix
+  only for a domain-specific contract. A collection helper's name should identify what it collects.
 - Reserve `get*` for conventional getters. Start behavior names with clear verbs such as `collect`, `merge`, `parse`,
   or `render`. Replace ambiguous `toXxx` names when a precise verb fits. Invert and rename boolean helpers if every
   caller negates them.
@@ -282,13 +283,15 @@ These conventions apply to tests in every Maven module.
 
 - Prefer production parsers, converters, compilers, and factories over test-only reimplementations. When adding,
   refactoring, or cleaning up tests, search for existing shared test utilities before copying code. Extract repeated
-  or reusable fragments into small, single-purpose helpers in shared test utility classes.
+  or reusable fragments into shared test utility classes.
+- Keep every test helper small and single-purpose, including private helpers used by only one test.
 - Compare tests and fixtures by input conditions, observable expectations, and regressions detected. Before removing a
   duplicate, identify its remaining coverage and transfer unique assertions. Keep distinct boundary conditions even
   when their output or execution path coincides.
-- Exercise test utilities through their unit and integration test callers. If a helper warrants dedicated tests,
-  simplify it or move the logic into production. Prefer Lombok `@NonNull` for null checks on non-private parameters
-  over `Objects.requireNonNull(...)`.
+- Do not add a test whose sole purpose is to test a test-only utility class or helper method. Exercise these helpers
+  through the unit and integration tests that use them. If a helper warrants dedicated tests, simplify it or move
+  the logic into production. Prefer Lombok `@NonNull` for null checks on non-private parameters over
+  `Objects.requireNonNull(...)`.
 - Use assertions for the test contract and expected results. Utility methods must never call `fail(...)` or use
   assertions for control flow. Throw descriptive exceptions for setup failures, using `IllegalArgumentException` for
   invalid input, `IllegalStateException` for unexpected state, and `UncheckedIOException` for I/O failures.

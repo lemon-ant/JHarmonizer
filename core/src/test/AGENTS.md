@@ -10,8 +10,8 @@ SPDX-License-Identifier: Apache-2.0
   `reorder/` for reordering, `printer/` for printing, and `regression/` for regressions. Each scenario has
   `input/<Name>.java`, `expected/<Name>.java`, and `config.yml`. Regression scenarios may omit the config.
 - The runner discovers input/expected pairs, loads the scenario configuration, compiles original and processed sources,
-  compares the full output, and reruns processing in `CHECK_FAIL_FAST` mode to check the fixed point. An identical
-  expected file needs no separate compilation.
+  compares the full output, and reruns processing in `CHECK_FAIL_FAST` mode to check the fixed point. Do not invoke
+  the compiler again in a scenario test or separately compile an expected file identical to the processed output.
 - To test a whitespace or line-ending variant, start with an existing fixture, change only the whitespace needed
   for that case, and reuse the same processing assertions.
 - For a formatter test that checks a rewrite, use valid Java input whose formatting differs from the expected output.
