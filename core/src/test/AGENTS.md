@@ -4,25 +4,16 @@ SPDX-License-Identifier: Apache-2.0
 -->
 # Core tests and fixtures
 
-## Source-processing scenarios
-
-- Express source-to-output changes as numbered scenarios under `src/test/resources/test-cases/core/e2e/`. Use
-  `reorder/` for reordering, `printer/` for printing, and `regression/` for regressions. Each scenario has
-  `input/<Name>.java`, `expected/<Name>.java`, and `config.yml`. Regression scenarios may omit the config.
-- The runner discovers input/expected pairs, loads the scenario configuration, compiles original and processed sources,
-  compares the full output, and reruns processing in `CHECK_FAIL_FAST` mode to check the fixed point. Do not invoke
-  the compiler again in a scenario test or separately compile an expected file identical to the processed output.
-- To test a whitespace or line-ending variant, start with an existing fixture, change only the whitespace needed
-  for that case, and reuse the same processing assertions.
-- For a formatter test that checks a rewrite, use valid Java input whose formatting differs from the expected output.
-- When testing the order of declarations within one group, prefer several declarations of the same kind. Choose inputs
-  that exercise secondary ordering criteria such as visibility or alphabetical order where applicable.
-- The source-output runner cannot check source offsets, immutable result state, virtual sources, or invalid helper
-  inputs. Cover those contracts in direct Java tests.
-
-## Fixture resources
-
-- Read fixture resources with `TestCaseResourceUtils`.
-- When testing JHarmonizer's built-in defaults, load the embedded `default-config.yml` through the production
-  configuration loader. Do not duplicate the default configuration in a test fixture or inline YAML.
-- Maven compiles `**/valid/**/*.java` under `src/test/resources/test-cases/` in the `compile-java-test-cases` execution.
+- Add source-to-output tests as numbered scenarios under `src/test/resources/test-cases/core/e2e/`. Use `reorder/`
+  for sorting, `printer/` for source layout, and `regression/` for regressions. Pair `input/<Name>.java` with
+  `expected/<Name>.java` and add `config.yml`. Regression scenarios may omit the config.
+- Reuse the runner's compilation, full-output comparison, and `CHECK_FAIL_FAST` check on the processed output.
+  Do not invoke the compiler again in a scenario test or separately compile an identical expected file.
+- For whitespace or line-ending variants, transform just those characters in an existing fixture and reuse its
+  processing assertions. For formatter rewrites, use valid Java whose formatting differs from the expected output.
+- For sorting within one group, prefer several declarations of the same kind. Exercise secondary criteria such as
+  visibility or alphabetical order where applicable.
+- Use direct Java tests for contracts that a pair of source files cannot express, such as source offsets, immutable
+  result state, virtual sources, or invalid helper inputs. Read fixtures through `TestCaseResourceUtils`.
+- When testing built-in defaults, load the embedded `default-config.yml` through the production configuration loader.
+  Do not copy the defaults into a fixture or inline YAML.

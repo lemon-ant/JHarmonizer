@@ -4,25 +4,20 @@ SPDX-License-Identifier: Apache-2.0
 -->
 # Technical guides
 
-- When describing Spoon APIs or model identity, distinguish the source file from its parsed model. Describe source
-  positions as ranges or offsets reported by Spoon. Distinguish those positions from actual source boundaries and
-  source-text rewrites.
-
 ## Algorithm guides
 
-- Start new or substantially revised algorithm guides with the main flow diagram. Show observable examples of protected
-  behavior before implementation details. Name stages for the complete operation and explain short diagram labels and
-  intermediate selections in the text. Account for early returns so examples reach the transitions they illustrate.
-- When an algorithm uses a name made up of several parts, define those parts. In sorting guides, distinguish
-  comparator criteria from dependency constraints. In lookup guides, distinguish the lookup outcome from the
-  returned value.
-- To explain a parser or framework limitation, show the source snippet that was parsed and describe the observed
-  behavior. State which conditions, if any, were introduced only by the test.
+- Open a new or substantially revised guide with the main flow diagram. Show the behavior to preserve with concrete
+  examples before discussing implementation. Choose inputs that reach the illustrated stages past any early returns.
+- Name each stage for its complete operation. Explain abbreviated diagram labels and intermediate selections in the
+  accompanying text. Define the parts of any name the algorithm interprets.
+- In sorting guides, distinguish comparator criteria from dependency constraints. For lookups, distinguish the outcome
+  of the search from the returned value.
+- Illustrate a parser or framework limitation with the source snippet actually parsed and the observed behavior.
+  Identify any conditions introduced only by the test.
 
 ## Annotation lookup and ordering
 
-- Distinguish enclosing types, the initial lookup type, and the current lookup type. Reserve "scope" for Java name
-  visibility.
-- Document the ordering limitation for a defaulted annotation container when the source does not declare the repeatable
-  relationship. A local container declaration alone does not establish that relationship. Include the available sorting
-  opt-out.
+- When explaining annotation lookup, distinguish the enclosing types, the initial lookup type, and the type currently
+  being searched. Reserve "scope" for Java name visibility.
+- Explain the ordering limitation for defaulted annotation containers when the source file omits the repeatable
+  relationship. Show why declaring the container alone is insufficient and include the sorting opt-out.

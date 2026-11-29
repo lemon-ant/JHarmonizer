@@ -4,6 +4,5 @@ SPDX-License-Identifier: Apache-2.0
 -->
 # Shared utilities
 
-- Keep generic raw source-offset and whitespace operations in `SrcCodeUtils`.
-- Cache public top-level `java.lang` types once in `RuntimeTypeUtils`. Inspect runtime types without initialization
-  or loading application dependencies.
+- When extending runtime `java.lang` lookups, reuse one index of public top-level types across source files.
+  Inspect types without initializing classes or loading application dependencies.

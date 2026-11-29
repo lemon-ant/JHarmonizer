@@ -4,33 +4,23 @@ SPDX-License-Identifier: Apache-2.0
 -->
 # Sorting
 
-- Sort each freshly parsed shared AST only once per flow. Claim its shared `CtCompilationUnit` before the first
-  attempt, including unchanged and failed attempts. Model views and clones of consumed units must not reset the claim.
-- Return sorting data and metadata. Keep printer dependencies and printing-input construction outside sorting.
-  Both `SpoonSorter.SpoonSortingResult` and public `SortingResult` retain `sortedSpoonAstModel`, the supplied context
-  after in-place AST sorting, beside the separate sorted-order map. Forward the nested result's model through the
-  facade without copying the parsed model to attach sorting output.
-- Detect final-order changes while collecting sorted output after grouping and dependency repair. Avoid a second
-  traversal of the completed AST. Compute detailed member-relocation diagnostics only when declarations changed and
-  the caller requests the report.
-- Return the requested diagnostics and independent `membersReordered` and `annotationsReordered` flags.
-  `membersReordered` covers Spoon declaration order, including top-level types. Derive `annotationsReordered` from
-  non-emptiness of the sorted-order map and `isReordered()` from the OR of the two flags.
-- Retain the existing read-only sorted annotation-order map and fragment lists directly. `SortingResult` retains an
-  unmodifiable view of the member-relocation list.
+- Route every sorting entry point through the same one-attempt check on the shared `CtCompilationUnit`, before
+  changing the AST. Reject a second attempt even if the first failed or made no changes. An alternate model view
+  or a clone taken after that attempt must not allow a retry.
+- When extending a sorting result, return the same working AST. Pass additional ordering data separately and leave
+  printer setup to the caller.
+- Detect changes while collecting the final order after grouping and dependency repair. Track declaration moves
+  (including top-level types) independently of annotation moves. Compute detailed member relocations only when a
+  declaration moved and the caller requested the report.
 
 ## Annotation order
 
-- Keep annotation groups in file order. Sort annotations only within their own group. Leave the parsed group's
-  original list of annotations and its gaps unchanged.
-- When annotations change order, store the existing fragments in their new order in
-  `sortedAnnotationSrcFragmentsByGroupSrcStart`, keyed by the group's original start offset. Omit groups whose
-  order stays the same. Sorting must not analyze source text, rebuild groups, or prepare gap text.
-- Preserve relative source order for repeated annotation identities, including visible occurrences nested in explicit
-  containers. Resolve identities across written qualifications. Confirmed distinct types sharing a simple name remain
-  independently sortable. Different qualified spellings alone do not prove distinct nested types because inherited
-  owner aliases can denote the same annotation.
-- If a pair sharing a simple name cannot be distinguished, including unresolved short names and wildcard/static
-  imports, preserve its relative order. Continue sorting independent annotations in the same group without warnings.
-- Use repeatable metadata from declarations in the current source file as additional dependency evidence, including
-  defaulted containers. Continue sorting when external metadata is unavailable.
+- Keep annotation groups in file order. Reorder only within a group and leave its original fragments and gaps
+  intact. For each changed group, return its original start offset and the new sequence of existing fragments.
+  Omit unchanged groups and leave all text layout to the printer.
+- Preserve the relative order of uses of the same annotation type, including uses nested in explicit containers.
+  Different written qualifications can denote the same inherited type. For annotations sharing a simple name,
+  reorder them independently only when their identities are known to differ.
+- Use repeatable relationships declared in the current file to protect order even when a container value is
+  defaulted. If external metadata is unavailable, preserve the order of ambiguous pairs and continue sorting
+  independent annotations without warnings.
