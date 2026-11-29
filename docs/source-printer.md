@@ -146,4 +146,4 @@ The printer fixtures check complete output, compilation, and repeated processing
 [type-use fixture][type-use-fixture] includes both cases. See [annotation type resolution](annotation-type-resolution.md)
 for the role of Spoon references when confirming annotation identities.
 
-[type-use-fixture]: ../core/src/test/resources/test-cases/core/e2e/printer/scenarios/18-annotation-language-constructs/input/TypeUseAnnotationOrdering.java
+[type-use-fixture]: ../core/src/test/resources/test-cases/core/e2e/printer/18-annotation-language-constructs/input/TypeUseAnnotationOrdering.java

@@ -36,7 +36,7 @@ class SpoonPrinterBoundaryIntegrationTest {
     @BeforeAll
     void setUp() {
         fixtureSrcCode = readClasspathResourceAsString(
-                "/test-cases/core/e2e/printer/scenarios/05-combined-boundaries/input/BoundarySample.java");
+                "/test-cases/core/e2e/printer/05-combined-boundaries/input/BoundarySample.java");
     }
 
     @ParameterizedTest(name = "{0}, original trailing line terminators: {2}")

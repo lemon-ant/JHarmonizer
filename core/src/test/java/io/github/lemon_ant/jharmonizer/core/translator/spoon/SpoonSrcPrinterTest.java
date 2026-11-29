@@ -28,7 +28,7 @@ class SpoonSrcPrinterTest {
 
     @NonNull
     private static final URL HEADER_SPACING_FIXTURE = requireClasspathResourceUrl(
-            "/test-cases/core/e2e/printer/scenarios/13-blank-line-header/input/PrinterConfigBlankLineAfterTypeHeaderEnabledScenario.java");
+            "/test-cases/core/e2e/printer/13-blank-line-header/input/PrinterConfigBlankLineAfterTypeHeaderEnabledScenario.java");
 
     @NonNull
     private final PrinterConfig printerConfig = new PrinterConfig(true, true, false);
@@ -40,7 +40,7 @@ class SpoonSrcPrinterTest {
     void serializeCompilationUnit_interleavedSourcesAndConfigurations_keepsResultsIndependent() {
         // Given
         String originalSrcCode = readClasspathResourceAsString(
-                "/test-cases/core/e2e/printer/scenarios/05-combined-boundaries/input/BoundarySample.java");
+                "/test-cases/core/e2e/printer/05-combined-boundaries/input/BoundarySample.java");
         SpoonAstModel model = SpoonParser.parseJavaSrcFile(
                 createUnicodeTranslatedSrcFile(Path.of("BoundarySample.java"), originalSrcCode));
         SpoonPrintingInput printingInput = new SpoonPrintingInput(model, Map.of());
@@ -95,7 +95,7 @@ class SpoonSrcPrinterTest {
     void serializeCompilationUnit_virtualFooterComment_preservesFooterAcrossRepeatedSerialization(
             @NonNull String fileName, int trailingTerminators) {
         // Given
-        String fixtureRoot = "/test-cases/core/e2e/printer/scenarios/08-footer-comments/";
+        String fixtureRoot = "/test-cases/core/e2e/printer/08-footer-comments/";
         String originalSrcCode =
                 readClasspathResourceAsString(fixtureRoot + "input/" + fileName).stripTrailing()
                         + "\n".repeat(trailingTerminators);

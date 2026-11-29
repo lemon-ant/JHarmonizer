@@ -29,7 +29,7 @@ The core E2E runner discovers each `input/*.java` under the numbered scenarios i
 `expected/<filename>`. It checks the initial `CHECK_FAIL_FAST` result against whether a rewrite is expected, runs
 `REORDER`, verifies that `CHECK_FAIL_FAST` succeeds on the processed file, and compares the complete output text.
 
-- `reorder/` covers ordering and whole-file processing. `printer/scenarios/` covers source boundaries and layout.
+- `reorder/` covers ordering and whole-file processing. `printer/` covers source boundaries and layout.
   Both suites require the original and processed Java to compile with `javac --release 21` and run a detected
   `public static void main` before and after processing, requiring exit code zero. Parameterized printer tests use
   the same runner for line endings, indentation and end-of-file variants.

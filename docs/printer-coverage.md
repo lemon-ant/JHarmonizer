@@ -28,7 +28,7 @@ after top-level type reordering.
 ## Fixture structure
 
 Printer scenarios live under
-[`core/src/test/resources/test-cases/core/e2e/printer/scenarios/`](../core/src/test/resources/test-cases/core/e2e/printer/scenarios/).
+[`core/src/test/resources/test-cases/core/e2e/printer/`](../core/src/test/resources/test-cases/core/e2e/printer/).
 Each numbered directory contains `input/`, `expected/`, and `config.yml`. The shared runner
 discovers inputs and matches expectations by filename; adding a scenario requires no Java method.
 `CHECK_FAIL_FAST` processes the rendered output through sorting, serialization and formatting

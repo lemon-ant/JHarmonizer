@@ -17,7 +17,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class SrcPrinterE2ETest extends AbstractCompilableSrcProcessorE2ETest {
-    private static final String FIXTURES = "/test-cases/core/e2e/printer/scenarios/";
+    private static final String FIXTURES = "/test-cases/core/e2e/printer/";
 
     @NonNull
     private static final Path FIXTURES_ROOT =

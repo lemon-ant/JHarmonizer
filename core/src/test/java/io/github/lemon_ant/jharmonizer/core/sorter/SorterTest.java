@@ -44,7 +44,7 @@ import spoon.reflect.declaration.CtTypeMember;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class SorterTest {
     private static final URL COMPLEX_TYPES_FIXTURE = requireClasspathResourceUrl(
-            "/test-cases/core/e2e/printer/scenarios/11-default-complex-types/input/DefaultConfigComplexTypesScenario.java");
+            "/test-cases/core/e2e/printer/11-default-complex-types/input/DefaultConfigComplexTypesScenario.java");
     private static final URL DISABLED_ANNOTATIONS_CONFIG =
             requireClasspathResourceUrl("/test-cases/core/e2e/reorder/34-annotations-disabled/config.yml");
     private static final URL DISABLED_ANNOTATIONS_FIXTURE = requireClasspathResourceUrl(
@@ -236,7 +236,7 @@ class SorterTest {
         void setUp() {
             annotationConfig =
                     overrideDefaultConfig(parseFlexibleUnifiedConfigFromClasspathResource(requireClasspathResourceUrl(
-                            "/test-cases/core/e2e/printer/scenarios/18-annotation-language-constructs/config.yml")));
+                            "/test-cases/core/e2e/printer/18-annotation-language-constructs/config.yml")));
         }
 
         @ParameterizedTest
@@ -253,7 +253,7 @@ class SorterTest {
         void sort_annotationLanguageConstructs_detectsSorting(@NonNull String fileName) {
             // Given
             SpoonAstModel parsedModel = parseAstModelFromJavaFixtureResource(requireClasspathResourceUrl(
-                    "/test-cases/core/e2e/printer/scenarios/18-annotation-language-constructs/input/" + fileName));
+                    "/test-cases/core/e2e/printer/18-annotation-language-constructs/input/" + fileName));
 
             // When
             SortingResult result = new Sorter(annotationConfig).sort(parsedModel);

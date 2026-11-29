@@ -28,7 +28,7 @@ class SpoonParserTest {
 
     @NonNull
     private static final URL TYPE_USE_ANNOTATIONS = requireClasspathResourceUrl(
-            "/test-cases/core/e2e/printer/scenarios/18-annotation-language-constructs/input/TypeUseAnnotationOrdering.java");
+            "/test-cases/core/e2e/printer/18-annotation-language-constructs/input/TypeUseAnnotationOrdering.java");
 
     @Test
     void buildSpoonAstModel_launcherBuildFails_wrapsWithSpoonModelBuildException() throws Exception {

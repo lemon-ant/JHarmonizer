@@ -45,11 +45,11 @@ class SpoonAnnotationSorterTest {
     private static final URL EXTERNAL_INHERITED_ALIASES = requireClasspathResourceUrl(
             "/test-cases/core/sorter/spoon/invalid/ExternalInheritedAnnotationAliases.java");
     private static final URL FIXTURE = requireClasspathResourceUrl(
-            "/test-cases/core/e2e/printer/scenarios/17-annotation-fragments/input/AnnotationFragmentPreservation.java");
+            "/test-cases/core/e2e/printer/17-annotation-fragments/input/AnnotationFragmentPreservation.java");
     private static final URL GROUP_EXPECTED = requireClasspathResourceUrl(
-            "/test-cases/core/e2e/printer/scenarios/21-annotation-group-gaps/expected/AnnotationGroupGapPreservation.java");
+            "/test-cases/core/e2e/printer/21-annotation-group-gaps/expected/AnnotationGroupGapPreservation.java");
     private static final URL GROUP_INPUT = requireClasspathResourceUrl(
-            "/test-cases/core/e2e/printer/scenarios/21-annotation-group-gaps/input/AnnotationGroupGapPreservation.java");
+            "/test-cases/core/e2e/printer/21-annotation-group-gaps/input/AnnotationGroupGapPreservation.java");
     private static final URL PARTIALLY_RESOLVED_ALIASES = requireClasspathResourceUrl(
             "/test-cases/core/sorter/spoon/invalid/PartiallyResolvedAnnotationAliases.java");
     private static final URL UNAVAILABLE_BINDINGS =
