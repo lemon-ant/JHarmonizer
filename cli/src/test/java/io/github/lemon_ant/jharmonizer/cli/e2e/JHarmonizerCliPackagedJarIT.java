@@ -257,6 +257,7 @@ class JHarmonizerCliPackagedJarIT {
                 .as(result.toString())
                 .contains("Usage: jharmonizer " + command)
                 .contains("-b, --base-dir")
+                .contains("-c, --config")
                 .contains("-B, --no-backup")
                 .contains("-s, --statistics-mode")
                 .contains("-i, --include")

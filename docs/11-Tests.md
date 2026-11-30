@@ -5,45 +5,38 @@ SPDX-License-Identifier: Apache-2.0
 
 # Testing strategy
 
-Tests are organized to mirror the production package layout under
-`io.github.lemon_ant.jharmonizer.core.*` and are run by JUnit 5 with AssertJ for
-assertions. Test conventions (naming, structure, fixtures, helpers) are documented in
-[`AGENTS.md`](../AGENTS.md) and the matching Copilot instructions; the rules in this
-file are deliberately scoped to which categories of tests exist and how they are
-arranged.
+Maven Surefire runs JUnit Jupiter tests in each module. Test classes follow the production package layout and use
+AssertJ for assertions. Repository conventions cover naming, structure and fixture ownership. [AGENTS.md](../AGENTS.md)
 
 ## Categories
 
-### Unit tests
+### Unit and integration tests
 
-Per-class tests under `core/src/test/java/...` (`<ProductionClassName>Test`). They
-cover the building blocks in isolation:
-
-- configuration: `config/`, `config/compiled/`, `config/input/`, `config/unified/`;
-- file scanning: `files_handler/`;
-- parser: `translator/spoon/`;
-- sorter: `sorter/`, `sorter/spoon/`, `sorter/spoon/dependency_graph/`;
-- formatter: `formatter/`;
-- diff: `diff/`;
-- flows: `flow/`;
-- opt-out resolution: `optout/`;
-- statistics: `processing_stat/`.
+- `core` tests individual configuration, parser, sorter, printer, formatter and reporting contracts. Integration tests
+  also check results that rendered Java alone cannot show, such as source offsets, skip ranges, status flags, logged
+  diagnostics, backups and fail-fast behavior across files.
+- `dependency-aware-sorting` tests sorting contracts with in-memory objects and comparators. Its JSON runner compares
+  the item sequence against an explicit expected order for graphs supported by the simplified sorter.
+- `cli` tests command behavior in process. Maven Failsafe also runs the shaded JAR in a separate JVM against temporary
+  project copies, checking its packaging, exit codes, output and changes to project files.
+- `maven-plugin` tests its Mojo classes and runs projects under `src/it/` through Maven Invoker. Each project declares
+  the Maven goals to execute and the expected build outcome. Its verification script checks the build log or files.
 
 ### End-to-end / regression tests
 
-End-to-end tests live in `core/src/test/java/.../core/e2e/` and run the full pipeline
-(`SrcProcessor.processSources(...)`) over fixtures under
-`core/src/test/resources/test-cases/core/e2e/`:
+The core E2E runner discovers each `input/*.java` under the numbered scenarios in
+`core/src/test/resources/test-cases/core/e2e/`. Each input runs independently in a temporary directory with a matching
+`expected/<filename>`. It checks the initial `CHECK_FAIL_FAST` result against whether a rewrite is expected, runs
+`REORDER`, verifies that `CHECK_FAIL_FAST` succeeds on the processed file, and compares the complete output text.
 
-- `test-cases/core/e2e/reorder/**` — happy-path reorder fixtures with
-  `input/` (source) and `expected/` (post-rewrite) folders.
-- `test-cases/core/e2e/regression/**` — numbered regression scenarios that pin down
-  specific bugs and edge cases (for example
-  `08-enum-constant-cross-type-back-reference/`).
+- `reorder/` covers ordering and whole-file processing. `printer/` covers source boundaries and layout.
+  Both suites require the original and processed Java to compile with `javac --release 21` and run a detected
+  `public static void main` before and after processing, requiring exit code zero. Parameterized printer tests use
+  the same runner for line endings, indentation and end-of-file variants.
+- `regression/` also accepts partial examples with unavailable dependencies. If the original compiles, the processed
+  source must compile. If the original main executes, the processed main must return the same exit code.
 
-Each scenario folder is self-contained; fixtures are loaded through shared helpers
-such as `TestCaseResourceUtils` and never written back to `src/test/resources` (they
-copy into a `@TempDir` first).
+Pending examples with a `.~java` suffix under `reorder/` fall outside fixture discovery.
 
 ### Sorting benchmark
 
@@ -66,8 +59,7 @@ Individual modules can be tested with the usual Maven flags
 
 ## Fixture rules
 
-The repository-wide convention is `valid/` fixtures must compile (they are gated by
-the build) and `invalid/` fixtures may intentionally fail to compile. Fixtures used
-specifically by the formatter must be valid Java but **not** already formatted to the
-expected output, so the assertion proves the formatter actually rewrote the file. See
-the test conventions in `AGENTS.md` for details.
+The core Maven `compile-java-test-cases` execution compiles `**/valid/**/*.java` under the test cases directory during
+`process-test-resources`. The E2E runner compiles the temporary original and processed files independently of that
+gate. Fixtures under `invalid/` may intentionally fail to compile. Formatter-focused inputs should demonstrate a
+rewrite in the expected output.

@@ -20,11 +20,9 @@ JHarmonizer is split into four Maven modules:
 `processSources(baseDir, includeGlobs, excludeGlobs, FlowType)` method:
 
 1. Compiles the active `CompiledConfig` (see [`02-Configurator.md`](02-Configurator.md)).
-2. Resolves the matching files via `SrcFilesHandler`, which delegates the actual
-   directory walk to [`glob-path-finder`](https://github.com/lemon-ant/glob-path-finder)
-   — a small in-house library purpose-built for parallel streaming traversal of
-   directory trees with glob include/exclude patterns and additional filters — and
-   returns a **parallel** `Stream<Path>`.
+2. Loads matching Java files through `SrcFilesHandler`. Its parallel `Stream<SrcFile>` pairs each path with the
+   original text read from disk. Directory traversal and glob filters come from
+   [`glob-path-finder`](https://github.com/lemon-ant/glob-path-finder).
 3. Selects an `IFlow` implementation from the requested `FlowType`:
    - `REORDER` → `ReorderFlow`
    - `CHECK_ALL` → `CheckAllFlow`
@@ -34,8 +32,10 @@ JHarmonizer is split into four Maven modules:
    `FlowProcessingStats`.
 5. Optionally renders processing statistics via `ProcessingStatisticsPrintService`.
 
-`AbstractOptOutFlow` is the shared base class that handles file-scope opt-out
-short-circuiting (see [`docs/directives.md`](directives.md)).
+`AbstractSrcProcessingFlow` runs source preprocessing for all three flows after their initial stream checks.
+It also provides sorting, serialization, formatting, sorting-first checks, opt-out handling, formatting fallback,
+and per-file error isolation.
+Opt-out short-circuiting follows the [directive rules](directives.md).
 
 ## Per-file pipeline
 
@@ -47,7 +47,11 @@ For each source file, the flow runs the following stages in order:
    └────────┬─────────┘
             ▼
    ┌──────────────────┐
-   │   SpoonParser    │  parse to a Spoon CtCompilationUnit + SpoonAstModel snapshot
+   │   Preprocessing  │  JavaUnicodeSourceTranslator translates SrcFile into UnicodeTranslatedSrcFile
+   └────────┬─────────┘
+            ▼
+   ┌──────────────────┐
+   │     Parsing      │  SrcAstTranslator.parse accepts UnicodeTranslatedSrcFile and builds the Spoon model
    └────────┬─────────┘
             ▼
    ┌──────────────────┐
@@ -59,7 +63,11 @@ For each source file, the flow runs the following stages in order:
    └────────┬─────────┘
             ▼
    ┌──────────────────┐
-   │   Spoon printer  │  serialize the reordered AST to text (PrinterConfig)
+   │  Flow assembly   │  SortingResult model + sorted annotation orders → SpoonPrintingInput
+   └────────┬─────────┘
+            ▼
+   ┌──────────────────┐
+   │   Spoon printer  │  serialize SpoonPrintingInput to text (PrinterConfig)
    └────────┬─────────┘
             ▼
    ┌──────────────────┐
@@ -75,8 +83,9 @@ For each source file, the flow runs the following stages in order:
    └──────────────────┘
 ```
 
-Each stage corresponds to its own document:
+Further details on each stage are available in these guides.
 
+- Source preprocessing — [Source processor](06-Processor.md#source-preprocessing)
 - Parser — [`03-Parser.md`](03-Parser.md)
 - Sorter — [`04-Sorter.md`](04-Sorter.md)
 - Formatter — [`05-Formatter.md`](05-Formatter.md)

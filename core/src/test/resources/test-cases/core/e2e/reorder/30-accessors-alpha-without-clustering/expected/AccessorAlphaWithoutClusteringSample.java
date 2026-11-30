@@ -19,6 +19,10 @@ public class AccessorAlphaWithoutClusteringSample {
         return disconnectedNodeAcknowledged;
     }
 
+    public String readClientId() {
+        return clientId;
+    }
+
     public void setClientId(String clientId) {
         this.clientId = clientId;
     }

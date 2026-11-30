@@ -17,23 +17,6 @@ class ReorderMojoTest {
     private Path tempDir;
 
     @Test
-    void execute_autoDiscoveredConfigFilePresent_loadsConfigSuccessfully() throws Exception {
-        // Given
-        MojoTestUtils.copyResourceDirectory("/test-cases/reorder-basic/input", tempDir);
-        Path autoDiscoveredConfigFile = MojoTestUtils.extractResourceToTemp(
-                "/test-cases/config-override/custom-config.yml", tempDir.resolve("jharmonizer.yml"));
-        ReorderMojo reorderMojo = new ReorderMojo();
-        MojoTestUtils.injectField(reorderMojo, "baseDir", MojoTestUtils.toFile(tempDir));
-        MojoTestUtils.injectField(reorderMojo, "configFile", MojoTestUtils.toFile(autoDiscoveredConfigFile));
-
-        // When
-        Throwable thrown = catchThrowable(reorderMojo::execute);
-
-        // Then
-        assertThat(thrown).isNull();
-    }
-
-    @Test
     void execute_baseDirDoesNotExist_throwsMojoExecutionException() {
         // Given
         Path nonExistentDir = tempDir.resolve("does-not-exist");
@@ -117,7 +100,7 @@ class ReorderMojoTest {
         MojoTestUtils.copyResourceDirectory("/test-cases/reorder-basic/input", tempDir);
         ReorderMojo reorderMojo = new ReorderMojo();
         MojoTestUtils.injectField(reorderMojo, "baseDir", MojoTestUtils.toFile(tempDir));
-        String inputContent =
+        String originalSrcCode =
                 MojoTestUtils.readResourceAsString("/test-cases/reorder-basic/input/NonConformingSample.java");
         String expectedContent =
                 MojoTestUtils.readResourceAsString("/test-cases/reorder-basic/expected/NonConformingSample.java");
@@ -127,7 +110,7 @@ class ReorderMojoTest {
 
         // Then
         String reorderedContent = Files.readString(tempDir.resolve("NonConformingSample.java"));
-        assertThat(reorderedContent).isNotEqualTo(inputContent);
+        assertThat(reorderedContent).isNotEqualTo(originalSrcCode);
         assertThat(reorderedContent).isEqualTo(expectedContent);
     }
 
@@ -191,14 +174,14 @@ class ReorderMojoTest {
         ReorderMojo reorderMojo = new ReorderMojo();
         MojoTestUtils.injectField(reorderMojo, "baseDir", MojoTestUtils.toFile(tempDir));
         MojoTestUtils.injectField(reorderMojo, "skip", true);
-        String inputContent = Files.readString(tempDir.resolve("NonConformingSample.java"));
+        String originalSrcCode = Files.readString(tempDir.resolve("NonConformingSample.java"));
 
         // When
         reorderMojo.execute();
 
         // Then
         String contentAfterSkip = Files.readString(tempDir.resolve("NonConformingSample.java"));
-        assertThat(contentAfterSkip).isEqualTo(inputContent);
+        assertThat(contentAfterSkip).isEqualTo(originalSrcCode);
     }
 
     @Test

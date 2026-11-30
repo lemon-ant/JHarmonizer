@@ -2,119 +2,135 @@
 // SPDX-License-Identifier: Apache-2.0
 package io.github.lemon_ant.jharmonizer.core.optout;
 
-import io.github.lemon_ant.jharmonizer.core.files_handler.SrcFile;
+import static io.github.lemon_ant.jharmonizer.core.utilities.JavaTokenSourceUtils.createCommentTokenScanner;
+import static io.github.lemon_ant.jharmonizer.core.utilities.JavaTokenSourceUtils.findTranslatedLineCommentEnd;
+
+import io.github.lemon_ant.jharmonizer.core.preprocessor.UnicodeTranslatedSrcFile;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import java.util.Optional;
 import lombok.AccessLevel;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.Value;
 import lombok.experimental.UtilityClass;
 import lombok.extern.slf4j.Slf4j;
-import org.jspecify.annotations.Nullable;
+import org.eclipse.jdt.core.compiler.IScanner;
+import org.eclipse.jdt.core.compiler.ITerminalSymbols;
+import org.eclipse.jdt.core.compiler.InvalidInputException;
 import spoon.reflect.code.CtComment;
 import spoon.reflect.code.CtComment.CommentType;
 import spoon.reflect.cu.SourcePosition;
+import spoon.support.compiler.jdt.JDTCommentBuilder;
 
 @Slf4j
 @UtilityClass
 class JHarmonizerOptOutCommentUtilities {
-
-    /*
-     * Matches exactly two Java comment families in raw source:
-     * 1) /\* ... *\/   (including multiline block comments)
-     * 2) // ...        (single-line comments up to newline/end-of-file)
-     *
-     * Pattern breakdown:
-     * - (?s) enables DOTALL so ".*?" can cross line breaks inside block comments.
-     * - /\*.*?\*\/ is a non-greedy block comment matcher (first closing *\/ wins).
-     * - | alternates with single-line comments.
-     * - //.*?(?:\R|$) captures line comments and stops at a line-break or EOF.
-     *
-     * We intentionally do not parse Java syntax here; this lexer-like pattern is only used for
-     * file-scope opt-out probing in package-declaration and module-declaration units where Spoon
-     * comment attachment is unreliable.
-     */
-    private static final Pattern COMMENT_PATTERN = Pattern.compile("(?s)/\\*.*?\\*/|//.*?(?:\\R|$)");
     private static final char LINE_FEED = '\n';
 
     /**
-     * Collects raw Java comments from source code in encounter order.
+     * Scans the entire source file through EOF and returns every line, block, and Javadoc comment in source order.
+     * The file-scope resolver uses this scan for package and module descriptors and files without declared types,
+     * where Spoon can leave comments unattached. The resolver checks the returned comments for directives.
+     * JDT recognizes comment delimiters after Unicode translation. A string literal such as
+     * {@code "// @jharmonizer:fully-off"} is a string token and is skipped.
      *
-     * @param srcCode source text to scan
-     * @return immutable list of raw matches with source offsets
+     * @param unicodeTranslatedSrcFile original and translated Java source text
+     * @return comments in source order, each with its translated text and starting offset in the original source
      */
     @NonNull
-    static List<RawCommentMatch> collectRawCommentsByRegex(@NonNull String srcCode) {
-        Matcher commentMatcher = COMMENT_PATTERN.matcher(srcCode);
-        List<RawCommentMatch> matches = new ArrayList<>();
-        while (commentMatcher.find()) {
-            matches.add(new RawCommentMatch(commentMatcher.start(), commentMatcher.group()));
+    static List<SrcComment> collectAllSrcComments(@NonNull UnicodeTranslatedSrcFile unicodeTranslatedSrcFile) {
+        IScanner scanner = createCommentTokenScanner(unicodeTranslatedSrcFile.getOriginalSrcCode());
+        List<SrcComment> comments = new ArrayList<>();
+        try {
+            int token = scanner.getNextToken();
+            while (token != ITerminalSymbols.TokenNameEOF) {
+                if (token == ITerminalSymbols.TokenNameCOMMENT_LINE
+                        || token == ITerminalSymbols.TokenNameCOMMENT_BLOCK
+                        || token == ITerminalSymbols.TokenNameCOMMENT_JAVADOC) {
+                    int originalStart = scanner.getCurrentTokenStartPosition();
+                    int originalEndExclusive = scanner.getCurrentTokenEndPosition() + 1;
+                    comments.add(new SrcComment(
+                            originalStart,
+                            readTranslatedComment(unicodeTranslatedSrcFile, originalStart, originalEndExclusive)));
+                }
+                token = scanner.getNextToken();
+            }
+        } catch (InvalidInputException exception) {
+            throw new IllegalArgumentException(
+                    "Cannot scan Java comments at source offset " + scanner.getCurrentTokenStartPosition(), exception);
         }
-        return Collections.unmodifiableList(matches);
+        return Collections.unmodifiableList(comments);
     }
 
     /**
-     * Formats an absolute character offset to path:line:column.
+     * Formats the original file path, line and column for a UTF-16 offset. Lines and columns start at one.
+     * Each LF starts a new line, and each UTF-16 code unit in the original spelling counts as one column.
      *
-     * @param srcFile source file that owns the offset
-     * @param sourceOffset absolute source offset
-     * @return formatted location string
+     * @param unicodeTranslatedSrcFile source file that owns the offset
+     * @param originalOffset zero-based UTF-16 offset in the original source
+     * @return diagnostic coordinates in {@code path:line:column} format
      */
     @NonNull
-    static String formatLocation(@NonNull SrcFile srcFile, int srcOffset) {
+    static String formatOriginalSrcPathWithLineAndColumn(
+            @NonNull UnicodeTranslatedSrcFile unicodeTranslatedSrcFile, int originalOffset) {
         int line = 1;
         int column = 1;
-        String srcCode = srcFile.getSrcCode();
-        for (int index = 0; index < srcOffset && index < srcCode.length(); index++) {
-            if (srcCode.charAt(index) == LINE_FEED) {
+        String originalSrcCode = unicodeTranslatedSrcFile.getOriginalSrcCode();
+        for (int index = 0; index < originalOffset && index < originalSrcCode.length(); index++) {
+            if (originalSrcCode.charAt(index) == LINE_FEED) {
                 line++;
                 column = 1;
                 continue;
             }
             column++;
         }
-        return srcFile.getPath() + ":" + line + ":" + column;
+        return unicodeTranslatedSrcFile.getPath() + ":" + line + ":" + column;
     }
 
     /**
-     * Formats a source position to path:line:column.
+     * Formats the original file path with the line and column reported by Spoon.
      *
-     * @param srcFile source file that owns the position
-     * @param sourcePosition Spoon source position
-     * @return formatted location string
+     * @param unicodeTranslatedSrcFile source file that owns the position
+     * @param spoonPosition position in the parsed original source
+     * @return diagnostic coordinates in {@code path:line:column} format
      */
     @NonNull
-    static String formatLocation(@NonNull SrcFile srcFile, @NonNull SourcePosition srcPosition) {
-        return srcFile.getPath() + ":" + srcPosition.getLine() + ":" + srcPosition.getColumn();
+    static String formatOriginalSrcPathWithLineAndColumn(
+            @NonNull UnicodeTranslatedSrcFile unicodeTranslatedSrcFile, @NonNull SourcePosition spoonPosition) {
+        return unicodeTranslatedSrcFile.getPath() + ":" + spoonPosition.getLine() + ":" + spoonPosition.getColumn();
     }
 
     /**
      * Logs that a file-scope directive was ignored.
      *
-     * @param commentOffset absolute offset of ignored directive
+     * @param originalCommentOffset absolute offset of ignored directive
      * @param message ignore reason
-     * @param srcFile source file used for location formatting
+     * @param unicodeTranslatedSrcFile source file used for location formatting
      */
-    static void logIgnoredFileOptOut(int commentOffset, @NonNull String message, @NonNull SrcFile srcFile) {
+    static void logIgnoredFileOptOut(
+            int originalCommentOffset,
+            @NonNull String message,
+            @NonNull UnicodeTranslatedSrcFile unicodeTranslatedSrcFile) {
         if (log.isWarnEnabled()) {
-            log.warn("{} at {}", message, formatLocation(srcFile, commentOffset));
+            log.warn(
+                    "{} at {}",
+                    message,
+                    formatOriginalSrcPathWithLineAndColumn(unicodeTranslatedSrcFile, originalCommentOffset));
         }
     }
 
     /**
      * Logs that a resolved file-scope directive candidate was ignored.
      *
-     * @param location formatted location
+     * @param formattedOriginalSrcCoordinates original file path, line and column of the directive
      * @param message ignore reason
      */
-    static void logIgnoredFileOptOutAtLocation(@NonNull String location, @NonNull String message) {
+    static void logIgnoredFileOptOut(@NonNull String formattedOriginalSrcCoordinates, @NonNull String message) {
         if (log.isWarnEnabled()) {
-            log.warn("{} at {}", message, location);
+            log.warn("{} at {}", message, formattedOriginalSrcCoordinates);
         }
     }
 
@@ -123,28 +139,34 @@ class JHarmonizerOptOutCommentUtilities {
      *
      * @param comment comment that contained the ignored directive
      * @param message ignore reason
-     * @param srcFile source file used for location formatting
+     * @param unicodeTranslatedSrcFile source file used for location formatting
      */
-    static void logIgnoredTypeOptOut(@NonNull CtComment comment, @NonNull String message, @NonNull SrcFile srcFile) {
+    static void logIgnoredTypeOptOut(
+            @NonNull CtComment comment,
+            @NonNull String message,
+            @NonNull UnicodeTranslatedSrcFile unicodeTranslatedSrcFile) {
         if (log.isWarnEnabled()) {
-            log.warn("{} at {}", message, formatLocation(srcFile, comment.getPosition()));
+            log.warn(
+                    "{} at {}",
+                    message,
+                    formatOriginalSrcPathWithLineAndColumn(unicodeTranslatedSrcFile, comment.getPosition()));
         }
     }
 
     /**
-     * Parses a file-scope opt-out directive from a raw comment fragment.
+     * Parses a file-scope opt-out directive from a translated comment token.
      *
-     * @param rawComment raw Java comment text
-     * @param commentOffset absolute offset in the source file
-     * @param srcFile source file used for warning location formatting
-     * @return resolved mode, or {@code null} when the comment does not contain a valid opt-out directive
+     * @param translatedComment Java comment text after Unicode translation
+     * @param originalCommentOffset absolute offset in the source file
+     * @param unicodeTranslatedSrcFile source file used for warning location formatting
+     * @return the opt-out mode if the comment contains an applicable file-scope directive
      */
-    @Nullable
-    static JHarmonizerOptOutMode parseFileScopeOptOutMode(
-            @NonNull String rawComment, int commentOffset, @NonNull SrcFile srcFile) {
-        // Normalize raw text by stripping Java comment delimiters, trimming incidental whitespace,
-        // and switching to lowercase for case-insensitive token lookup.
-        String normalizedContent = rawComment
+    @NonNull
+    static Optional<JHarmonizerOptOutMode> parseFileScopeOptOutMode(
+            @NonNull String translatedComment,
+            int originalCommentOffset,
+            @NonNull UnicodeTranslatedSrcFile unicodeTranslatedSrcFile) {
+        String normalizedContent = translatedComment
                 .replaceFirst("^//", "")
                 .replaceFirst("^/\\*+", "")
                 .replaceFirst("\\*+/$", "")
@@ -156,63 +178,83 @@ class JHarmonizerOptOutCommentUtilities {
 
         // Fast-exit for regular comments without any JHarmonizer directive token.
         if (tokenPrefixIndex < 0) {
-            return null;
+            return Optional.empty();
         }
 
         // Keep parity with AST parsing rules: Javadoc comments are never treated as opt-out directives.
-        if (rawComment.startsWith("/**")) {
-            logIgnoredFileOptOut(commentOffset, "Javadoc opt-out comments are ignored", srcFile);
-            return null;
+        if (translatedComment.startsWith("/**")) {
+            logIgnoredFileOptOut(
+                    originalCommentOffset, "Javadoc opt-out comments are ignored", unicodeTranslatedSrcFile);
+            return Optional.empty();
         }
 
         // Directive token must start at the beginning of comment payload after normalization.
         if (tokenPrefixIndex != 0) {
-            logIgnoredFileOptOut(commentOffset, "Malformed opt-out comment is ignored", srcFile);
-            return null;
+            logIgnoredFileOptOut(
+                    originalCommentOffset, "Malformed opt-out comment is ignored", unicodeTranslatedSrcFile);
+            return Optional.empty();
         }
 
         // Delegate token-to-mode conversion to canonical enum parser and log unsupported tokens.
         try {
-            return JHarmonizerOptOutMode.fromToken(normalizedContent);
+            return Optional.of(JHarmonizerOptOutMode.fromToken(normalizedContent));
         } catch (IllegalArgumentException exception) {
-            logIgnoredFileOptOut(commentOffset, exception.getMessage(), srcFile);
-            return null;
+            logIgnoredFileOptOut(originalCommentOffset, exception.getMessage(), unicodeTranslatedSrcFile);
+            return Optional.empty();
         }
     }
 
     /**
      * Parses a type-level opt-out directive from a Spoon comment.
      *
+     * @param unicodeTranslatedSrcFile translated text indexed by the original source offsets
      * @param comment candidate comment attached to a type
-     * @return resolved mode, or {@code null} when the comment does not contain a valid opt-out directive
+     * @return the opt-out mode if the comment contains an applicable type-level directive
      */
-    @Nullable
-    static JHarmonizerOptOutMode parseTypeOptOutMode(@NonNull CtComment comment) {
-        String normalizedContent = comment.getContent().trim().toLowerCase(Locale.ROOT);
-        int tokenPrefixIndex = normalizedContent.indexOf(JHarmonizerOptOutMode.TOKEN_PREFIX);
-        if (tokenPrefixIndex < 0) {
-            return null;
-        }
+    @NonNull
+    static Optional<JHarmonizerOptOutMode> parseTypeOptOutMode(
+            @NonNull UnicodeTranslatedSrcFile unicodeTranslatedSrcFile, @NonNull CtComment comment) {
         if (comment.getCommentType() == CommentType.JAVADOC) {
-            return null;
+            return Optional.empty();
         }
-        if (tokenPrefixIndex != 0) {
-            return null;
+        // TODO(Spoon 11.5.0): Spoon's JDTCommentBuilder creates CtComment nodes using comment ranges from Eclipse JDT.
+        // It passes the original source slice to CtCommentImpl.setContent(), which uses cleanComment() to strip
+        // comment delimiters. A Unicode-escaped '@' therefore stays escaped in getContent(), hiding the directive
+        // prefix. Here we call the same cleanComment() on the Unicode-translated slice so we recognize the directive.
+        // Use getContent() directly once Spoon handles both escaped directive prefixes and escaped comment delimiters.
+        SourcePosition position = comment.getPosition();
+        String translatedComment =
+                readTranslatedComment(unicodeTranslatedSrcFile, position.getSourceStart(), position.getSourceEnd() + 1);
+        String normalizedContent =
+                JDTCommentBuilder.cleanComment(translatedComment).toLowerCase(Locale.ROOT);
+        if (!normalizedContent.startsWith(JHarmonizerOptOutMode.TOKEN_PREFIX)) {
+            return Optional.empty();
         }
 
         try {
-            return JHarmonizerOptOutMode.fromToken(normalizedContent);
+            return Optional.of(JHarmonizerOptOutMode.fromToken(normalizedContent));
         } catch (IllegalArgumentException exception) {
-            return null;
+            return Optional.empty();
         }
+    }
+
+    @NonNull
+    private static String readTranslatedComment(
+            UnicodeTranslatedSrcFile unicodeTranslatedSrcFile, int originalStart, int originalEndExclusive) {
+        String translatedSrcCode = unicodeTranslatedSrcFile.getTranslatedSrcCode();
+        int translatedStart = unicodeTranslatedSrcFile.findTranslatedOffset(originalStart);
+        int translatedEndExclusive = translatedSrcCode.startsWith("//", translatedStart)
+                ? findTranslatedLineCommentEnd(unicodeTranslatedSrcFile, translatedStart)
+                : unicodeTranslatedSrcFile.findTranslatedOffset(originalEndExclusive);
+        return translatedSrcCode.substring(translatedStart, translatedEndExclusive);
     }
 
     @Value
     @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
-    static class RawCommentMatch {
-        int commentOffset;
+    static class SrcComment {
+        int originalCommentOffset;
 
         @NonNull
-        String rawComment;
+        String translatedComment;
     }
 }

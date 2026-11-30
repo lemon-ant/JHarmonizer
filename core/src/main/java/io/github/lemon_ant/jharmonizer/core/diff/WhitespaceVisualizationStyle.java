@@ -112,7 +112,9 @@ public enum WhitespaceVisualizationStyle {
      * @param displayCharset the charset used by the terminal to render output (e.g. from
      *                       {@code stdout.encoding})
      * @param encoderCharset the charset used by {@link System#out} to write log messages
-     *                       (obtained via {@link java.io.PrintStream#charset() System.out.charset()})
+     *                       (obtained via
+     *                       <a href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/io/PrintStream.html#charset()">
+     *                       {@code System.out.charset()}</a>)
      * @return the style best suited for the given charset pair
      */
     @NonNull

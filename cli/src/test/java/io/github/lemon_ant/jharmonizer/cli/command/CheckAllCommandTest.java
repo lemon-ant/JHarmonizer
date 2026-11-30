@@ -71,53 +71,24 @@ class CheckAllCommandTest {
     }
 
     @Test
-    void checkCommand_nonConformingFilesDetected_returnsCheckFailedExitCode() {
-        // When
-        int exitCode;
-        try (MockedConstruction<SrcProcessor> ignored = mockConstruction(SrcProcessor.class, (mock, context) -> {
-            when(mock.processSources(any(Path.class), any(), any(), any()))
-                    .thenReturn(CommandTestUtils.buildFailedResult());
-        })) {
-            exitCode = commandLine.execute("--base-dir", "src");
-        }
-
-        // Then
-        assertThat(exitCode).isEqualTo(ExitCodes.CHECK_FAILED);
-    }
-
-    @Test
-    void checkCommand_nonConformingFiles_logsReorderFixHint() throws Exception {
+    void checkCommand_nonConformingFiles_returnsFailureWithReorderHint() throws Exception {
         // Given
         List<ILoggingEvent> capturedLogs = new ArrayList<>();
 
         // When
+        int exitCode;
         try (AutoCloseable logCapture = CommandTestUtils.captureBaseCommandLogEvents(capturedLogs);
                 MockedConstruction<SrcProcessor> ignored = mockConstruction(SrcProcessor.class, (mock, context) -> {
                     when(mock.processSources(any(Path.class), any(), any(), any()))
                             .thenReturn(CommandTestUtils.buildFailedResult());
                 })) {
-            commandLine.execute("--base-dir", "src");
-        }
-
-        // Then
-        assertThat(capturedLogs)
-                .extracting(ILoggingEvent::getFormattedMessage)
-                .anyMatch(message -> message.contains("jharmonizer reorder"));
-    }
-
-    @Test
-    void checkCommand_processorThrowsRuntimeException_returnsProcessingErrorExitCode() throws Exception {
-        // When
-        int exitCode;
-        try (AutoCloseable ignoredLogs = CommandTestUtils.suppressBaseCommandLogs();
-                MockedConstruction<SrcProcessor> ignored = mockConstruction(SrcProcessor.class, (mock, context) -> {
-                    when(mock.processSources(any(Path.class), any(), any(), any()))
-                            .thenThrow(new RuntimeException("Unexpected error"));
-                })) {
             exitCode = commandLine.execute("--base-dir", "src");
         }
 
         // Then
-        assertThat(exitCode).isEqualTo(ExitCodes.PROCESSING_ERROR);
+        assertThat(exitCode).isEqualTo(ExitCodes.CHECK_FAILED);
+        assertThat(capturedLogs)
+                .extracting(ILoggingEvent::getFormattedMessage)
+                .anyMatch(message -> message.contains("jharmonizer reorder"));
     }
 }

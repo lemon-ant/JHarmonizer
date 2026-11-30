@@ -3,17 +3,16 @@
 package io.github.lemon_ant.jharmonizer.core.flow;
 
 import static io.github.lemon_ant.jharmonizer.core.files_handler.SrcFileCreator.createSrcFile;
+import static io.github.lemon_ant.jharmonizer.core.files_handler.SrcFileCreator.createUnicodeTranslatedSrcFile;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.lemon_ant.jharmonizer.core.config.ConfigurationManager;
 import io.github.lemon_ant.jharmonizer.core.config.compiled.CompiledConfig;
-import io.github.lemon_ant.jharmonizer.core.files_handler.SrcFile;
+import io.github.lemon_ant.jharmonizer.core.files_handler.OriginalSrcFile;
 import io.github.lemon_ant.jharmonizer.core.formatter.Formatter;
+import io.github.lemon_ant.jharmonizer.core.preprocessor.UnicodeTranslatedSrcFile;
 import io.github.lemon_ant.jharmonizer.core.sorter.Sorter;
-import io.github.lemon_ant.jharmonizer.core.translator.SpoonModelBuildException;
 import io.github.lemon_ant.jharmonizer.core.translator.spoon.PrinterConfig;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.stream.Stream;
@@ -21,9 +20,9 @@ import lombok.NonNull;
 import org.junit.jupiter.api.Test;
 
 class CheckFailFastFlowIntegrationTest {
-    private static final SrcFile CLEAN_FILE_A =
+    private static final OriginalSrcFile CLEAN_FILE_A =
             createSrcFile("public class A {\n    public void a() {}\n}\n", Path.of("A.java"));
-    private static final SrcFile CLEAN_FILE_B =
+    private static final OriginalSrcFile CLEAN_FILE_B =
             createSrcFile("public class B {\n    public void b() {}\n}\n", Path.of("B.java"));
 
     @Test
@@ -45,15 +44,15 @@ class CheckFailFastFlowIntegrationTest {
     }
 
     @Test
-    void processSourceWithFormattingOnlyFallback_formattingChanges_returnsStopRequestedResult() throws Exception {
+    void processSrcWithFormattingOnlyFallback_formattingChanges_returnsStopRequestedResult() {
         // Given
         CheckFailFastFlow flow = createFlow();
-        SrcFile srcFile = createSrcFile("class Sample{int x;}", Path.of("Sample.java"));
-        SpoonModelBuildException modelBuildException =
-                new SpoonModelBuildException(srcFile.getPath(), "RuntimeException: boom", new RuntimeException("boom"));
+        UnicodeTranslatedSrcFile unicodeTranslatedSrcFile =
+                createUnicodeTranslatedSrcFile(Path.of("Sample.java"), "class Sample{int x;}");
 
         // When
-        FileProcessingResult fileProcessingResult = invokeFormattingOnlyFallback(flow, srcFile, modelBuildException);
+        FileProcessingResult fileProcessingResult =
+                flow.processSrcWithFormattingOnlyFallback(unicodeTranslatedSrcFile, "boom");
 
         // Then
         assertThat(fileProcessingResult.isStopRequested()).isTrue();
@@ -62,15 +61,15 @@ class CheckFailFastFlowIntegrationTest {
     }
 
     @Test
-    void processSourceWithFormattingOnlyFallback_noFormattingChanges_returnsCheckedResult() throws Exception {
+    void processSrcWithFormattingOnlyFallback_noFormattingChanges_returnsCheckedResult() {
         // Given
         CheckFailFastFlow flow = createFlow();
-        SrcFile srcFile = createSrcFile("class Sample {\n    int x;\n}\n", Path.of("Sample.java"));
-        SpoonModelBuildException modelBuildException =
-                new SpoonModelBuildException(srcFile.getPath(), "RuntimeException: boom", new RuntimeException("boom"));
+        UnicodeTranslatedSrcFile unicodeTranslatedSrcFile =
+                createUnicodeTranslatedSrcFile(Path.of("Sample.java"), "class Sample {\n    int x;\n}\n");
 
         // When
-        FileProcessingResult fileProcessingResult = invokeFormattingOnlyFallback(flow, srcFile, modelBuildException);
+        FileProcessingResult fileProcessingResult =
+                flow.processSrcWithFormattingOnlyFallback(unicodeTranslatedSrcFile, "boom");
 
         // Then
         assertThat(fileProcessingResult.getFileProcessingStatus()).isEqualTo(FileProcessingStatus.CHECKED);
@@ -96,31 +95,15 @@ class CheckFailFastFlowIntegrationTest {
     }
 
     @Test
-    void processStream_firstViolationDetected_returnsStopRequestedResult() {
-        // Given
-        CheckFailFastFlow flow = createFlow();
-        SrcFile srcFile = createSrcFile("class BViolation { int z; int a; }", Path.of("B_Violation.java"));
-
-        // When
-        FileProcessingResult fileProcessingResult =
-                flow.processStream(Stream.of(srcFile)).findFirst().orElseThrow();
-
-        // Then
-        assertThat(fileProcessingResult.isStopRequested()).isTrue();
-        assertThat(fileProcessingResult.getFileProcessingStatus()).isEqualTo(FileProcessingStatus.REORDERED);
-        assertThat(fileProcessingResult.getMemberRelocations()).isNotEmpty();
-    }
-
-    @Test
     void processStream_fullyOffOptOut_returnsSkippedResultWithNoStopRequested() {
         // Given
         CheckFailFastFlow flow = createFlow();
-        SrcFile srcFile = createSrcFile(
+        OriginalSrcFile originalSrcFile = createSrcFile(
                 "// @jharmonizer:fully-off\npublic class Z {\n    public void b() {}\n}\n", Path.of("Z.java"));
 
         // When
         FileProcessingResult fileProcessingResult =
-                flow.processStream(Stream.of(srcFile)).findFirst().orElseThrow();
+                flow.processStream(Stream.of(originalSrcFile)).findFirst().orElseThrow();
 
         // Then
         assertThat(fileProcessingResult.getFileProcessingStatus()).isEqualTo(FileProcessingStatus.SKIPPED);
@@ -131,8 +114,9 @@ class CheckFailFastFlowIntegrationTest {
     void processStream_violationOnFirstFile_skipsSecondFileBeforeMapping() {
         // Given
         CheckFailFastFlow flow = createFlow();
-        SrcFile violatingFile = createSrcFile("class BViolation { int z; int a; }", Path.of("B_Violation.java"));
-        SrcFile secondFile = createSrcFile("public class C {\n    public void c() {}\n}\n", Path.of("C.java"));
+        OriginalSrcFile violatingFile =
+                createSrcFile("class BViolation { int z; int a; }", Path.of("B_Violation.java"));
+        OriginalSrcFile secondFile = createSrcFile("public class C {\n    public void c() {}\n}\n", Path.of("C.java"));
 
         // When
         List<FileProcessingResult> fileProcessingResults =
@@ -140,7 +124,10 @@ class CheckFailFastFlowIntegrationTest {
 
         // Then
         assertThat(fileProcessingResults).hasSize(1);
-        assertThat(fileProcessingResults.getFirst().isStopRequested()).isTrue();
+        FileProcessingResult violation = fileProcessingResults.getFirst();
+        assertThat(violation.isStopRequested()).isTrue();
+        assertThat(violation.getFileProcessingStatus()).isEqualTo(FileProcessingStatus.REORDERED);
+        assertThat(violation.getMemberRelocations()).isNotEmpty();
     }
 
     @NonNull
@@ -155,24 +142,5 @@ class CheckFailFastFlowIntegrationTest {
                 compiledConfig.getFormatting().isBlankLineBeforeComment(),
                 compiledConfig.getFormatting().isBlankLineBetweenFields());
         return new CheckFailFastFlow(formatter, sorter, printerConfig);
-    }
-
-    @NonNull
-    private static FileProcessingResult invokeFormattingOnlyFallback(
-            @NonNull CheckFailFastFlow flow,
-            @NonNull SrcFile srcFile,
-            @NonNull SpoonModelBuildException modelBuildException)
-            throws Exception {
-        Method method = AbstractOptOutFlow.class.getDeclaredMethod(
-                "processSrcWithFormattingOnlyFallback", SrcFile.class, String.class);
-        method.setAccessible(true);
-        try {
-            return (FileProcessingResult) method.invoke(flow, srcFile, modelBuildException.getMessage());
-        } catch (InvocationTargetException exception) {
-            if (exception.getCause() instanceof RuntimeException runtimeException) {
-                throw runtimeException;
-            }
-            throw exception;
-        }
     }
 }

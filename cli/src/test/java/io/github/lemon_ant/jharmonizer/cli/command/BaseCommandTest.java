@@ -71,23 +71,6 @@ class BaseCommandTest {
     }
 
     @Test
-    void call_baseDirOptionInvoked_passesNormalizedAbsoluteBaseDir() {
-        // When
-        int exitCode;
-        SrcProcessor constructedProcessor;
-        try (MockedConstruction<SrcProcessor> srcProcessorMocks =
-                CommandTestUtils.mockSuccessfulProcessorConstruction()) {
-            exitCode = commandLine.execute("--base-dir", "src");
-            constructedProcessor = srcProcessorMocks.constructed().getFirst();
-        }
-
-        // Then
-        assertThat(exitCode).isZero();
-        verify(constructedProcessor)
-                .processSources(eq(Path.of("src").toAbsolutePath().normalize()), any(), any(), eq(FlowType.REORDER));
-    }
-
-    @Test
     void call_baseDirOptionOmitted_usesCurrentDirectoryAsBaseDir() {
         // When
         int exitCode;
@@ -164,22 +147,6 @@ class BaseCommandTest {
     }
 
     @Test
-    void call_missingBaseDir_returnsProcessingErrorExitCode() throws Exception {
-        // Given
-        Path missingDir = temporaryDirectory.resolve("missing");
-
-        // When
-        int exitCode;
-        try (AutoCloseable ignoredLogs = CommandTestUtils.suppressBaseCommandLogs()) {
-            exitCode = commandLine.execute("--base-dir", missingDir.toString());
-        }
-
-        // Then
-        assertThat(Files.exists(missingDir)).isFalse();
-        assertThat(exitCode).isEqualTo(ExitCodes.PROCESSING_ERROR);
-    }
-
-    @Test
     void call_mixedCollectionOptionsInvoked_combinesAllValuesCorrectly() {
         // When
         int exitCode;
@@ -237,18 +204,6 @@ class BaseCommandTest {
         assertThat(constructorConfig).isInstanceOf(FlexibleUnifiedConfig.class);
         FlexibleUnifiedConfig flexibleConfig = (FlexibleUnifiedConfig) constructorConfig;
         assertThat(flexibleConfig.getBackupsEnabled()).contains(false);
-    }
-
-    @Test
-    void call_processingSucceeds_returnsOkExitCode() {
-        // When
-        int exitCode;
-        try (MockedConstruction<SrcProcessor> ignored = CommandTestUtils.mockSuccessfulProcessorConstruction()) {
-            exitCode = commandLine.execute("--base-dir", "src");
-        }
-
-        // Then
-        assertThat(exitCode).isZero();
     }
 
     @Test

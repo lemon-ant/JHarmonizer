@@ -54,6 +54,10 @@ public class ProcessingStatisticsPrintService {
         reportLines.add(renderRow("Wall-clock time", formatHmsMillisFromNanos(stats.getWallClockTimeNanos())));
         reportLines.add(renderRow("Total CPU time", formatHmsMillisFromNanos(stats.getTotalProcessingTimeNanos())));
         reportLines.add(renderRow(
+                "Preprocessing time (share)",
+                formatPhaseTimeAndPercent(
+                        stats.getTotalPreprocessingTimeNanos(), stats.calculatePreprocessingTimePercent())));
+        reportLines.add(renderRow(
                 "Parsing time (share)",
                 formatPhaseTimeAndPercent(stats.getTotalParsingTimeNanos(), stats.calculateParsingTimePercent())));
         reportLines.add(renderRow(

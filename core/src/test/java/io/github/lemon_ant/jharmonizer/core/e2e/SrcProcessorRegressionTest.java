@@ -2,28 +2,24 @@
 // SPDX-License-Identifier: Apache-2.0
 package io.github.lemon_ant.jharmonizer.core.e2e;
 
-import static io.github.lemon_ant.jharmonizer.core.e2e.JavaCompileTestUtils.compileJavaSrcWithRelease21;
 import static io.github.lemon_ant.jharmonizer.core.e2e.JavaRunMainTestUtils.runJavaMainMethod;
+import static io.github.lemon_ant.jharmonizer.core.testutils.JavaCompileTestUtils.compileJavaSourcesWithRelease21;
 import static io.github.lemon_ant.jharmonizer.core.testutils.TestCaseResourceUtils.TEST_CASES_DIR;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.lemon_ant.jharmonizer.core.testutils.JavaCompileTestUtils;
 import io.github.lemon_ant.jharmonizer.core.testutils.TestCaseResourceUtils;
 import java.io.IOException;
 import java.net.URISyntaxException;
 import java.net.URL;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Optional;
 import lombok.NonNull;
 import lombok.Value;
 import lombok.extern.slf4j.Slf4j;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.TestInstance;
-import org.junit.jupiter.api.io.TempDir;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.MethodSource;
 
 @Slf4j
-@TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class SrcProcessorRegressionTest
         extends AbstractSrcProcessorScenarioE2ETest<SrcProcessorRegressionTest.CompileAndRunSnapshot> {
     private static final String FIXTURES_RESOURCE = "/" + TEST_CASES_DIR + "/core/e2e/regression/";
@@ -31,23 +27,6 @@ class SrcProcessorRegressionTest
     @NonNull
     private static final Path FIXTURES_ROOT =
             resolveFixturesRoot(TestCaseResourceUtils.requireClasspathDirectoryUrl(FIXTURES_RESOURCE));
-
-    private static final URL FIXTURE_RESOURCES_ROOT_DIR =
-            TestCaseResourceUtils.requireClasspathDirectoryUrl(FIXTURES_RESOURCE);
-
-    @TempDir
-    Path temporaryDirectory;
-
-    @Test
-    void fixtureScenarioDirectories_numberingValidated_haveUniqueSequentialNumbersWithoutGaps() throws Exception {
-        fixtureScenarioDirectoriesNumberingValidatedHaveUniqueSequentialNumbersWithoutGaps();
-    }
-
-    @ParameterizedTest(name = "[{index}] {0}/{1}")
-    @MethodSource("fixtureInputFiles")
-    void processFixtureInputFile_matchesExpectedAndCompileAfter(Path scenarioDir, Path srcFile) throws Exception {
-        processFixtureInputFileMatchesExpectedAndCompileAfter(temporaryDirectory, scenarioDir, srcFile);
-    }
 
     private static void assertRelaxedCompileAndRunConsistency(
             CompileAndRunSnapshot beforeSnapshot, CompileAndRunSnapshot afterSnapshot, Path srcFile) {
@@ -78,7 +57,7 @@ class SrcProcessorRegressionTest
         log.info("E2E compile attempt started: srcFile={}, outputDir={}", srcFile, compileOutputDirectory);
         JavaCompileTestUtils.CompileResult compileResult;
         try {
-            compileResult = compileJavaSrcWithRelease21(srcFile, compileOutputDirectory);
+            compileResult = compileJavaSourcesWithRelease21(List.of(srcFile), compileOutputDirectory);
         } catch (IOException | InterruptedException exception) {
             log.warn("E2E compile attempt failed with exception: srcFile={}", srcFile, exception);
             return CompileAndRunSnapshot.compileFailed();

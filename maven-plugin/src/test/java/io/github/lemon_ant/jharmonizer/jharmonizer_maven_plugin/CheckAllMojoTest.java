@@ -48,24 +48,9 @@ class CheckAllMojoTest {
     }
 
     @Test
-    void execute_nonConformingFilesAndFailOnViolationFalse_completesWithoutException() throws Exception {
+    void execute_failOnViolationDisabled_warnsWithReorderCommand() throws Exception {
         // Given
-        MojoTestUtils.copyResourceDirectory("/test-cases/check-non-conforming", tempDir);
-        CheckAllMojo checkAllMojo = new CheckAllMojo();
-        MojoTestUtils.injectField(checkAllMojo, "baseDir", MojoTestUtils.toFile(tempDir));
-        MojoTestUtils.injectField(checkAllMojo, "failOnViolation", false);
-
-        // When
-        Throwable thrown = catchThrowable(checkAllMojo::execute);
-
-        // Then
-        assertThat(thrown).isNull();
-    }
-
-    @Test
-    void execute_nonConformingFiles_logsReorderFixCommand() throws Exception {
-        // Given
-        MojoTestUtils.copyResourceDirectory("/test-cases/check-non-conforming", tempDir);
+        MojoTestUtils.copyResourceDirectory("/test-cases/reorder-basic/input", tempDir);
         CheckAllMojo checkAllMojo = new CheckAllMojo();
         MojoTestUtils.injectField(checkAllMojo, "baseDir", MojoTestUtils.toFile(tempDir));
         MojoTestUtils.injectField(checkAllMojo, "failOnViolation", false);
@@ -82,7 +67,7 @@ class CheckAllMojoTest {
     @Test
     void execute_nonConformingFiles_throwsMojoFailureException() {
         // Given
-        MojoTestUtils.copyResourceDirectory("/test-cases/check-non-conforming", tempDir);
+        MojoTestUtils.copyResourceDirectory("/test-cases/reorder-basic/input", tempDir);
         CheckAllMojo checkAllMojo = new CheckAllMojo();
         MojoTestUtils.injectField(checkAllMojo, "baseDir", MojoTestUtils.toFile(tempDir));
         MojoTestUtils.injectField(checkAllMojo, "failOnViolation", true);
@@ -99,7 +84,7 @@ class CheckAllMojoTest {
     @Test
     void execute_skipTrue_skipsExecutionWithoutException() throws Exception {
         // Given
-        MojoTestUtils.copyResourceDirectory("/test-cases/check-non-conforming", tempDir);
+        MojoTestUtils.copyResourceDirectory("/test-cases/reorder-basic/input", tempDir);
         CheckAllMojo checkAllMojo = new CheckAllMojo();
         MojoTestUtils.injectField(checkAllMojo, "baseDir", MojoTestUtils.toFile(tempDir));
         MojoTestUtils.injectField(checkAllMojo, "skip", true);

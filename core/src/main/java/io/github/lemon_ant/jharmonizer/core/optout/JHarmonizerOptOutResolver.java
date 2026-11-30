@@ -2,12 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 package io.github.lemon_ant.jharmonizer.core.optout;
 
-import io.github.lemon_ant.jharmonizer.core.files_handler.SrcFile;
+import io.github.lemon_ant.jharmonizer.core.preprocessor.UnicodeTranslatedSrcFile;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import lombok.AccessLevel;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
@@ -23,18 +24,19 @@ public final class JHarmonizerOptOutResolver {
     private final CtCompilationUnit compilationUnit;
 
     @NonNull
-    private final SrcFile srcFile;
+    private final UnicodeTranslatedSrcFile unicodeTranslatedSrcFile;
 
     /**
-     * Resolves file-level and type-level opt-out directives from a parsed compilation unit.
+     * Resolves file-level and type-level opt-out directives from a parsed source file.
      *
-     * @param srcFile the source file that owns the parsed compilation unit
-     * @param compilationUnit the parsed compilation unit to inspect
+     * @param unicodeTranslatedSrcFile prepared Java source associated with the parsed Spoon model
+     * @param compilationUnit Spoon model of the source file to inspect
      * @return the resolved opt-out summary
      */
     @NonNull
-    public static JHarmonizerOptOuts resolve(@NonNull SrcFile srcFile, @NonNull CtCompilationUnit compilationUnit) {
-        return new JHarmonizerOptOutResolver(compilationUnit, srcFile).resolve();
+    public static JHarmonizerOptOuts resolve(
+            @NonNull UnicodeTranslatedSrcFile unicodeTranslatedSrcFile, @NonNull CtCompilationUnit compilationUnit) {
+        return new JHarmonizerOptOutResolver(compilationUnit, unicodeTranslatedSrcFile).resolve();
     }
 
     @NonNull
@@ -72,24 +74,24 @@ public final class JHarmonizerOptOutResolver {
         JHarmonizerOptOutMode typeOptOutMode = null;
         CtComment previousTypeComment = null;
         for (CtComment leadingTypeComment : collectLeadingTypeComments(currentType)) {
-            JHarmonizerOptOutMode currentMode =
-                    JHarmonizerOptOutCommentUtilities.parseTypeOptOutMode(leadingTypeComment);
-            if (currentMode == null) {
+            Optional<JHarmonizerOptOutMode> currentMode =
+                    JHarmonizerOptOutCommentUtilities.parseTypeOptOutMode(unicodeTranslatedSrcFile, leadingTypeComment);
+            if (currentMode.isEmpty()) {
                 continue;
             }
-            if (typeOptOutMode != null) {
+            if (previousTypeComment != null) {
+                String previousCommentCoordinates =
+                        JHarmonizerOptOutCommentUtilities.formatOriginalSrcPathWithLineAndColumn(
+                                unicodeTranslatedSrcFile, previousTypeComment.getPosition());
                 JHarmonizerOptOutCommentUtilities.logIgnoredTypeOptOut(
                         leadingTypeComment,
                         "Later opt-out comment for type '%s' replaces the previously parsed one from %s; the last"
-                                        .formatted(
-                                                currentType.getQualifiedName(),
-                                                JHarmonizerOptOutCommentUtilities.formatLocation(
-                                                        srcFile, previousTypeComment.getPosition()))
+                                        .formatted(currentType.getQualifiedName(), previousCommentCoordinates)
                                 + " applicable type-level opt-out wins",
-                        srcFile);
+                        unicodeTranslatedSrcFile);
             }
 
-            typeOptOutMode = currentMode;
+            typeOptOutMode = currentMode.orElseThrow();
             previousTypeComment = leadingTypeComment;
             if (typeOptOutMode == JHarmonizerOptOutMode.FULLY_OFF) {
                 break;
@@ -100,8 +102,9 @@ public final class JHarmonizerOptOutResolver {
 
     @NonNull
     private JHarmonizerOptOuts resolve() {
-        JHarmonizerOptOutMode fileOptOutMode =
-                JHarmonizerOptOutFileScopeResolver.resolveFileOptOutMode(srcFile, compilationUnit);
+        JHarmonizerOptOutMode fileOptOutMode = JHarmonizerOptOutFileScopeResolver.resolveFileOptOutMode(
+                        unicodeTranslatedSrcFile, compilationUnit)
+                .orElse(null);
         if (fileOptOutMode == JHarmonizerOptOutMode.FULLY_OFF) {
             return new JHarmonizerOptOuts(JHarmonizerOptOutMode.FULLY_OFF, Map.of());
         }

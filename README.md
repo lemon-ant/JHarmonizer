@@ -145,8 +145,9 @@ JHarmonizer supports two opt-out directives placed as source comments.
 ```
 
 Directive matching is case-insensitive. Both line (`//`) and block (`/* */`) comment forms are supported.
-Directives can be placed at **file scope** (in the compilation-unit preamble) or **type scope** (immediately
-before a type declaration).
+In ordinary source files, place **file-scope** directives in the header and **type-scope** directives immediately
+before a type declaration. Package descriptors, module descriptors, and files without declared types accept file-scope
+directives throughout the file.
 
 For the full reference — placement rules, scope semantics, and unsupported tokens — see
 [`docs/directives.md`](docs/directives.md).
@@ -179,28 +180,41 @@ Every donation, no matter how small, directly accelerates the roadmap 🙏. Than
 
 ## Current status
 
-- Core pipeline is available: parse → group → sort → serialize → format.
+- **The core source processing pipeline**
+
+  ```mermaid
+  flowchart TD
+      unicode["Translate Java Unicode escapes"]
+      parse["Parse the source into a Spoon syntax tree"]
+      group["Assign fields, methods and other type members<br/>to their configured groups"]
+      sort["Order declarations and annotations<br/>using sorting rules and dependencies"]
+      serialize["Print the reordered code as Java source"]
+      format["Apply the configured Java formatter"]
+
+      unicode --> parse --> group --> sort --> serialize --> format
+  ```
+
 - A declaration-order dependency graph is built to avoid reorderings that would break compilation
   or field/constant initialization. The current model handles direct initializer references
   (forward and backward, including explicit `this.` / `<EnclosingType>.` qualifiers), enum
   constant initializers, instance and static initializer blocks, blank-final definite-assignment
   ordering, cross-type constant back-references, and accessor bundling.
 - Comment-based opt-out directives are supported for file scope and type scope.
+- JHarmonizer can [sort annotations by length or alphabetically](docs/config-dsl.md#annotations-ordering),
+  giving declarations a consistent layout that's easy to scan.
 
 ## Roadmap (next versions)
 
-The five most impactful planned features for everyday Java development:
+The four most impactful planned features for everyday Java development:
 
 - **Enum constant ordering strategies** — configurable `PRESERVE` / `ALPHA_ASC` / `ALPHA_DESC` ordering for enum
   constants, with placement guarantees that keep them before other enum members.
-- **Annotation ordering policies** — configurable `ALPHA` / `LENGTH_ASC` / `LENGTH_DESC` ordering for annotations on
-  declarations, keeping annotation lists deterministic and reducing diff noise.
+- **Git-aware changed-files processing** — limit sorting and checking to files that actually changed in Git (working
+  tree vs. index, branch vs. merge-base), so large repositories stay fast in CI and pre-commit hooks.
 - **Record member ordering** — dedicated ordering strategies for record components, with safety guarantees that preserve
   generated member contracts and binary compatibility.
 - **Vendor-format configuration adapters** — import existing IntelliJ IDEA or Eclipse formatter/arrangement profiles
   directly so teams do not have to duplicate their configuration in a separate `jharmonizer.yml`.
-- **Git-aware changed-files processing** — limit sorting and checking to files that actually changed in Git (working
-  tree vs. index, branch vs. merge-base), so large repositories stay fast in CI and pre-commit hooks.
 
 The full idea backlog is significantly longer — see [docs/TODO.md](docs/TODO.md) for the complete list, ordered from the
 most developer-visible features to the most internal improvements.
