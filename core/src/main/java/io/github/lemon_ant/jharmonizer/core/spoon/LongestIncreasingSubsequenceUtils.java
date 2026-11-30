@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package io.github.lemon_ant.jharmonizer.core.spoon;
 
-import lombok.NonNull;
 import lombok.experimental.UtilityClass;
 
 /**
@@ -33,7 +32,7 @@ class LongestIncreasingSubsequenceUtils {
      *         to the chosen LIS
      */
     @SuppressWarnings("PMD.UseVarargs")
-    static boolean [] computeLisMask(int[] values) {
+    static boolean[] computeLisMask(int[] values) {
         int n = values.length;
         boolean[] inLis = new boolean[n];
         int[] tails = new int[n];

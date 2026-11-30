@@ -23,7 +23,6 @@ import spoon.reflect.declaration.CtTypeMember;
  * Sorting emits change flags while collecting its final order; this detector prepares detailed diagnostics.
  */
 @UtilityClass
-@SuppressWarnings("PMD.TooManyMethods")
 public class RelocationDetector {
 
     /**
@@ -150,7 +149,7 @@ public class RelocationDetector {
      * @return original-order index per scope position, or {@link LongestIncreasingSubsequenceUtils#UNTRACKED UNTRACKED}
      *         when not mapped
      */
-    private static int @NonNull [] computeOriginalIndices(
+    private static int[] computeOriginalIndices(
             List<? extends CtTypeMember> scopeMembers, Map<CtTypeMember, Integer> originalIndex) {
         int[] origIdx = new int[scopeMembers.size()];
         Arrays.fill(origIdx, UNTRACKED);
