@@ -79,37 +79,7 @@ Placement rule (still mandatory):
 
 ---
 
-### 2. Annotation ordering policies
-
-#### Status
-- [x] Implemented through the global `annotations-ordering` setting.
-
-#### Problem statement
-When declarations have many annotations, order quickly becomes inconsistent and noisy in diffs.
-
-#### Implemented solution
-Configurable annotation ordering criteria:
-- `ALPHA` (alphabetical by simple annotation name),
-- `NAME_LENGTH_ASC` (shorter simple names first),
-- `DECLARATION_LENGTH_ASC` (shorter complete declarations first, including arguments),
-- `ARGUMENTS_ALPHA` (alphabetical argument text, including parameter names and assignments).
-
-Criteria combine in configured priority order. The default uses declaration length, name length, alphabetical name,
-then alphabetical argument text. An empty list preserves source order.
-See [`annotations-ordering`](config-dsl.md#annotations-ordering).
-
-#### Scope
-- packages, modules, types, methods, constructors, fields, parameters, local variables, record components, and type uses.
-
-#### Implementation
-- [x] Add annotation-order criteria to the config DSL and compile a reusable comparator.
-- [x] Use simple annotation names before comparison.
-- [x] Preserve relative order for exact ties to keep output stable.
-- [x] Add fixture coverage for all supported declaration kinds.
-
----
-
-### 3. Record-member ordering policies (future version)
+### 2. Record-member ordering policies (future version)
 
 #### Status
 - [ ] Not implemented (explicitly deferred)
@@ -136,7 +106,7 @@ Add dedicated ordering strategies for record members:
 
 ---
 
-### 4. Vendor-format configuration adapters (IntelliJ IDEA, Eclipse, EditorConfig, Spotless)
+### 3. Vendor-format configuration adapters (IntelliJ IDEA, Eclipse, EditorConfig, Spotless)
 
 #### Status
 - [ ] Not implemented (captured as a future improvement)
@@ -210,7 +180,7 @@ opinionated mappings that need to be documented per adapter.
 
 ---
 
-### 5. Git-aware changed-files processing mode (future version)
+### 4. Git-aware changed-files processing mode (future version)
 
 #### Status
 - [ ] Not implemented (captured as a future performance-focused feature)
@@ -259,7 +229,7 @@ Initial capability set:
 
 ---
 
-### 6. Automatic fully-qualified name optimizer (future version)
+### 5. Automatic fully-qualified name optimizer (future version)
 
 #### Status
 - [ ] Not implemented (captured as a future improvement)
@@ -314,7 +284,7 @@ Introduce an import normalizer pass that:
 
 ---
 
-### 7. Adaptive static-import optimizer (future version)
+### 6. Adaptive static-import optimizer (future version)
 
 #### Status
 - [ ] Not implemented (explicitly deferred)
@@ -348,7 +318,7 @@ Introduce an import optimizer that:
 
 ---
 
-### 8. Redundant Java modifier cleanup pass (future version)
+### 7. Redundant Java modifier cleanup pass (future version)
 
 #### Status
 - [ ] Not implemented (captured as a future improvement)
@@ -399,11 +369,11 @@ Introduce a modifier-normalization pass that:
 
 ---
 
-### 9. JUnit 5 test visibility normalizer (future version)
+### 8. JUnit 5 test visibility normalizer (future version)
 
 #### Status
 - [ ] Not implemented (captured as a future improvement)
-- [ ] Revisit after: core rewrite passes are stable and the modifier-normalization infrastructure from item 21 is in
+- [ ] Revisit after: core rewrite passes are stable and the modifier-normalization infrastructure from item 7 is in
   place
 
 #### Background
@@ -445,7 +415,7 @@ Introduce a dedicated test-source visibility cleanup rule that:
 - Or a separate optional rule that can be composed with the main pipeline.
 
 #### Implementation outline (when revisited)
-- [ ] Determine whether this fits best as a modifier-normalization sub-pass of item 21 restricted to test sources, or as
+- [ ] Determine whether this fits best as a modifier-normalization sub-pass of item 7 restricted to test sources, or as
   a standalone rule.
 - [ ] Implement annotation detector for all JUnit Jupiter test and lifecycle annotations.
 - [ ] Implement visibility normalizer that removes `public` from supported declarations in test sources.
@@ -463,7 +433,7 @@ Introduce a dedicated test-source visibility cleanup rule that:
 
 ---
 
-### 10. Automatic constant naming convention enforcer (`UPPER_SNAKE_CASE`) (future version)
+### 9. Automatic constant naming convention enforcer (`UPPER_SNAKE_CASE`) (future version)
 
 #### Status
 - [ ] Not implemented (explicitly deferred)
@@ -525,7 +495,7 @@ initializer dependencies" entry and future full-project compilation ideas):
 
 ---
 
-### 11. Nullability interfaces / annotations enforcer (future version)
+### 10. Nullability interfaces / annotations enforcer (future version)
 
 #### Status
 - [ ] Not implemented (explicitly deferred)
@@ -553,7 +523,7 @@ and method parameters according to configured scope.
 
 ---
 
-### 12. Lombok policy enforcer and optimizer (future version)
+### 11. Lombok policy enforcer and optimizer (future version)
 
 #### Status
 - [ ] Not implemented (explicitly deferred)
@@ -580,7 +550,7 @@ Add a dedicated Lombok analyzer/fixer:
 
 ---
 
-### 13. Visibility minimization pass (future version)
+### 12. Visibility minimization pass (future version)
 
 #### Status
 - [ ] Not implemented (explicitly deferred)
@@ -609,7 +579,7 @@ Introduce a configurable pass that lowers visibility to the minimal safe level:
 
 ---
 
-### 14. Static-candidate conversion analyzer (instance -> static) (future version)
+### 13. Static-candidate conversion analyzer (instance -> static) (future version)
 
 #### Status
 - [ ] Not implemented (explicitly deferred)
@@ -641,7 +611,7 @@ Add dependency-graph analysis to detect members that can safely become static:
 
 ---
 
-### 15. Override-aware parameter ordering harmonizer for methods and constructors (future version)
+### 14. Override-aware parameter ordering harmonizer for methods and constructors (future version)
 
 #### Status
 - [ ] Not implemented (captured as a future improvement)
@@ -693,7 +663,7 @@ Introduce an override-aware parameter ordering pass that:
 
 ---
 
-### 16. Collapse single-value annotation array braces (future version)
+### 15. Collapse single-value annotation array braces (future version)
 
 #### Status
 - [ ] Not implemented (explicitly deferred)
@@ -714,7 +684,7 @@ without redundant braces when syntax and semantics stay equivalent.
 
 ---
 
-### 17. Add a type-based selector to rule lines (field type / method return type)
+### 16. Add a type-based selector to rule lines (field type / method return type)
 
 #### Status
 - [ ] Not implemented (explicitly deferred to the next product version)
@@ -789,7 +759,7 @@ The DSL should document:
 
 ---
 
-### 18. Package dependency cycle detector (future version)
+### 17. Package dependency cycle detector (future version)
 
 #### Status
 - [ ] Not implemented (explicitly deferred)
@@ -817,7 +787,7 @@ Add an analyzer that builds package-level dependency graph and reports cycles:
 
 ---
 
-### 19. Flexible logging-level controls for CLI, wrappers, and public API (future version)
+### 18. Flexible logging-level controls for CLI, wrappers, and public API (future version)
 
 #### Status
 - [ ] Not implemented (captured as a future product improvement)
@@ -863,7 +833,7 @@ Introduce a normalized logging settings model and expose it consistently across 
 
 ---
 
-### 20. Constants ordering expansion (future version)
+### 19. Constants ordering expansion (future version)
 
 #### Status
 - [ ] Not implemented (explicitly deferred)
@@ -878,7 +848,7 @@ Introduce a normalized logging settings model and expose it consistently across 
 
 ---
 
-### 21. Inter-procedural initializer dependencies (field default expression -> method calls)
+### 20. Inter-procedural initializer dependencies (field default expression -> method calls)
 
 #### Status
 - [ ] Not implemented (verified against current dependency providers)
@@ -943,7 +913,7 @@ Add a new declaration dependency provider for initializer call chains:
 
 ---
 
-### 22. Explicit-declaring-type instance forward-reference corner-case (parked failing E2E)
+### 21. Explicit-declaring-type instance forward-reference corner-case (parked failing E2E)
 
 #### Status
 - [ ] Not implemented (known failing scenario discovered in E2E)
@@ -1006,7 +976,7 @@ Related parked lazy-context fixture (separate backlog track):
 
 ---
 
-### 23. Compile group sorting once and precompute ordering rule values in `MemberDescriptor` (performance-focused)
+### 22. Compile group sorting once and precompute ordering rule values in `MemberDescriptor` (performance-focused)
 
 #### Status
 - [ ] Not implemented (captured as a future improvement)
@@ -1108,7 +1078,7 @@ This is **explicitly deferred** until the non-generic version proves beneficial.
 
 ---
 
-### 24. Replace current printer implementation with a specialized source-preserving printer
+### 23. Replace current printer implementation with a specialized source-preserving printer
 
 #### Status
 - [x] Standalone source-preserving printer implemented; see [current printer architecture](source-printer.md).
@@ -1500,7 +1470,7 @@ dedicated review pass.
   (PRESERVE / ALPHA / VISIBILITY_ASC / VISIBILITY_DESC / SIGNATURE).
 - [ ] Re-check the split between `OrderingKey`, `SortableTypeMember`, `OrderingKeyFactory`, and `ComparatorUtils`.
   Look for opportunities to collapse responsibilities, remove indirections, or align with the descriptor-first
-  direction described in "Planned future features → 1. Compile group sorting once".
+  direction described in "Planned future features → 22. Compile group sorting once".
 - [ ] Reconsider whether reference-identity dispatch on representative keys is the right primitive long-term, or
   whether an explicit cluster-id field on the descriptor would be clearer and equally correct.
 - [ ] Audit `appendTieBreakers` and the empty-`orderingRules` short-circuit to make sure no comparator chain
@@ -1514,7 +1484,7 @@ dedicated review pass.
 - [ ] Schedule an architectural review of `core/src/main/java/io/github/lemon_ant/jharmonizer/core/sorter/spoon/`
   after the current PR stack lands.
 - [ ] Capture concrete refactor tasks from the review as separate sub-items here (or promote them into
-  "Planned future features → 1. Compile group sorting once" if they fit that track).
+  "Planned future features → 22. Compile group sorting once" if they fit that track).
 - [ ] Add micro-benchmarks for large groups (many accessors + many non-accessors) before/after any algorithmic
   change to guard against regressions.
 

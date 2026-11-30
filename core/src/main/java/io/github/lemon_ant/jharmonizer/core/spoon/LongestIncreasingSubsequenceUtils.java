@@ -33,7 +33,7 @@ class LongestIncreasingSubsequenceUtils {
      *         to the chosen LIS
      */
     @SuppressWarnings("PMD.UseVarargs")
-    static boolean @NonNull [] computeLisMask(int[] values) {
+    static boolean [] computeLisMask(int[] values) {
         int n = values.length;
         boolean[] inLis = new boolean[n];
         int[] tails = new int[n];

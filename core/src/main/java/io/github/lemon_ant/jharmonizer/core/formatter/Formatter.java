@@ -56,11 +56,11 @@ public final class Formatter {
         this.fixImports = fixImports;
         this.formatterStyle = UNIFIED_2_PALANTIR_FORMATTING_STYLE.get(style);
         Builder formatterBuilder = JavaFormatterOptions.builder();
-        if (null != formatterStyle) {
-            formatterBuilder.style(formatterStyle);
+        if (null != this.formatterStyle) {
+            formatterBuilder.style(this.formatterStyle);
         }
         JavaFormatterOptions options = formatterBuilder.build();
-        formatter = com.palantir.javaformat.java.Formatter.createFormatter(options);
+        this.formatter = com.palantir.javaformat.java.Formatter.createFormatter(options);
     }
 
     /** Formats the serialized or original source supplied by the flow. Skipped ranges refer to that same text. */

@@ -45,13 +45,14 @@ final class SrcPrinterOutput {
      * @param printingInput original source, parsed groups, and selected orders
      */
     SrcPrinterOutput(@NonNull SpoonPrintingInput printingInput) {
-        originalSrcCode = printingInput.getUnicodeTranslatedSrcFile().getOriginalSrcCode();
-        sortedAnnotationSrcFragmentsByGroupSrcStart = printingInput.getSortedAnnotationSrcFragmentsByGroupSrcStart();
+        this.originalSrcCode = printingInput.getUnicodeTranslatedSrcFile().getOriginalSrcCode();
+        this.sortedAnnotationSrcFragmentsByGroupSrcStart =
+                printingInput.getSortedAnnotationSrcFragmentsByGroupSrcStart();
         printingInput
                 .getOriginalAnnotationSrcGroups()
-                .forEach(group -> originalAnnotationSrcGroupsBySrcStart.put(group.getStart(), group));
-        lineSeparator = detectDominantLineSeparator(originalSrcCode);
-        buffer = new StringBuilder(originalSrcCode.length());
+                .forEach(group -> this.originalAnnotationSrcGroupsBySrcStart.put(group.getStart(), group));
+        this.lineSeparator = detectDominantLineSeparator(this.originalSrcCode);
+        this.buffer = new StringBuilder(this.originalSrcCode.length());
     }
 
     /**

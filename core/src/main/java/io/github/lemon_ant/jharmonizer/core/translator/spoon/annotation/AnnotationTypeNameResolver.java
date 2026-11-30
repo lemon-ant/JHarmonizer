@@ -57,12 +57,13 @@ final class AnnotationTypeNameResolver {
     AnnotationTypeNameResolver(
             @NonNull CtCompilationUnit compilationUnit, @NonNull SpoonTypeImportContext typeImportContext) {
         this.compilationUnit = compilationUnit;
-        singleTypeImportsBySimpleName = typeImportContext.getSingleTypeImportsBySimpleName();
-        unresolvableStaticMemberSimpleNames = typeImportContext.getUnresolvableStaticMemberSimpleNames();
-        wildcardImportsPresent = typeImportContext.hasWildcardImports();
-        annotationTypeNameFromDeclarationsResolver =
+        this.singleTypeImportsBySimpleName = typeImportContext.getSingleTypeImportsBySimpleName();
+        this.unresolvableStaticMemberSimpleNames = typeImportContext.getUnresolvableStaticMemberSimpleNames();
+        this.wildcardImportsPresent = typeImportContext.hasWildcardImports();
+        this.annotationTypeNameFromDeclarationsResolver =
                 new AnnotationTypeNameFromDeclarationsResolver(compilationUnit, typeImportContext);
-        annotationTypeReferencesBySrcStartOffset = collectAnnotationTypeReferencesBySrcStartOffset(compilationUnit);
+        this.annotationTypeReferencesBySrcStartOffset =
+                collectAnnotationTypeReferencesBySrcStartOffset(compilationUnit);
     }
 
     /**

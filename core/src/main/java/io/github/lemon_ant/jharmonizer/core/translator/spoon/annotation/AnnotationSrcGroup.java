@@ -3,10 +3,8 @@
 package io.github.lemon_ant.jharmonizer.core.translator.spoon.annotation;
 
 import io.github.lemon_ant.jharmonizer.core.config.unified.AnnotationDescriptor;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.stream.Collectors;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -34,48 +32,24 @@ public class AnnotationSrcGroup {
     int endExclusive;
 
     /** Original group text, including all gaps. */
-    @Getter(lazy = true)
     @NonNull
-    // TODO Do we really need to reconstruct the original code from fragments, or it's better to pass the substring of
-    // the source code?
-    String originalSrcCode =
-            getSrcFragments().stream().map(SrcFragment::getOriginalSrcCode).collect(Collectors.joining());
-
-    /** Original annotation/gap sequence, assembled and cached when original group text is requested. */
-    @Getter(value = AccessLevel.PRIVATE, lazy = true)
-    @NonNull
-    List<SrcFragment> srcFragments = interleaveFragments(annotationSrcFragmentsInSrcOrder, annotationSrcGapsInSrcOrder);
+    String originalSrcCode;
 
     /** First attached leading comment, or the first annotation's opening {@code @}. */
     int start;
 
-    @NonNull
-    private static List<SrcFragment> interleaveFragments(
-            List<AnnotationSrcFragment> annotationSrcFragmentsInSrcOrder,
-            List<AnnotationSrcGap> annotationSrcGapsInSrcOrder) {
-        List<SrcFragment> fragmentsInSrcOrder =
-                new ArrayList<>(annotationSrcFragmentsInSrcOrder.size() + annotationSrcGapsInSrcOrder.size());
-        for (int annotationIndex = 0; annotationIndex < annotationSrcFragmentsInSrcOrder.size(); annotationIndex++) {
-            fragmentsInSrcOrder.add(annotationSrcFragmentsInSrcOrder.get(annotationIndex));
-            fragmentsInSrcOrder.add(annotationSrcGapsInSrcOrder.get(annotationIndex));
-        }
-        return Collections.unmodifiableList(fragmentsInSrcOrder);
-    }
-
     /**
      * Retains read-only views of the lists. Callers must leave their backing lists unchanged after handoff.
      * The final annotation also requires a gap, which may be empty.
+     * @param originalSrcCode original source substring from the first fragment through the final gap
      * @param annotationSrcFragmentsInSrcOrder annotations in original source order
      * @param annotationSrcGapsInSrcOrder gaps in original source order, with prepared layouts
-     * @param start first offset of the original group
-     * @param endExclusive first source offset after the original group
      * @throws IllegalArgumentException if annotations are empty or the two lists have different sizes
      */
     AnnotationSrcGroup(
+            @NonNull String originalSrcCode,
             @NonNull List<AnnotationSrcFragment> annotationSrcFragmentsInSrcOrder,
-            @NonNull List<AnnotationSrcGap> annotationSrcGapsInSrcOrder,
-            int start,
-            int endExclusive) {
+            @NonNull List<AnnotationSrcGap> annotationSrcGapsInSrcOrder) {
         this.annotationSrcFragmentsInSrcOrder = Collections.unmodifiableList(annotationSrcFragmentsInSrcOrder);
         this.annotationSrcGapsInSrcOrder = Collections.unmodifiableList(annotationSrcGapsInSrcOrder);
         if (this.annotationSrcFragmentsInSrcOrder.isEmpty()
@@ -83,8 +57,9 @@ public class AnnotationSrcGroup {
             throw new IllegalArgumentException(
                     "An annotation group requires at least one annotation and exactly one gap per annotation");
         }
-        this.start = start;
-        this.endExclusive = endExclusive;
+        this.originalSrcCode = originalSrcCode;
+        this.start = this.annotationSrcFragmentsInSrcOrder.get(0).getStart();
+        this.endExclusive = this.start + this.originalSrcCode.length();
     }
 
     /** Source text, attached comments, and ordering metadata for one annotation use. */

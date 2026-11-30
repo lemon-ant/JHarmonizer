@@ -176,11 +176,12 @@ public class AnnotationSourceScanner {
         private Parsing(UnicodeTranslatedSrcFile unicodeTranslatedSrcFile, CtCompilationUnit compilationUnit)
                 throws InvalidInputException {
             this.unicodeTranslatedSrcFile = unicodeTranslatedSrcFile;
-            annotationDependencyKeyResolver = new AnnotationDependencyKeyResolver(compilationUnit);
-            scanner = JavaTokenSourceUtils.createCommentTokenScanner(unicodeTranslatedSrcFile.getOriginalSrcCode());
+            this.annotationDependencyKeyResolver = new AnnotationDependencyKeyResolver(compilationUnit);
+            this.scanner =
+                    JavaTokenSourceUtils.createCommentTokenScanner(unicodeTranslatedSrcFile.getOriginalSrcCode());
             readNextToken();
             // Comments before the first Java token belong to the file/declaration preamble.
-            leadingCommentStart = scanner.getCurrentTokenStartPosition();
+            this.leadingCommentStart = this.scanner.getCurrentTokenStartPosition();
         }
 
         /**
@@ -361,6 +362,7 @@ public class AnnotationSourceScanner {
             List<AnnotationSrcFragment> annotationSrcFragmentsInSrcOrder = new ArrayList<>();
             List<AnnotationSrcGap> annotationSrcGapsInSrcOrder = new ArrayList<>();
             AnnotationSrcFragment precedingAnnotationSrcFragment = firstAnnotationSrcFragment;
+            String originalSrcCode = unicodeTranslatedSrcFile.getOriginalSrcCode();
             int groupEndExclusive;
             do {
                 annotationSrcFragmentsInSrcOrder.add(precedingAnnotationSrcFragment);
@@ -370,8 +372,8 @@ public class AnnotationSourceScanner {
                 int gapEndExclusive = followingAnnotationSrcFragment == null
                         ? groupEndExclusive
                         : followingAnnotationSrcFragment.getStart();
-                AnnotationSrcGap annotationSrcGap = prepareAnnotationSrcGap(
-                        unicodeTranslatedSrcFile.getOriginalSrcCode(), precedingAnnotationSrcFragment, gapEndExclusive);
+                AnnotationSrcGap annotationSrcGap =
+                        prepareAnnotationSrcGap(originalSrcCode, precedingAnnotationSrcFragment, gapEndExclusive);
                 annotationSrcGapsInSrcOrder.add(annotationSrcGap);
                 precedingAnnotationSrcFragment = followingAnnotationSrcFragment;
             } while (precedingAnnotationSrcFragment != null);
@@ -410,10 +412,9 @@ public class AnnotationSourceScanner {
                 annotationSrcFragmentsInSrcOrder.set(annotationIndex, annotationSrcFragmentWithConservativeGroupKeys);
             }
             return new AnnotationSrcGroup(
+                    originalSrcCode.substring(firstAnnotationSrcFragment.getStart(), groupEndExclusive),
                     annotationSrcFragmentsInSrcOrder,
-                    annotationSrcGapsInSrcOrder,
-                    firstAnnotationSrcFragment.getStart(),
-                    groupEndExclusive);
+                    annotationSrcGapsInSrcOrder);
         }
 
         @NonNull

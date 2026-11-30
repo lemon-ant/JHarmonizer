@@ -85,9 +85,9 @@ public final class SpoonSrcPrinter {
         }
 
         private Serialization(SpoonPrintingInput printingInput, PrinterConfig printerConfig) {
-            srcPrinterOutput = new SrcPrinterOutput(printingInput);
-            unicodeTranslatedSrcFile = printingInput.getUnicodeTranslatedSrcFile();
-            sortingSkippedTypes = printingInput.getSortingSkippedTypes();
+            this.srcPrinterOutput = new SrcPrinterOutput(printingInput);
+            this.unicodeTranslatedSrcFile = printingInput.getUnicodeTranslatedSrcFile();
+            this.sortingSkippedTypes = printingInput.getSortingSkippedTypes();
             this.printerConfig = printerConfig;
         }
 

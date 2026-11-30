@@ -86,9 +86,10 @@ class AnnotationSourceScannerTest {
     }
 
     @Test
-    void scan_annotationsAndGaps_preservesSourceRangesAndCachesReplacement() {
+    void scan_annotationsAndGaps_preservesSourceRangesAndOriginalGroupText() {
         // Given
-        String originalSrcCode = "@Deprecated /* note */ @SuppressWarnings(\"all\") class Sample {}";
+        String originalSrcCode = "package sample;\n\n@Deprecated /* note */ @SuppressWarnings(\"all\") class Sample {}";
+        int groupStart = originalSrcCode.indexOf('@');
         int firstAnnotationEnd = originalSrcCode.indexOf(" @SuppressWarnings");
         int secondAnnotationStart = originalSrcCode.indexOf("@SuppressWarnings");
         int secondAnnotationEnd = originalSrcCode.indexOf(" class");
@@ -98,7 +99,7 @@ class AnnotationSourceScannerTest {
         AnnotationSrcGroup group = scanAnnotationSrcGroups(originalSrcCode).get(0);
 
         // Then
-        assertThat(group.getStart()).isZero();
+        assertThat(group.getStart()).isEqualTo(groupStart);
         assertThat(group.getEndExclusive()).isEqualTo(groupEnd);
         assertThat(group.getAnnotationSrcFragmentsInSrcOrder())
                 .extracting(
@@ -106,7 +107,7 @@ class AnnotationSourceScannerTest {
                         AnnotationSrcFragment::getEndExclusive,
                         AnnotationSrcFragment::getOriginalSrcCode)
                 .containsExactly(
-                        tuple(0, firstAnnotationEnd, "@Deprecated /* note */"),
+                        tuple(groupStart, firstAnnotationEnd, "@Deprecated /* note */"),
                         tuple(secondAnnotationStart, secondAnnotationEnd, "@SuppressWarnings(\"all\")"));
         assertThat(group.getAnnotationSrcGapsInSrcOrder())
                 .extracting(
@@ -117,7 +118,7 @@ class AnnotationSourceScannerTest {
                         tuple(firstAnnotationEnd, secondAnnotationStart, " "),
                         tuple(secondAnnotationEnd, groupEnd, " "));
         String replacementCode = group.getOriginalSrcCode();
-        assertThat(replacementCode).isEqualTo(originalSrcCode.substring(0, groupEnd));
+        assertThat(replacementCode).isEqualTo(originalSrcCode.substring(groupStart, groupEnd));
         assertThat(group.getOriginalSrcCode()).isSameAs(replacementCode);
     }
 

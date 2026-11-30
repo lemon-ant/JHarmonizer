@@ -50,11 +50,11 @@ class CanonicalAnnotationTypeNameLookupResult {
         CtType<?> importedTypeDeclaration = typeImport.getReference() instanceof CtTypeReference<?> importedType
                 ? importedType.getTypeDeclaration()
                 : null;
-        canonicalAnnotationTypeName = importedTypeDeclaration == null
+        this.canonicalAnnotationTypeName = importedTypeDeclaration == null
                 ? importedTypeNameCandidate
                 : formatCanonicalTypeName(requireAnnotationTypeDeclaration(importedTypeDeclaration)
                         .getReference());
-        terminal = true;
+        this.terminal = true;
     }
 
     /**
@@ -63,14 +63,14 @@ class CanonicalAnnotationTypeNameLookupResult {
      * @throws IllegalStateException if the declaration is not an annotation type
      */
     CanonicalAnnotationTypeNameLookupResult(@NonNull CtType<?> typeDeclaration) {
-        canonicalAnnotationTypeName = formatCanonicalTypeName(
+        this.canonicalAnnotationTypeName = formatCanonicalTypeName(
                 requireAnnotationTypeDeclaration(typeDeclaration).getReference());
-        terminal = true;
+        this.terminal = true;
     }
 
     @SuppressWarnings("PMD.NullAssignment")
     private CanonicalAnnotationTypeNameLookupResult(boolean terminal) {
-        canonicalAnnotationTypeName = null;
+        this.canonicalAnnotationTypeName = null;
         this.terminal = terminal;
     }
 }

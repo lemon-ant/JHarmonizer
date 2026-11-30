@@ -72,6 +72,8 @@ SPDX-License-Identifier: Apache-2.0
 - Keep fields private. Expose only the protected accessors subclasses need. Tests must use the production access
   contract. Keep constructors and derived getters private when only the enclosing class needs them, including
   Lombok-generated members.
+- In Java constructors, use `this.field` whenever reading or writing a field of the current instance, even when
+  no parameter or local variable has the same name.
 - Document every non-private production method and constructor with JavaDoc covering purpose, parameters and any
   return value. For a returned Java type name, specify its form (simple, written, fully qualified or canonical).
   Keep standard `Object` override signatures and omit JavaDoc and nullability annotations on those overrides.

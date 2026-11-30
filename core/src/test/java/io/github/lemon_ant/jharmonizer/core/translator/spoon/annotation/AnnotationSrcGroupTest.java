@@ -23,7 +23,7 @@ class AnnotationSrcGroupTest {
 
     @Test
     void construct_emptyAnnotations_rejectsGroup() {
-        assertThatThrownBy(() -> new AnnotationSrcGroup(List.of(), List.of(), 0, 0))
+        assertThatThrownBy(() -> new AnnotationSrcGroup("", List.of(), List.of()))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("at least one annotation");
     }
@@ -39,10 +39,7 @@ class AnnotationSrcGroupTest {
 
         // When / Then
         assertThatThrownBy(() -> new AnnotationSrcGroup(
-                        group.getAnnotationSrcFragmentsInSrcOrder(),
-                        gapsInSrcOrder,
-                        group.getStart(),
-                        group.getEndExclusive()))
+                        group.getOriginalSrcCode(), group.getAnnotationSrcFragmentsInSrcOrder(), gapsInSrcOrder))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("exactly one gap per annotation");
     }
@@ -61,7 +58,7 @@ class AnnotationSrcGroupTest {
     }
 
     @Test
-    void renderReplacement_reorderedThenRestored_preservesOriginalFragmentsAndCachedCode() {
+    void renderReplacement_reorderedThenRestored_preservesOriginalFragmentsAndText() {
         // Given
         AnnotationSrcGroup originalGroup = scanAnnotationSrcGroups(
                         "@Deprecated\n@SuppressWarnings(\"all\") class Sample {}")

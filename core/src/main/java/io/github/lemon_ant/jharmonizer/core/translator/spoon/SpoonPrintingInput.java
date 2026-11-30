@@ -51,10 +51,10 @@ public class SpoonPrintingInput {
     public SpoonPrintingInput(
             @NonNull SpoonAstModel sortedModel,
             @NonNull Map<Integer, List<AnnotationSrcFragment>> sortedAnnotationSrcFragmentsByGroupSrcStart) {
-        compilationUnit = sortedModel.getCompilationUnit();
-        originalAnnotationSrcGroups = sortedModel.getOriginalAnnotationSrcGroups();
+        this.compilationUnit = sortedModel.getCompilationUnit();
+        this.originalAnnotationSrcGroups = sortedModel.getOriginalAnnotationSrcGroups();
         this.sortedAnnotationSrcFragmentsByGroupSrcStart = sortedAnnotationSrcFragmentsByGroupSrcStart;
-        sortingSkippedTypes = sortedModel.getOptOuts().getSortingSkippedTypes();
-        unicodeTranslatedSrcFile = sortedModel.getUnicodeTranslatedSrcFile();
+        this.sortingSkippedTypes = sortedModel.getOptOuts().getSortingSkippedTypes();
+        this.unicodeTranslatedSrcFile = sortedModel.getUnicodeTranslatedSrcFile();
     }
 }

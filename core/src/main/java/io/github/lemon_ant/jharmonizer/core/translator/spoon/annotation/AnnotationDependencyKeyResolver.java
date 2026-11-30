@@ -60,17 +60,17 @@ final class AnnotationDependencyKeyResolver {
      */
     @SuppressWarnings("PMD.UseConcurrentHashMap")
     AnnotationDependencyKeyResolver(@NonNull CtCompilationUnit compilationUnit) {
-        rootGroupKeyByAnnotationCanonicalTypeName = new HashMap<>();
-        declaredTypesByCanonicalName = SpoonTypeTreeUtils.streamAllTypes(compilationUnit)
+        this.rootGroupKeyByAnnotationCanonicalTypeName = new HashMap<>();
+        this.declaredTypesByCanonicalName = SpoonTypeTreeUtils.streamAllTypes(compilationUnit)
                 .collect(Collectors.toUnmodifiableMap(
                         srcType -> formatCanonicalTypeName(srcType.getReference()), srcType -> srcType));
         SpoonTypeImportContext typeImportContext =
-                SpoonImportUtils.collectTypeImportContext(compilationUnit, declaredTypesByCanonicalName);
-        annotationTypeNameResolver = new AnnotationTypeNameResolver(compilationUnit, typeImportContext);
-        canonicalSingleImportedTypeNames = typeImportContext.getCanonicalSingleTypeNames();
+                SpoonImportUtils.collectTypeImportContext(compilationUnit, this.declaredTypesByCanonicalName);
+        this.annotationTypeNameResolver = new AnnotationTypeNameResolver(compilationUnit, typeImportContext);
+        this.canonicalSingleImportedTypeNames = typeImportContext.getCanonicalSingleTypeNames();
         // Discover every source repeatable relationship before scanning uses. In @Tags @Owner.Tag("direct"),
         // @Tags can supply defaulted values and @Owner.Tag can be unconfirmed. Neither use discovers Tag -> Tags.
-        declaredTypesByCanonicalName.entrySet().stream()
+        this.declaredTypesByCanonicalName.entrySet().stream()
                 .filter(typeEntry -> typeEntry.getValue().isAnnotationType())
                 .map(Map.Entry::getKey)
                 .forEach(annotationCanonicalTypeName -> {
@@ -78,7 +78,7 @@ final class AnnotationDependencyKeyResolver {
                     if (AnnotationDependencyKeyUtils.isConfirmedGroupKey(rootGroupKey)) {
                         // The traversal has established the terminal. Register it even if it is an imported
                         // container, so the collector can validate every confirmed key it receives.
-                        rootGroupKeyByAnnotationCanonicalTypeName.putIfAbsent(rootGroupKey, rootGroupKey);
+                        this.rootGroupKeyByAnnotationCanonicalTypeName.putIfAbsent(rootGroupKey, rootGroupKey);
                     }
                 });
     }

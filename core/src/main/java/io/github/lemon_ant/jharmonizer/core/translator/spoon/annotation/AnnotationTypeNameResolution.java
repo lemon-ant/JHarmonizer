@@ -34,8 +34,8 @@ class AnnotationTypeNameResolution {
         if (canonicalAnnotationTypeName == null) {
             throw new IllegalArgumentException("Canonical annotation lookup did not establish a name");
         }
-        annotationTypeName = canonicalAnnotationTypeName;
-        canonicalTypeNameConfirmed = true;
+        this.annotationTypeName = canonicalAnnotationTypeName;
+        this.canonicalTypeNameConfirmed = true;
     }
 
     /**
