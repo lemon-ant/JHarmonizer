@@ -9,6 +9,7 @@ import io.github.lemon_ant.jharmonizer.core.optout.JHarmonizerOptOutCommentUtili
 import io.github.lemon_ant.jharmonizer.core.preprocessor.UnicodeTranslatedSrcFile;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 import lombok.NonNull;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -91,62 +92,62 @@ class JHarmonizerOptOutCommentUtilitiesTest {
     }
 
     @Test
-    void parseFileScopeOptOutMode_directiveNotAtStart_returnsNull() {
+    void parseFileScopeOptOutMode_directiveNotAtStart_returnsEmpty() {
         // When
-        JHarmonizerOptOutMode result = JHarmonizerOptOutCommentUtilities.parseFileScopeOptOutMode(
+        Optional<JHarmonizerOptOutMode> result = JHarmonizerOptOutCommentUtilities.parseFileScopeOptOutMode(
                 "// some text @jharmonizer:fully-off", 0, unicodeTranslatedSrcFile);
 
         // Then
-        assertThat(result).isNull();
+        assertThat(result).isEmpty();
     }
 
     @Test
     void parseFileScopeOptOutMode_fullyOffLineComment_returnsFullyOffMode() {
         // When
-        JHarmonizerOptOutMode result = JHarmonizerOptOutCommentUtilities.parseFileScopeOptOutMode(
+        Optional<JHarmonizerOptOutMode> result = JHarmonizerOptOutCommentUtilities.parseFileScopeOptOutMode(
                 "// @jharmonizer:fully-off", 0, unicodeTranslatedSrcFile);
 
         // Then
-        assertThat(result).isEqualTo(JHarmonizerOptOutMode.FULLY_OFF);
+        assertThat(result).contains(JHarmonizerOptOutMode.FULLY_OFF);
     }
 
     @Test
-    void parseFileScopeOptOutMode_javadocComment_returnsNull() {
+    void parseFileScopeOptOutMode_javadocComment_returnsEmpty() {
         // When
-        JHarmonizerOptOutMode result = JHarmonizerOptOutCommentUtilities.parseFileScopeOptOutMode(
+        Optional<JHarmonizerOptOutMode> result = JHarmonizerOptOutCommentUtilities.parseFileScopeOptOutMode(
                 "/** @jharmonizer:fully-off */", 0, unicodeTranslatedSrcFile);
 
         // Then
-        assertThat(result).isNull();
+        assertThat(result).isEmpty();
     }
 
     @Test
-    void parseFileScopeOptOutMode_noDirectiveComment_returnsNull() {
+    void parseFileScopeOptOutMode_noDirectiveComment_returnsEmpty() {
         // When
-        JHarmonizerOptOutMode result = JHarmonizerOptOutCommentUtilities.parseFileScopeOptOutMode(
+        Optional<JHarmonizerOptOutMode> result = JHarmonizerOptOutCommentUtilities.parseFileScopeOptOutMode(
                 "// normal comment", 0, unicodeTranslatedSrcFile);
 
         // Then
-        assertThat(result).isNull();
+        assertThat(result).isEmpty();
     }
 
     @Test
     void parseFileScopeOptOutMode_sortOffBlockComment_returnsSortingOffMode() {
         // When
-        JHarmonizerOptOutMode result = JHarmonizerOptOutCommentUtilities.parseFileScopeOptOutMode(
+        Optional<JHarmonizerOptOutMode> result = JHarmonizerOptOutCommentUtilities.parseFileScopeOptOutMode(
                 "/* @jharmonizer:sort-off */", 0, unicodeTranslatedSrcFile);
 
         // Then
-        assertThat(result).isEqualTo(JHarmonizerOptOutMode.SORTING_OFF);
+        assertThat(result).contains(JHarmonizerOptOutMode.SORTING_OFF);
     }
 
     @Test
-    void parseFileScopeOptOutMode_unknownToken_returnsNull() {
+    void parseFileScopeOptOutMode_unknownToken_returnsEmpty() {
         // When
-        JHarmonizerOptOutMode result = JHarmonizerOptOutCommentUtilities.parseFileScopeOptOutMode(
+        Optional<JHarmonizerOptOutMode> result = JHarmonizerOptOutCommentUtilities.parseFileScopeOptOutMode(
                 "// @jharmonizer:unknown-mode", 0, unicodeTranslatedSrcFile);
 
         // Then
-        assertThat(result).isNull();
+        assertThat(result).isEmpty();
     }
 }

@@ -29,6 +29,20 @@ public class JavaTokenSourceUtils {
     }
 
     /**
+     * Finds the exclusive end of a line comment in the Unicode-translated source.
+     * @param unicodeTranslatedSrcFile source file containing the comment
+     * @param translatedStart offset of the opening delimiter in the translated source
+     * @return translated offset of the first CR or LF, or the translated source length at EOF
+     */
+    public static int findTranslatedLineCommentEnd(
+            @NonNull UnicodeTranslatedSrcFile unicodeTranslatedSrcFile, int translatedStart) {
+        // TODO(JDT 3.46.0): For "//" followed by a Unicode-escaped backslash at EOF, JDT reports exclusive end 7
+        // inside the eight-character spelling. Use the reported range, excluding the terminator, once JDT and Spoon
+        // cover the whole escape at EOF and correctly delimit the comment before a following Unicode-escaped newline.
+        return findLineEnd(translatedStart, unicodeTranslatedSrcFile.getTranslatedSrcCode());
+    }
+
+    /**
      * Measures the original token spelling, excluding line-comment terminators and incidental text-block
      * whitespace. Text-block line separators are measured after normalization.
      * @param unicodeTranslatedSrcFile source text and offsets prepared for the file
@@ -46,13 +60,8 @@ public class JavaTokenSourceUtils {
             return 0;
         }
         if (token == ITerminalSymbols.TokenNameCOMMENT_LINE) {
-            // TODO(JDT 3.46.0): At EOF after an escaped backslash, JDT looks for a second backslash and backs its
-            // cursor up one position. For "//" followed by a six-character backslash escape it reports endExclusive 7
-            // instead of 8. Find the translated line end so the measured length includes the entire original escape.
-            // Use the token range once JDT reports the complete spelling, trimming any line terminator.
-            String translatedSrcCode = unicodeTranslatedSrcFile.getTranslatedSrcCode();
-            int translatedLineEnd =
-                    findLineEnd(unicodeTranslatedSrcFile.findTranslatedOffset(originalStart), translatedSrcCode);
+            int translatedStart = unicodeTranslatedSrcFile.findTranslatedOffset(originalStart);
+            int translatedLineEnd = findTranslatedLineCommentEnd(unicodeTranslatedSrcFile, translatedStart);
             return unicodeTranslatedSrcFile.findOriginalOffset(translatedLineEnd) - originalStart;
         }
         if (token == ITerminalSymbols.TokenNameTextBlock) {

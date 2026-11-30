@@ -3,13 +3,14 @@
 package io.github.lemon_ant.jharmonizer.core.optout;
 
 import static io.github.lemon_ant.jharmonizer.core.utilities.JavaTokenSourceUtils.createCommentTokenScanner;
-import static io.github.lemon_ant.jharmonizer.core.utilities.SrcCodeUtils.findLineEnd;
+import static io.github.lemon_ant.jharmonizer.core.utilities.JavaTokenSourceUtils.findTranslatedLineCommentEnd;
 
 import io.github.lemon_ant.jharmonizer.core.preprocessor.UnicodeTranslatedSrcFile;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import lombok.AccessLevel;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
@@ -19,7 +20,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.eclipse.jdt.core.compiler.IScanner;
 import org.eclipse.jdt.core.compiler.ITerminalSymbols;
 import org.eclipse.jdt.core.compiler.InvalidInputException;
-import org.jspecify.annotations.Nullable;
 import spoon.reflect.code.CtComment;
 import spoon.reflect.code.CtComment.CommentType;
 import spoon.reflect.cu.SourcePosition;
@@ -159,10 +159,10 @@ class JHarmonizerOptOutCommentUtilities {
      * @param translatedComment Java comment text after Unicode translation
      * @param originalCommentOffset absolute offset in the source file
      * @param unicodeTranslatedSrcFile source file used for warning location formatting
-     * @return resolved mode, or {@code null} when the comment does not contain a valid opt-out directive
+     * @return the opt-out mode if the comment contains an applicable file-scope directive
      */
-    @Nullable
-    static JHarmonizerOptOutMode parseFileScopeOptOutMode(
+    @NonNull
+    static Optional<JHarmonizerOptOutMode> parseFileScopeOptOutMode(
             @NonNull String translatedComment,
             int originalCommentOffset,
             @NonNull UnicodeTranslatedSrcFile unicodeTranslatedSrcFile) {
@@ -178,29 +178,29 @@ class JHarmonizerOptOutCommentUtilities {
 
         // Fast-exit for regular comments without any JHarmonizer directive token.
         if (tokenPrefixIndex < 0) {
-            return null;
+            return Optional.empty();
         }
 
         // Keep parity with AST parsing rules: Javadoc comments are never treated as opt-out directives.
         if (translatedComment.startsWith("/**")) {
             logIgnoredFileOptOut(
                     originalCommentOffset, "Javadoc opt-out comments are ignored", unicodeTranslatedSrcFile);
-            return null;
+            return Optional.empty();
         }
 
         // Directive token must start at the beginning of comment payload after normalization.
         if (tokenPrefixIndex != 0) {
             logIgnoredFileOptOut(
                     originalCommentOffset, "Malformed opt-out comment is ignored", unicodeTranslatedSrcFile);
-            return null;
+            return Optional.empty();
         }
 
         // Delegate token-to-mode conversion to canonical enum parser and log unsupported tokens.
         try {
-            return JHarmonizerOptOutMode.fromToken(normalizedContent);
+            return Optional.of(JHarmonizerOptOutMode.fromToken(normalizedContent));
         } catch (IllegalArgumentException exception) {
             logIgnoredFileOptOut(originalCommentOffset, exception.getMessage(), unicodeTranslatedSrcFile);
-            return null;
+            return Optional.empty();
         }
     }
 
@@ -209,13 +209,13 @@ class JHarmonizerOptOutCommentUtilities {
      *
      * @param unicodeTranslatedSrcFile translated text indexed by the original source offsets
      * @param comment candidate comment attached to a type
-     * @return resolved mode, or {@code null} when the comment does not contain a valid opt-out directive
+     * @return the opt-out mode if the comment contains an applicable type-level directive
      */
-    @Nullable
-    static JHarmonizerOptOutMode parseTypeOptOutMode(
+    @NonNull
+    static Optional<JHarmonizerOptOutMode> parseTypeOptOutMode(
             @NonNull UnicodeTranslatedSrcFile unicodeTranslatedSrcFile, @NonNull CtComment comment) {
         if (comment.getCommentType() == CommentType.JAVADOC) {
-            return null;
+            return Optional.empty();
         }
         // TODO(Spoon 11.5.0): Spoon's JDTCommentBuilder creates CtComment nodes using comment ranges from Eclipse JDT.
         // It passes the original source slice to CtCommentImpl.setContent(), which uses cleanComment() to strip
@@ -228,13 +228,13 @@ class JHarmonizerOptOutCommentUtilities {
         String normalizedContent =
                 JDTCommentBuilder.cleanComment(translatedComment).toLowerCase(Locale.ROOT);
         if (!normalizedContent.startsWith(JHarmonizerOptOutMode.TOKEN_PREFIX)) {
-            return null;
+            return Optional.empty();
         }
 
         try {
-            return JHarmonizerOptOutMode.fromToken(normalizedContent);
+            return Optional.of(JHarmonizerOptOutMode.fromToken(normalizedContent));
         } catch (IllegalArgumentException exception) {
-            return null;
+            return Optional.empty();
         }
     }
 
@@ -243,12 +243,8 @@ class JHarmonizerOptOutCommentUtilities {
             UnicodeTranslatedSrcFile unicodeTranslatedSrcFile, int originalStart, int originalEndExclusive) {
         String translatedSrcCode = unicodeTranslatedSrcFile.getTranslatedSrcCode();
         int translatedStart = unicodeTranslatedSrcFile.findTranslatedOffset(originalStart);
-        // TODO(JDT 3.46.0): For "//" followed by a Unicode-escaped backslash at EOF, JDT's lookahead backs up one
-        // character. It reports exclusive end 7 inside the eight-character comment, where no translated boundary
-        // exists. Scan to the translated line end. Use the reported range once JDT and Spoon cover the whole escape
-        // at EOF and handle an immediately following Unicode-escaped newline.
         int translatedEndExclusive = translatedSrcCode.startsWith("//", translatedStart)
-                ? findLineEnd(translatedStart, translatedSrcCode)
+                ? findTranslatedLineCommentEnd(unicodeTranslatedSrcFile, translatedStart)
                 : unicodeTranslatedSrcFile.findTranslatedOffset(originalEndExclusive);
         return translatedSrcCode.substring(translatedStart, translatedEndExclusive);
     }

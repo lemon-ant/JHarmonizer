@@ -75,15 +75,15 @@ abstract class AbstractSrcProcessingFlow implements IFlow {
 
     /**
      * Creates the shared source-processing pipeline.
-     * @param formatter the formatter applied after sorting
      * @param sorter the declaration and annotation sorter
      * @param printerConfig the source printer settings
+     * @param formatter the formatter applied to the serialized source
      */
     protected AbstractSrcProcessingFlow(
-            @NonNull Formatter formatter, @NonNull Sorter sorter, @NonNull PrinterConfig printerConfig) {
-        this.formatter = formatter;
+            @NonNull Sorter sorter, @NonNull PrinterConfig printerConfig, @NonNull Formatter formatter) {
         this.sorter = sorter;
         this.printerConfig = printerConfig;
+        this.formatter = formatter;
     }
 
     /**

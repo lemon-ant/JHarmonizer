@@ -134,7 +134,7 @@ class AbstractSrcProcessingFlowTest {
         }
 
         ThrowingFlow(@NonNull RuntimeException exceptionToThrow) {
-            super(DEFAULT_FORMATTER, DEFAULT_SORTER, DEFAULT_PRINTER_CONFIG);
+            super(DEFAULT_SORTER, DEFAULT_PRINTER_CONFIG, DEFAULT_FORMATTER);
             this.exceptionToThrow = exceptionToThrow;
         }
 

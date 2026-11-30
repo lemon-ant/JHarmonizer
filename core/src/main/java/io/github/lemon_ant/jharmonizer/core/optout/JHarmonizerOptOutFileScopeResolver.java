@@ -5,11 +5,11 @@ package io.github.lemon_ant.jharmonizer.core.optout;
 import io.github.lemon_ant.jharmonizer.core.preprocessor.UnicodeTranslatedSrcFile;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import lombok.AccessLevel;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.Value;
-import org.jspecify.annotations.Nullable;
 import spoon.reflect.code.CtComment;
 import spoon.reflect.cu.SourcePosition;
 import spoon.reflect.declaration.CtCompilationUnit;
@@ -32,10 +32,10 @@ final class JHarmonizerOptOutFileScopeResolver {
      *
      * @param unicodeTranslatedSrcFile prepared Java source associated with the parsed Spoon model
      * @param compilationUnit Spoon model of the source file
-     * @return resolved file-scope opt-out mode, or {@code null} when no directive is present
+     * @return the file-scope opt-out mode, if an applicable directive is present
      */
-    @Nullable
-    static JHarmonizerOptOutMode resolveFileOptOutMode(
+    @NonNull
+    static Optional<JHarmonizerOptOutMode> resolveFileOptOutMode(
             @NonNull UnicodeTranslatedSrcFile unicodeTranslatedSrcFile, @NonNull CtCompilationUnit compilationUnit) {
         return new JHarmonizerOptOutFileScopeResolver(compilationUnit, unicodeTranslatedSrcFile)
                 .resolveFileOptOutMode();
@@ -50,16 +50,12 @@ final class JHarmonizerOptOutFileScopeResolver {
                         .orElse(Integer.MAX_VALUE);
     }
 
-    @Nullable
-    private static JHarmonizerOptOutMode resolveFromCandidates(List<FileScopeOptOutCandidate> optOutCandidates) {
-        JHarmonizerOptOutMode fileOptOutMode = null;
+    @NonNull
+    private static Optional<JHarmonizerOptOutMode> resolveFromCandidates(
+            List<FileScopeOptOutCandidate> optOutCandidates) {
         FileScopeOptOutCandidate previousCandidate = null;
         for (FileScopeOptOutCandidate optOutCandidate : optOutCandidates) {
-            JHarmonizerOptOutMode currentMode = optOutCandidate.getOptOutMode();
-            if (currentMode == null) {
-                continue;
-            }
-            if (fileOptOutMode != null) {
+            if (previousCandidate != null) {
                 JHarmonizerOptOutCommentUtilities.logIgnoredFileOptOut(
                         optOutCandidate.getFormattedOriginalSrcCoordinates(),
                         "Later file-scope opt-out replaces the previously parsed one from %s; the last applicable"
@@ -67,13 +63,12 @@ final class JHarmonizerOptOutFileScopeResolver {
                                 + " file-scope opt-out wins");
             }
 
-            fileOptOutMode = currentMode;
             previousCandidate = optOutCandidate;
-            if (fileOptOutMode == JHarmonizerOptOutMode.FULLY_OFF) {
+            if (optOutCandidate.getOptOutMode() == JHarmonizerOptOutMode.FULLY_OFF) {
                 break;
             }
         }
-        return fileOptOutMode;
+        return Optional.ofNullable(previousCandidate).map(FileScopeOptOutCandidate::getOptOutMode);
     }
 
     private boolean requiresCommentTokenScan() {
@@ -90,41 +85,45 @@ final class JHarmonizerOptOutFileScopeResolver {
                 && compilationUnit.getDeclaredTypes().isEmpty();
     }
 
-    @Nullable
-    private JHarmonizerOptOutMode resolveFileOptOutMode() {
+    @NonNull
+    private Optional<JHarmonizerOptOutMode> resolveFileOptOutMode() {
         if (requiresCommentTokenScan()) {
             return resolveFromCommentTokens();
         }
         return resolveFromAstComments();
     }
 
-    @Nullable
-    private JHarmonizerOptOutMode resolveFromAstComments() {
+    @NonNull
+    private Optional<JHarmonizerOptOutMode> resolveFromAstComments() {
         List<FileScopeOptOutCandidate> fileComments =
                 compilationUnit.getElements(new TypeFilter<>(CtComment.class)).stream()
                         .filter(comment -> isBeforeFirstDeclaredType(comment, compilationUnit))
                         .sorted(Comparator.comparingInt(
                                 comment -> comment.getPosition().getSourceStart()))
-                        .map(comment -> new FileScopeOptOutCandidate(
-                                JHarmonizerOptOutCommentUtilities.formatOriginalSrcPathWithLineAndColumn(
-                                        unicodeTranslatedSrcFile, comment.getPosition()),
-                                JHarmonizerOptOutCommentUtilities.parseTypeOptOutMode(
-                                        unicodeTranslatedSrcFile, comment)))
+                        .flatMap(comment -> JHarmonizerOptOutCommentUtilities.parseTypeOptOutMode(
+                                unicodeTranslatedSrcFile, comment)
+                                .map(mode -> new FileScopeOptOutCandidate(
+                                        JHarmonizerOptOutCommentUtilities.formatOriginalSrcPathWithLineAndColumn(
+                                                unicodeTranslatedSrcFile, comment.getPosition()),
+                                        mode))
+                                .stream())
                         .toList();
         return resolveFromCandidates(fileComments);
     }
 
-    @Nullable
-    private JHarmonizerOptOutMode resolveFromCommentTokens() {
+    @NonNull
+    private Optional<JHarmonizerOptOutMode> resolveFromCommentTokens() {
         List<FileScopeOptOutCandidate> fileComments =
                 JHarmonizerOptOutCommentUtilities.collectAllSrcComments(unicodeTranslatedSrcFile).stream()
-                        .map(comment -> new FileScopeOptOutCandidate(
-                                JHarmonizerOptOutCommentUtilities.formatOriginalSrcPathWithLineAndColumn(
-                                        unicodeTranslatedSrcFile, comment.getOriginalCommentOffset()),
-                                JHarmonizerOptOutCommentUtilities.parseFileScopeOptOutMode(
-                                        comment.getTranslatedComment(),
-                                        comment.getOriginalCommentOffset(),
-                                        unicodeTranslatedSrcFile)))
+                        .flatMap(comment -> JHarmonizerOptOutCommentUtilities.parseFileScopeOptOutMode(
+                                comment.getTranslatedComment(),
+                                comment.getOriginalCommentOffset(),
+                                unicodeTranslatedSrcFile)
+                                .map(mode -> new FileScopeOptOutCandidate(
+                                        JHarmonizerOptOutCommentUtilities.formatOriginalSrcPathWithLineAndColumn(
+                                                unicodeTranslatedSrcFile, comment.getOriginalCommentOffset()),
+                                        mode))
+                                .stream())
                         .toList();
         return resolveFromCandidates(fileComments);
     }
@@ -136,7 +135,7 @@ final class JHarmonizerOptOutFileScopeResolver {
         @NonNull
         String formattedOriginalSrcCoordinates;
 
-        @Nullable
+        @NonNull
         JHarmonizerOptOutMode optOutMode;
     }
 }

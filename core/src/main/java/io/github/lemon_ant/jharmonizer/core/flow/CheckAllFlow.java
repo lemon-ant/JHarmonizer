@@ -28,7 +28,7 @@ public class CheckAllFlow extends AbstractSrcProcessingFlow {
      */
     @SuppressFBWarnings("CT_CONSTRUCTOR_THROW")
     public CheckAllFlow(@NonNull Formatter formatter, @NonNull Sorter sorter, @NonNull PrinterConfig printerConfig) {
-        super(formatter, sorter, printerConfig);
+        super(sorter, printerConfig, formatter);
     }
 
     @Override

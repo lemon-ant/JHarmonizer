@@ -41,7 +41,7 @@ public class CheckFailFastFlow extends AbstractSrcProcessingFlow {
      */
     public CheckFailFastFlow(
             @NonNull Formatter formatter, @NonNull Sorter sorter, @NonNull PrinterConfig printerConfig) {
-        super(formatter, sorter, printerConfig);
+        super(sorter, printerConfig, formatter);
     }
 
     @Override

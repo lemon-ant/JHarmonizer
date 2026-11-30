@@ -8,6 +8,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import lombok.AccessLevel;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
@@ -73,12 +74,12 @@ public final class JHarmonizerOptOutResolver {
         JHarmonizerOptOutMode typeOptOutMode = null;
         CtComment previousTypeComment = null;
         for (CtComment leadingTypeComment : collectLeadingTypeComments(currentType)) {
-            JHarmonizerOptOutMode currentMode =
+            Optional<JHarmonizerOptOutMode> currentMode =
                     JHarmonizerOptOutCommentUtilities.parseTypeOptOutMode(unicodeTranslatedSrcFile, leadingTypeComment);
-            if (currentMode == null) {
+            if (currentMode.isEmpty()) {
                 continue;
             }
-            if (typeOptOutMode != null) {
+            if (previousTypeComment != null) {
                 String previousCommentCoordinates =
                         JHarmonizerOptOutCommentUtilities.formatOriginalSrcPathWithLineAndColumn(
                                 unicodeTranslatedSrcFile, previousTypeComment.getPosition());
@@ -90,7 +91,7 @@ public final class JHarmonizerOptOutResolver {
                         unicodeTranslatedSrcFile);
             }
 
-            typeOptOutMode = currentMode;
+            typeOptOutMode = currentMode.orElseThrow();
             previousTypeComment = leadingTypeComment;
             if (typeOptOutMode == JHarmonizerOptOutMode.FULLY_OFF) {
                 break;
@@ -101,8 +102,9 @@ public final class JHarmonizerOptOutResolver {
 
     @NonNull
     private JHarmonizerOptOuts resolve() {
-        JHarmonizerOptOutMode fileOptOutMode =
-                JHarmonizerOptOutFileScopeResolver.resolveFileOptOutMode(unicodeTranslatedSrcFile, compilationUnit);
+        JHarmonizerOptOutMode fileOptOutMode = JHarmonizerOptOutFileScopeResolver.resolveFileOptOutMode(
+                        unicodeTranslatedSrcFile, compilationUnit)
+                .orElse(null);
         if (fileOptOutMode == JHarmonizerOptOutMode.FULLY_OFF) {
             return new JHarmonizerOptOuts(JHarmonizerOptOutMode.FULLY_OFF, Map.of());
         }

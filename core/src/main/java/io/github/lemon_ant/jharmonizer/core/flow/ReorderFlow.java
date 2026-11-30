@@ -41,7 +41,7 @@ public class ReorderFlow extends AbstractSrcProcessingFlow {
             boolean backupsEnabled,
             @NonNull Sorter sorter,
             @NonNull PrinterConfig printerConfig) {
-        super(formatter, sorter, printerConfig);
+        super(sorter, printerConfig, formatter);
         this.backupsEnabled = backupsEnabled;
     }
 
