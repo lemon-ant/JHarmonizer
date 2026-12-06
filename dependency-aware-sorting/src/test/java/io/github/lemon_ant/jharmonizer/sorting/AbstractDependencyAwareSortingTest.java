@@ -71,7 +71,7 @@ abstract class AbstractDependencyAwareSortingTest {
     @Test
     void sort_emptyInput_returnsEmptyList() {
         // When
-        var result = sort(List.of(), Groups.empty(), Dependencies.empty());
+        List<SortableTypeMember> result = sort(List.of(), Groups.empty(), Dependencies.empty());
 
         // Then
         assertThat(result).isEmpty();
@@ -82,15 +82,15 @@ abstract class AbstractDependencyAwareSortingTest {
     @Test
     void sort_groupWithMixedNumeration_sortedByDefaultComparator() {
         // Given
-        var mixed = new Group<>(List.of(
+        Group<SortableTypeMember> mixed = new Group<>(List.of(
                 dynamicMember("beta"), staticMember("charlie"),
                 dynamicMember("alpha"), staticMember("delta")));
-        var members = List.of(
+        List<SortableTypeMember> members = List.of(
                 dynamicMember("beta"), staticMember("charlie"),
                 dynamicMember("alpha"), staticMember("delta"));
 
         // When
-        var result = sort(members, new Groups<>(List.of(mixed)), Dependencies.empty());
+        List<SortableTypeMember> result = sort(members, new Groups<>(List.of(mixed)), Dependencies.empty());
 
         // Then
         assertThat(names(result)).containsExactly("charlie", "delta", "alpha", "beta");
@@ -149,10 +149,11 @@ abstract class AbstractDependencyAwareSortingTest {
     @Test
     void sort_reversedComparatorWithGroup_groupSortedByComparatorInternally() {
         // Given
-        var reversed = Comparator.comparing(SortableTypeMember::getName).reversed();
+        Comparator<SortableTypeMember> reversed =
+                Comparator.comparing(SortableTypeMember::getName).reversed();
 
         // When
-        var result = sort(
+        List<SortableTypeMember> result = sort(
                 staticItems("alpha", "charlie", "beta"),
                 grouping(new String[] {"alpha", "charlie", "beta"}),
                 Dependencies.empty(),
@@ -167,10 +168,12 @@ abstract class AbstractDependencyAwareSortingTest {
     @Test
     void sort_reversedComparator_returnsReverseAlphabeticalOrder() {
         // Given
-        var reversed = Comparator.comparing(SortableTypeMember::getName).reversed();
+        Comparator<SortableTypeMember> reversed =
+                Comparator.comparing(SortableTypeMember::getName).reversed();
 
         // When
-        var result = sort(staticItems("alpha", "beta", "charlie"), Groups.empty(), Dependencies.empty(), reversed);
+        List<SortableTypeMember> result =
+                sort(staticItems("alpha", "beta", "charlie"), Groups.empty(), Dependencies.empty(), reversed);
 
         // Then
         assertThat(names(result)).containsExactly("charlie", "beta", "alpha");
@@ -181,14 +184,14 @@ abstract class AbstractDependencyAwareSortingTest {
     @Test
     void sort_sameSeed_producesIdenticalResultsAcrossThreeRuns() {
         // Given
-        var itemList = staticItems("fig", "cherry", "apple", "elderberry", "banana", "date");
-        var groups = grouping(new String[] {"fig", "date"});
-        var dependencies = deps("cherry", "apple", "elderberry", "banana");
+        List<SortableTypeMember> itemList = staticItems("fig", "cherry", "apple", "elderberry", "banana", "date");
+        Groups<SortableTypeMember> groups = grouping(new String[] {"fig", "date"});
+        Dependencies<SortableTypeMember> dependencies = deps("cherry", "apple", "elderberry", "banana");
 
         // When
-        var first = names(sort(itemList, groups, dependencies));
-        var second = names(sort(itemList, groups, dependencies));
-        var third = names(sort(itemList, groups, dependencies));
+        List<String> first = names(sort(itemList, groups, dependencies));
+        List<String> second = names(sort(itemList, groups, dependencies));
+        List<String> third = names(sort(itemList, groups, dependencies));
 
         // Then
         assertThat(second).isEqualTo(first);
@@ -207,17 +210,17 @@ abstract class AbstractDependencyAwareSortingTest {
     @Test
     void sort_shuffledInput_producesDeterministicResult() {
         // Given
-        var base = staticItems("fig", "cherry", "apple", "elderberry", "banana", "date");
-        var groups = grouping(new String[] {"fig", "date"});
-        var dependencies = deps("cherry", "apple");
-        var expected = names(sort(base, groups, dependencies));
-        var rng = new Random(42);
+        List<SortableTypeMember> base = staticItems("fig", "cherry", "apple", "elderberry", "banana", "date");
+        Groups<SortableTypeMember> groups = grouping(new String[] {"fig", "date"});
+        Dependencies<SortableTypeMember> dependencies = deps("cherry", "apple");
+        List<String> expected = names(sort(base, groups, dependencies));
+        Random rng = new Random(42);
 
         for (int run = 0; run < 20; run++) {
             // When
-            var shuffled = new ArrayList<>(base);
+            List<SortableTypeMember> shuffled = new ArrayList<>(base);
             Collections.shuffle(shuffled, rng);
-            var actual = names(sort(shuffled, groups, dependencies));
+            List<String> actual = names(sort(shuffled, groups, dependencies));
 
             // Then
             assertThat(actual)
@@ -229,7 +232,7 @@ abstract class AbstractDependencyAwareSortingTest {
     @Test
     void sort_singleItem_returnsSameItem() {
         // When
-        var result = sort(staticItems("solo"), Groups.empty(), Dependencies.empty());
+        List<SortableTypeMember> result = sort(staticItems("solo"), Groups.empty(), Dependencies.empty());
 
         // Then
         assertThat(names(result)).containsExactly("solo");
@@ -241,22 +244,22 @@ abstract class AbstractDependencyAwareSortingTest {
     void sort_twoThousandItems_completesWithinReasonableTime() {
         // Given
         int total = 2000;
-        var bigItems = IntStream.range(0, total)
+        List<SortableTypeMember> bigItems = IntStream.range(0, total)
                 .mapToObj(i -> SortableTypeMember.staticMember(String.format("item%04d", i)))
                 .collect(Collectors.toList());
-        var depList = IntStream.range(1, 500)
+        List<Dependencies.Dependency<SortableTypeMember>> depList = IntStream.range(1, 500)
                 .mapToObj(i -> new Dependencies.Dependency<>(bigItems.get(i), bigItems.get(i + 500)))
                 .toList();
-        var bigDeps = new Dependencies<>(depList);
+        Dependencies<SortableTypeMember> bigDeps = new Dependencies<>(depList);
 
         // When
         long start = System.nanoTime();
-        var result = sort(bigItems, Groups.empty(), bigDeps);
+        List<SortableTypeMember> result = sort(bigItems, Groups.empty(), bigDeps);
         long elapsedMs = (System.nanoTime() - start) / 1_000_000;
 
         // Then
         assertThat(result).hasSize(total);
-        var resultNames = names(result);
+        List<String> resultNames = names(result);
         depList.forEach(dep -> assertThat(resultNames.indexOf(dep.getProvider().getName()))
                 .as(
                         "%s must precede %s",
@@ -297,7 +300,7 @@ abstract class AbstractDependencyAwareSortingTest {
     @Test
     void sort_validInput_resultIsUnmodifiable() {
         // When
-        var result = sort(staticItems("b", "a"), Groups.empty(), Dependencies.empty());
+        List<SortableTypeMember> result = sort(staticItems("b", "a"), Groups.empty(), Dependencies.empty());
         Throwable thrown = catchThrowable(() -> result.add(staticMember("x")));
 
         // Then
