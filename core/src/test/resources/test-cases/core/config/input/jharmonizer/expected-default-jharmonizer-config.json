@@ -60,18 +60,29 @@
       } ],
       "orderingRules" : [ "VISIBILITY_DESC", "ALPHA" ]
     }, {
-      "name" : "JUnit Methods",
+      "name" : "JUnit Methods and Nested Tests",
       "includes" : [
-        [ "method" ]
+        [ "method" ],
+        [ "@Nested", "class" ]
       ],
       "excludes" : [ ],
       "separator" : null,
       "keepAccessorsTogether" : null,
       "relaxedForwardReferences" : null,
       "memberSubGroups" : [ {
-        "name" : "JUnit Setup Methods",
+        "name" : "JUnit BeforeAll Methods",
         "includes" : [
-          [ "@BeforeAll" ],
+          [ "@BeforeAll" ]
+        ],
+        "excludes" : [ ],
+        "separator" : null,
+        "keepAccessorsTogether" : null,
+        "relaxedForwardReferences" : null,
+        "memberSubGroups" : [ ],
+        "orderingRules" : null
+      }, {
+        "name" : "JUnit BeforeEach Methods",
+        "includes" : [
           [ "@BeforeEach" ]
         ],
         "excludes" : [ ],
@@ -79,7 +90,7 @@
         "keepAccessorsTogether" : null,
         "relaxedForwardReferences" : null,
         "memberSubGroups" : [ ],
-        "orderingRules" : [ "PRESERVE" ]
+        "orderingRules" : null
       }, {
         "name" : "JUnit Test Methods",
         "includes" : [
@@ -96,9 +107,30 @@
         "memberSubGroups" : [ ],
         "orderingRules" : null
       }, {
-        "name" : "JUnit Teardown Methods",
+        "name" : "JUnit Nested Tests",
         "includes" : [
-          [ "@AfterEach" ],
+          [ "@Nested", "class" ]
+        ],
+        "excludes" : [ ],
+        "separator" : null,
+        "keepAccessorsTogether" : null,
+        "relaxedForwardReferences" : null,
+        "memberSubGroups" : [ ],
+        "orderingRules" : null
+      }, {
+        "name" : "JUnit AfterEach Methods",
+        "includes" : [
+          [ "@AfterEach" ]
+        ],
+        "excludes" : [ ],
+        "separator" : null,
+        "keepAccessorsTogether" : null,
+        "relaxedForwardReferences" : null,
+        "memberSubGroups" : [ ],
+        "orderingRules" : null
+      }, {
+        "name" : "JUnit AfterAll Methods",
+        "includes" : [
           [ "@AfterAll" ]
         ],
         "excludes" : [ ],
@@ -106,7 +138,7 @@
         "keepAccessorsTogether" : null,
         "relaxedForwardReferences" : null,
         "memberSubGroups" : [ ],
-        "orderingRules" : [ "PRESERVE" ]
+        "orderingRules" : null
       }, {
         "name" : "Utility Methods",
         "includes" : [
@@ -124,17 +156,6 @@
       "name" : "JUnit Test Configuration",
       "includes" : [
         [ "@TestConfiguration", "class" ]
-      ],
-      "excludes" : [ ],
-      "separator" : null,
-      "keepAccessorsTogether" : null,
-      "relaxedForwardReferences" : null,
-      "memberSubGroups" : [ ],
-      "orderingRules" : null
-    }, {
-      "name" : "JUnit Nested Tests",
-      "includes" : [
-        [ "@Nested", "class" ]
       ],
       "excludes" : [ ],
       "separator" : null,

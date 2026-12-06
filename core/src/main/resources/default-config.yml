@@ -47,14 +47,16 @@ type-members-ordering:
           - name: JUnit Static fields
             includes: static
 
-      - name: JUnit Methods
-        includes: method
+      - name: JUnit Methods and Nested Tests
+        includes:
+          - method
+          - [ class, '@Nested' ]
         groups:
-          - name: JUnit Setup Methods
-            ordering-rules: preserve
-            includes:
-              - '@BeforeEach'
-              - '@BeforeAll'
+          - name: JUnit BeforeAll Methods
+            includes: '@BeforeAll'
+
+          - name: JUnit BeforeEach Methods
+            includes: '@BeforeEach'
 
           - name: JUnit Test Methods
             includes:
@@ -64,11 +66,14 @@ type-members-ordering:
               - '@TestFactory'
               - '@TestTemplate'
 
-          - name: JUnit Teardown Methods
-            ordering-rules: preserve
-            includes:
-              - '@AfterEach'
-              - '@AfterAll'
+          - name: JUnit Nested Tests
+            includes: [ class, '@Nested' ]
+
+          - name: JUnit AfterEach Methods
+            includes: '@AfterEach'
+
+          - name: JUnit AfterAll Methods
+            includes: '@AfterAll'
 
           - name: Utility Methods
             includes: static
@@ -76,11 +81,6 @@ type-members-ordering:
       - name: JUnit Test Configuration
         includes:
           - [ class, '@TestConfiguration' ]
-
-      # Nested test classes annotated with @Nested (JUnit 5); sorted alphabetically after other groups.
-      - name: JUnit Nested Tests
-        includes:
-          - [ class, '@Nested' ]
 
   - name: DTO and Entities
     includes:

@@ -12,16 +12,15 @@ selector is the regex `~.*`).
 
 ## Root rules in `default-config.yml`
 
-The embedded `default-config.yml` is **not** a single ordering rule. It defines a list
-of root rules under `type-members-ordering:`, evaluated in order. Each top-level type
-in the project is matched against the rules from top to bottom; the first matching
-rule wins, and that rule's `groups:` subtree is used to order the type's members.
+The embedded `default-config.yml` defines a list of root rules under `type-members-ordering:`.
+For each type, including member types at any depth, the sorter uses the first matching rule's
+`groups:` subtree to order that type's members.
 
 The rules shipped in the embedded default, in declaration order, are:
 
 | # | Root rule           | What it matches                                                                                                                                                                  | Why it exists                                                                                                                                                                         |
 |---|---------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| 1 | **Test Classes**    | Classes annotated with `@Test`/`@ExtendWith`/`@Nested`/`@RunWith`, or whose name ends in `Test` / `IT` (JUnit 4/5 conventions).                                                    | Test classes have a different natural shape: JUnit fields and constants on top, then `@BeforeEach`/`@BeforeAll`, then `@Test`/`@ParameterizedTest`/etc., then `@AfterEach`/`@AfterAll`, then utility methods, then `@TestConfiguration` and `@Nested` test classes. The general-purpose Default Rule would be a poor fit here. |
+| 1 | **Test Classes**    | Classes whose name ends in `Test` or `IT`, or with an annotation named `@ExtendWith`, `@Nested`, `@RunWith`, or ending in `Test`. | Fields and constants come first, followed by `@BeforeAll`, `@BeforeEach`, test methods, `@Nested` classes, `@AfterEach`, `@AfterAll`, helpers, and `@TestConfiguration` classes. Lifecycle methods sort by name within each annotation, and sibling `@Nested` classes sort by name. Each `@Nested` class uses the same layout. |
 | 2 | **DTO and Entities**| Classes named `*Dto` / `*DTO` / `*Entity`, or annotated with `@Value`, `@Data`, `@Entity`, `@MappedSuperclass`, `@Embeddable`, `@ConfigurationProperties`, or `@Document`. Excludes `interface`, `enum`, `annotation`. | Data-carrier classes benefit from the strict `Serializable UID → constants by visibility → static fields → final instance fields → static initializers → static methods → instance initializers → constructors → accessors (kept together) → other public methods → `equals`/`hashCode`/`toString`/`clone`/`compareTo` → non-public methods` shape. |
 | 3 | **Default Rule**    | Everything else (`includes: ~.*`).                                                                                                                                               | The general-purpose fallback documented in the rest of this file: production classes that are neither tests nor DTOs/entities.                                                          |
 
