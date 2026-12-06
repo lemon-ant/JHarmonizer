@@ -27,6 +27,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The default JUnit layout now places `@Nested` classes immediately after test methods and before teardown and helper
+  methods. `@BeforeAll` comes before `@BeforeEach`, and `@AfterEach` comes before `@AfterAll`. Methods with the same
+  lifecycle annotation are sorted alphabetically by name. The same layout applies inside each `@Nested` class.
 - Improved the source printer. In benchmarks, it printed 1.4–5.1× as fast and allocated 7–66% less memory per batch.
 - Updated Spoon to 11.5.0 and Palantir Java Formatter to 2.103.0.
 

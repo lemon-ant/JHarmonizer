@@ -68,13 +68,13 @@
       },
       "separator" : null
     }, {
-      "groupName" : "JUnit Methods",
+      "groupName" : "JUnit Methods and Nested Tests",
       "keepAccessorsTogether" : null,
       "memberSubGroups" : [ {
-        "groupName" : "JUnit Setup Methods",
+        "groupName" : "JUnit BeforeAll Methods",
         "keepAccessorsTogether" : null,
         "memberSubGroups" : [ ],
-        "orderingRules" : [ "PRESERVE" ],
+        "orderingRules" : null,
         "relaxedForwardReferences" : null,
         "selectorBlock" : {
           "excludes" : [ ],
@@ -87,7 +87,18 @@
             "memberAccesses" : [ ],
             "memberKinds" : [ ],
             "nameMatcher" : null
-          }, {
+          } ]
+        },
+        "separator" : null
+      }, {
+        "groupName" : "JUnit BeforeEach Methods",
+        "keepAccessorsTogether" : null,
+        "memberSubGroups" : [ ],
+        "orderingRules" : null,
+        "relaxedForwardReferences" : null,
+        "selectorBlock" : {
+          "excludes" : [ ],
+          "includes" : [ {
             "annotationMatchers" : [ {
               "matchMethod" : "EXACT",
               "value" : "BeforeEach"
@@ -156,10 +167,30 @@
         },
         "separator" : null
       }, {
-        "groupName" : "JUnit Teardown Methods",
+        "groupName" : "JUnit Nested Tests",
         "keepAccessorsTogether" : null,
         "memberSubGroups" : [ ],
-        "orderingRules" : [ "PRESERVE" ],
+        "orderingRules" : null,
+        "relaxedForwardReferences" : null,
+        "selectorBlock" : {
+          "excludes" : [ ],
+          "includes" : [ {
+            "annotationMatchers" : [ {
+              "matchMethod" : "EXACT",
+              "value" : "Nested"
+            } ],
+            "declarationModifiers" : [ ],
+            "memberAccesses" : [ ],
+            "memberKinds" : [ "TYPE_CLASS" ],
+            "nameMatcher" : null
+          } ]
+        },
+        "separator" : null
+      }, {
+        "groupName" : "JUnit AfterEach Methods",
+        "keepAccessorsTogether" : null,
+        "memberSubGroups" : [ ],
+        "orderingRules" : null,
         "relaxedForwardReferences" : null,
         "selectorBlock" : {
           "excludes" : [ ],
@@ -172,7 +203,18 @@
             "memberAccesses" : [ ],
             "memberKinds" : [ ],
             "nameMatcher" : null
-          }, {
+          } ]
+        },
+        "separator" : null
+      }, {
+        "groupName" : "JUnit AfterAll Methods",
+        "keepAccessorsTogether" : null,
+        "memberSubGroups" : [ ],
+        "orderingRules" : null,
+        "relaxedForwardReferences" : null,
+        "selectorBlock" : {
+          "excludes" : [ ],
+          "includes" : [ {
             "annotationMatchers" : [ {
               "matchMethod" : "EXACT",
               "value" : "AfterAll"
@@ -212,6 +254,15 @@
           "memberAccesses" : [ ],
           "memberKinds" : [ "METHOD" ],
           "nameMatcher" : null
+        }, {
+          "annotationMatchers" : [ {
+            "matchMethod" : "EXACT",
+            "value" : "Nested"
+          } ],
+          "declarationModifiers" : [ ],
+          "memberAccesses" : [ ],
+          "memberKinds" : [ "TYPE_CLASS" ],
+          "nameMatcher" : null
         } ]
       },
       "separator" : null
@@ -227,26 +278,6 @@
           "annotationMatchers" : [ {
             "matchMethod" : "EXACT",
             "value" : "TestConfiguration"
-          } ],
-          "declarationModifiers" : [ ],
-          "memberAccesses" : [ ],
-          "memberKinds" : [ "TYPE_CLASS" ],
-          "nameMatcher" : null
-        } ]
-      },
-      "separator" : null
-    }, {
-      "groupName" : "JUnit Nested Tests",
-      "keepAccessorsTogether" : null,
-      "memberSubGroups" : [ ],
-      "orderingRules" : null,
-      "relaxedForwardReferences" : null,
-      "selectorBlock" : {
-        "excludes" : [ ],
-        "includes" : [ {
-          "annotationMatchers" : [ {
-            "matchMethod" : "EXACT",
-            "value" : "Nested"
           } ],
           "declarationModifiers" : [ ],
           "memberAccesses" : [ ],
