@@ -20,3 +20,6 @@ assert fieldAIndex < alphaIndex :
         "Field 'a' should appear before method 'alpha' after reorder, but got:\n" + content
 assert alphaIndex < zetaIndex :
         "Method 'alpha' should appear before method 'zeta' after reorder, but got:\n" + content
+
+File backup = new File(reorderedFile.parentFile, reorderedFile.name + ".bak")
+assert !backup.exists() : "Project jharmonizer.yml disables backups for reorder"

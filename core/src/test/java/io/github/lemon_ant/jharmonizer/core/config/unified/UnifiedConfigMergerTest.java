@@ -142,21 +142,6 @@ class UnifiedConfigMergerTest {
     }
 
     @Test
-    void merge_flexibleRootGroupsMissingOnBothSides_keepsRootMemberGroupsAbsent() {
-        // Given
-        FlexibleUnifiedConfig baselineConfig =
-                FlexibleUnifiedConfig.builder().backupsEnabled(true).build();
-        FlexibleUnifiedConfig overlayConfig =
-                FlexibleUnifiedConfig.builder().backupsEnabled(false).build();
-
-        // When
-        FlexibleUnifiedConfig mergedConfig = UnifiedConfigMerger.merge(baselineConfig, overlayConfig);
-
-        // Then
-        assertThat(mergedConfig.getRootMemberGroups()).isEmpty();
-    }
-
-    @Test
     void merge_flexibleRootGroupsProvided_mergesRootGroupsLikeStrictMerge() {
         // Given
         UnifiedMemberGroup baselineDefaultGroup = createGroup("Default Rule");
@@ -309,6 +294,7 @@ class UnifiedConfigMergerTest {
 
     private static UnifiedConfig createConfig(List<UnifiedMemberGroup> rootMemberGroups) {
         return UnifiedConfig.builder()
+                .annotationOrderingRules(List.of())
                 .topLevelTypesOrdering(TOP_LEVEL_TYPES_ORDERING)
                 .formatting(FORMATTING)
                 .backupsEnabled(true)

@@ -3,13 +3,11 @@
 package io.github.lemon_ant.jharmonizer.core.flow;
 
 import static io.github.lemon_ant.jharmonizer.core.flow.FlowResultUtils.buildFullyOffFileSkippedResult;
-import static io.github.lemon_ant.jharmonizer.core.flow.FlowType.CHECK_ALL;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import io.github.lemon_ant.jharmonizer.core.files_handler.SrcFile;
-import io.github.lemon_ant.jharmonizer.core.flow.FlowDebugStageRecorder.SrcFlowStage;
 import io.github.lemon_ant.jharmonizer.core.formatter.Formatter;
 import io.github.lemon_ant.jharmonizer.core.optout.JHarmonizerOptOutMode;
+import io.github.lemon_ant.jharmonizer.core.preprocessor.UnicodeTranslatedSrcFile;
 import io.github.lemon_ant.jharmonizer.core.sorter.Sorter;
 import io.github.lemon_ant.jharmonizer.core.translator.ParsingResult;
 import io.github.lemon_ant.jharmonizer.core.translator.SpoonModelBuildException;
@@ -18,7 +16,7 @@ import io.github.lemon_ant.jharmonizer.core.translator.spoon.PrinterConfig;
 import io.github.lemon_ant.jharmonizer.core.translator.spoon.SpoonAstModel;
 import lombok.NonNull;
 
-public class CheckAllFlow extends AbstractOptOutFlow {
+public class CheckAllFlow extends AbstractSrcProcessingFlow {
 
     /**
      * Creates a flow that reports all ordering and formatting violations found in one source file.
@@ -30,7 +28,7 @@ public class CheckAllFlow extends AbstractOptOutFlow {
      */
     @SuppressFBWarnings("CT_CONSTRUCTOR_THROW")
     public CheckAllFlow(@NonNull Formatter formatter, @NonNull Sorter sorter, @NonNull PrinterConfig printerConfig) {
-        super(formatter, sorter, printerConfig, CHECK_ALL);
+        super(sorter, printerConfig, formatter);
     }
 
     @Override
@@ -49,23 +47,22 @@ public class CheckAllFlow extends AbstractOptOutFlow {
      * because formatting on an incorrectly sorted file would produce meaningless results.
      * Processing always continues to the next file regardless of violations.
      *
-     * @param srcFile the source file
+     * @param unicodeTranslatedSrcFile the source file
      * @return the result
      */
     @NonNull
     @Override
-    FileProcessingResult processSrc(@NonNull SrcFile srcFile) {
-        getDebugStageRecorder().recordSrcStage(srcFile.getPath(), SrcFlowStage.ORIGINAL, srcFile.getSrcCode());
+    FileProcessingResult processSrc(@NonNull UnicodeTranslatedSrcFile unicodeTranslatedSrcFile) {
         ParsingResult parsingResult;
         try {
-            parsingResult = SrcAstTranslator.parse(srcFile, getPrinterConfig());
+            parsingResult = SrcAstTranslator.parse(unicodeTranslatedSrcFile);
         } catch (SpoonModelBuildException exception) {
-            return processSrcWithFormattingOnlyFallback(srcFile, exception.getMessage());
+            return processSrcWithFormattingOnlyFallback(unicodeTranslatedSrcFile, exception.getMessage());
         }
         SpoonAstModel parsedSpoonAstModel = parsingResult.getSpoonAstModel();
         if (parsedSpoonAstModel.getOptOuts().hasFileOptOutMode(JHarmonizerOptOutMode.FULLY_OFF)) {
-            return buildFullyOffFileSkippedResult(srcFile, parsingResult, "all harmonization checks");
+            return buildFullyOffFileSkippedResult(unicodeTranslatedSrcFile, parsingResult, "all harmonization checks");
         }
-        return checkSortThenFormat(srcFile, parsedSpoonAstModel, parsingResult, false);
+        return checkSortingThenFormattingIfOrdered(unicodeTranslatedSrcFile, parsedSpoonAstModel, parsingResult, false);
     }
 }

@@ -2,362 +2,169 @@
 SPDX-FileCopyrightText: 2026 Anton Lem <antonlem78@gmail.com>
 SPDX-License-Identifier: Apache-2.0
 -->
+# AGENTS.md
 
-# GitHub Copilot instructions for JHarmonizer
+## Maintaining instructions
 
-## Scope and maintenance
+- Before changing, moving, or deleting a file or directory, read each `AGENTS.md` from the repository root through
+  the affected directory, including its own instructions. Also consult the owning package's rules when writing tests
+  or documentation for that code.
+- During each task, capture agreed requirements and decisions from recurring feedback or investigation when they will
+  guide a future change. State what to do, when it applies, and any non-obvious reason, exact value or exception.
+  Omit routine programming advice and descriptions of how the current code works. Explain implementation details that
+  need clarification in the code, beside the relevant branch or workaround.
+- Record each rule in the nearest common directory of the files it governs. Keep repository-wide rules here.
+  A nested rule takes precedence within its subtree. Fix omissions, ambiguity and outdated rules in the same task.
+  Remove the old copy when moving a rule. Keep repository-wide rules complete in `.github/copilot-instructions.md`
+  so Copilot can follow them without opening other files.
+- Verify disputed framework, plugin, or tool behavior against official documentation before changing code. When a
+  request or review comment conflicts with the documentation or with established behavior, explain the conflict in
+  review. Propose and prefer an alternative consistent with the official documentation.
 
-- Applies to the whole repository unless a more specific convention document says otherwise.
-- Read `AGENTS.md` before making changes. It contains the repository-wide coding conventions.
-- Keep `.github/copilot-instructions.md` and `AGENTS.md` aligned.
-- `AGENTS.md` defines the repository-wide rules.
-- This file must contain the complete operative rule set from `AGENTS.md` so Copilot can follow it without relying on
-  cross-file traversal.
-- When any rule changes in `AGENTS.md`, update this file in the same task.
-- If review feedback or repeated task work reveals a stable rule that is missing, unclear, or outdated, update all
-  affected instruction files in the same task.
-- If a documented rule is ambiguous, clarify the documents rather than relying on unwritten expectations for future
-  sessions.
-- Review comments and user requests may be mistaken; for disputed framework/plugin/tool behavior, verify against
-  official documentation before changing code.
-- If a requested change conflicts with official documentation or established framework/plugin behavior, do not apply it
-  blindly.
-  - Explain the conflict clearly in review feedback.
-  - Provide the documentation-aligned alternative and prefer that variant.
+## Workflow and build
 
-## Repository-wide conventions
+- Commit only on explicit request for the current task.
+- When changing an internal module API, update its callers in the same change. Omit overloads and forwarding methods
+  kept solely for internal compatibility. Preserve user-facing contracts unless the task changes them.
+- Build and validate with JDK 21. Limit automatic tests to changed modules. When building prerequisites, skip their
+  tests unless those modules also changed. Run full-project verification (`mvn -B -ntp verify`) only on explicit
+  request for the current task.
+- When changing a shared Maven resource path, verify it from both the repository root and the affected module directory.
+- Use cross-platform JVM tooling or Maven plugins for builds, tests and quality gates. Use JaCoCo for coverage and
+  supported thresholds. Document unreachable branches and tool limitations. Do not add PowerShell, shell or batch
+  scripts for these tasks or custom coverage-report parsers. Keep one-off measurements and diagnostics under
+  `target/`. Turn them into permanent tools only on explicit request.
+- Keep complexity checks enabled without suppressions or threshold increases. For `PMD.TooManyMethods`, suppress
+  only on a cohesive class with no sensible split and document why it must stay together.
 
-- Prefer the smallest complete change that solves the reviewed problem.
-- Keep changes surgical and avoid unrelated cleanup.
-- Use concise, factual technical language in documentation, comments, changelog entries, and commit messages. Omit
-  conversational narration, decorative wording, repetition, and unnecessary detail.
-- Wrap Markdown prose at 120 characters without changing wording or document structure.
-  - Preserve tables, code blocks, diagrams, stack traces, and indivisible links when wrapping would change their content
-    or Markdown interpretation.
-- Create Git commits only when the user explicitly requests a commit for the current task. Authorization from a
-  completed task does not carry over to a new task; otherwise leave changes uncommitted.
-- Record every dependency addition or update, functional change, and new feature in `CHANGELOG.md` in the same task.
-- Licensing policy is mandatory for all tracked files.
-  - Every tracked text/source/config/documentation file must include SPDX metadata.
-  - Required SPDX lines:
-    - `SPDX-FileCopyrightText: 2026 Anton Lem <antonlem78@gmail.com>`
-    - `SPDX-License-Identifier: Apache-2.0`
-  - Exception: `LICENSE` keeps the canonical Apache-2.0 legal text and may omit SPDX header lines.
-  - Do not introduce additional third-party license headers unless a file is truly imported from a differently licensed
-    upstream source.
-- Avoid cosmetic-only churn in production files (for example adding/removing separator blank lines) when there is no
-  behavioral or readability gain tied to the task.
-- Reuse existing project and library utilities before introducing custom helpers.
-- Prefer explicit Java types over `var`.
-- Prefer normal imports over repeated fully qualified class names.
-- Prefer Lombok for routine boilerplate such as getters, setters, constructors, and `toString` / `equals` / `hashCode`
-  when it matches the surrounding style.
-- For DTO/model/state-holder classes that primarily carry data, prefer immutable Lombok shapes such as `@Value` unless
-  mutability is required.
-- When a simple data-carrier class only needs a narrower constructor than Lombok's default, keep `@Value` and add the
-  constructor visibility override instead of decomposing `@Value` into separate Lombok annotations.
-- When an annotation argument only repeats the library or framework default behavior, omit it instead of spelling it out
-  explicitly.
-- Use the minimal necessary access level for production classes, constructors, and methods.
-  - Prefer package-private over `public` when access outside the package is not required.
-  - Prefer `private` for nested classes, constructors, and helpers when they are only used by the enclosing type.
-  - For nested helper/data-carrier types created only by the enclosing type, keep their constructors `private`; tests
-    are not a reason to widen constructor visibility.
-- Keep production models and value objects focused on state plus simple accessors or validation.
-  - Move non-trivial business, filtering, parsing, and transformation logic into dedicated service or processing
-    classes.
-- Explicitly annotate field and non-private method nullability with `@NonNull` / `@Nullable` where applicable; private
-  method parameters may stay implicit when the intent is already obvious.
-- Prefer Stream API when it makes the control flow clearer and more concise than imperative loops.
-- If a boolean helper is always consumed through negation at its call sites, invert the helper logic and rename it so
-  callers stay positive and direct.
-- Prefer `get` only for conventional object-model/DTO getters; for computed values, searches, conditional lookups, or
-  transformations, prefer a more specific verb such as `find`, `resolve`, `collect`, `compute`, or `merge`.
-- For non-get behavior methods, start the method name with a clear verb.
-  - Prefer explicit verb-led names such as `find`, `resolve`, `collect`, `compute`, `merge`, `parse`, `format`, or
-    `render`.
-  - Avoid ambiguous prefixes such as `toXxx` when a clearer verb-based name fits the method behavior.
-- Reference-returning private methods must declare explicit `@NonNull` or `@Nullable` return annotations.
-  - Private method parameters must not use Lombok `@NonNull`; it adds redundant runtime null checks for private helpers.
-  - Use `@Nullable` on a private parameter only when that private helper intentionally accepts `null`; otherwise leave
-    private parameters unannotated.
-  - Place method-level nullability annotations on their own line above the method declaration instead of inline in the
-    signature.
-  - This repository-wide rule also applies to private helper methods in tests.
-- Prefer static imports for frequently used assertion/helper methods when repeated type-qualified calls add noise.
-- Do not use `protected` fields; keep fields `private` and expose only the narrow protected accessor methods that
-  subclasses actually need.
-- Prefer the shorter `src*` naming family (`srcFile`, `srcPath`, `srcCode`, `srcDiff`) for source-related variables and
-  parameters.
-- Annotate every non-private method's reference-type parameters and non-primitive return type with explicit nullability
-  using `lombok.NonNull` or `org.jspecify.annotations.Nullable`.
-- Do not change standard `Object` method signatures when overriding them.
-  - Do not add nullability annotations to `Object` overrides just to satisfy local conventions.
-  - Preserve standard contracts exactly, especially `equals(Object)`.
-- Use `@UtilityClass` for classes that contain only static utility methods and should never be instantiated; this
-  applies to both production code and test utilities.
-- Every non-private production method and constructor must have concise JavaDoc that states the purpose, documents
-  parameters, and documents the return value when applicable.
-- Do not add JavaDoc to standard `Object` overrides such as `equals`, `hashCode`, and `toString`.
-- Do not introduce Java records in production code or shared test infrastructure; use classes with Lombok instead where
-  appropriate.
-- Java fixtures under `src/test/resources/test-cases/**` may still use records when a scenario explicitly tests record
-  handling.
-- If a utility is shared across processing phases, place it in a neutral package instead of under a phase-specific
-  package.
-- Wrap collections once when returning or handing off a collection that was built mutably in the current method,
-  including private/package-private helpers, so the receiver cannot mutate the handed-off instance.
-- Do not add a second unmodifiable wrapper or defensive copy when the collection already stays immutable upstream or
-  never leaves the local method scope.
-- Non-obvious build/configuration workarounds must include a nearby comment that explains why the workaround exists,
-  which upstream component requires it, and when it can be removed.
-- When a piece of code intentionally keeps a non-obvious, previously reverted, or easy-to-"simplify" behavior because of
-  an external constraint, leave a nearby comment that explains why it exists, what constraint it preserves, and why it
-  should not be changed casually.
-- When debugging uncovers a non-obvious runtime or framework edge case (for example parser or evaluator recursion
-  traps), document the guard/workaround with a nearby code comment so future refactors do not remove it accidentally.
-- Prefer clear, fully descriptive variable names; avoid non-obvious abbreviations unless the abbreviation is an
-  established term such as `URL`, `URI`, or `ID`, or an established repository abbreviation such as the `src*` naming
-  family.
-- Lambda parameters are also variables and must follow the same naming rule — use clear, descriptive names; never use
-  single-character abbreviations such as `m`, `s`, `e`, or `t` for lambda parameters.
-- Build and validate with JDK 21.
-- Automatically run tests only for the module being changed; for changes spanning modules, limit test runs to those
-  modules.
-  - If prerequisite modules need to be built, skip their tests unless they are also being changed.
-  - The user runs full-project verification (`mvn -B -ntp verify`) when needed. Agents may run it only when explicitly
-    requested for the current task.
-- Repository build, test, coverage, and quality-gate tooling must be cross-platform and based on Java/JVM tools or Maven
-  plugins. Do not add PowerShell, Bash, or batch scripts for these tasks.
-- Use the existing Maven plugins and JaCoCo for coverage collection, reports, and supported threshold checks. Document
-  tool limitations and unreachable branches instead of introducing custom coverage-report parsers or counters.
-- Keep one-off measurement and diagnostic artifacts under `target/`; do not turn them into permanent repository tools
-  unless explicitly requested.
+## Licensing
 
-## Test conventions
+- Apply the repository license policy to every tracked file. Include both of the following SPDX lines in the header
+  of every tracked text file, including source, configuration and documentation.
 
-### Goals
+  - `SPDX-FileCopyrightText: 2026 Anton Lem <antonlem78@gmail.com>`
+  - `SPDX-License-Identifier: Apache-2.0`
+- Only the repository's `LICENSE` may omit the header and contain just the canonical Apache-2.0 license text.
+  Add a third-party license header only to a file imported from a differently licensed upstream source.
 
-- Make tests readable at a glance with predictable structure.
-- Make failures actionable with clear names and error messages.
-- Keep maintenance low through shared helpers and minimal duplication.
-- Avoid false regressions caused by broken fixtures; fixtures must compile.
+## Documentation
 
-### Tooling and libraries
+- Use English in documentation, source comments, fixtures and configuration text. Prefer "source file" over
+  "compilation unit" in high-level descriptions. Use Spoon's terminology for its APIs and model identity.
+  Keep implementation history and completed review checklists out of source comments and algorithm guides.
+- Follow the [algorithm guide conventions](docs/AGENTS.md#algorithm-guides) also in guides outside `docs/`,
+  including algorithm sections in module READMEs.
+- Wrap Markdown prose at 120 characters. Preserve tables, code blocks, diagrams, stack traces and indivisible links
+  when wrapping would change their content or interpretation.
+- Update `CHANGELOG.md` in the same task for user-visible features, fixes, compatibility changes and significant
+  performance changes. Include dependency updates affecting compatibility, source processing or security. Omit
+  internal refactoring, internal API changes, tests and quality gates. Describe a new feature and its behavior together
+  under `Added` until its first release. Reserve `Fixed` for defects in previously released behavior.
+- Document a library workaround beside the code with the pinned version, the input, the observed result or exception,
+  and the behavior that would allow removal. For a build workaround, identify the upstream component and removal
+  condition. Recheck the original case after an upgrade before removing its TODO.
+- Document non-obvious regular expressions beside the pattern with examples that match and fail.
 
-- JUnit 5 is the test runner.
-- AssertJ is the assertion library.
-- Do not use `org.junit.jupiter.api.Assertions.*` in new or updated tests.
-- Prefer ordinary imports over repeated fully qualified names in test code.
-- Prefer using production pipeline building blocks such as parsers, converters, compilers, and factories instead of
-  test-only reimplementations.
-- When an annotation argument in test code only repeats the library or framework default behavior, omit it instead of
-  spelling it out explicitly.
-- When test code overrides standard `Object` methods, preserve the standard signature exactly; do not add nullability
-  annotations to `Object` overrides in tests.
-- Test code and test resources follow the same repository SPDX policy with the required file-level lines listed above.
+## Java APIs and models
 
-### Code reuse and deduplication
+- Declare explicit Java types. Do not use `var`. Use ordinary imports for repeated fully qualified names and static
+  imports for frequently used assertions and helpers. Omit annotation arguments that repeat library or framework
+  defaults.
+- Keep fields private. Expose only the protected accessors subclasses need. Tests must use the production access
+  contract. Keep constructors and derived getters private when only the enclosing class needs them, including
+  Lombok-generated members.
+- In Java constructors, use `this.field` whenever reading or writing a field of the current instance, even when
+  no parameter or local variable has the same name.
+- Document every non-private production method and constructor with JavaDoc covering purpose, parameters and any
+  return value. For a returned Java type name, specify its form (simple, written, fully qualified or canonical).
+  Keep standard `Object` override signatures and omit JavaDoc and nullability annotations on those overrides.
+- Package-private, protected and public methods, including generated getters, must return non-null values. Represent
+  expected absence with a non-null `Optional<T>`. Only private methods may return `null`.
+- For reference types use `lombok.NonNull` and `org.jspecify.annotations.Nullable`. Mark fields, non-private
+  parameters, and method returns explicitly, including private reference returns. Put return annotations on their
+  own line. Leave private parameters unannotated unless they intentionally accept `null`, in which case use `@Nullable`.
+- Use `@UtilityClass` for static utility classes in production and tests. Do not introduce Java records in production
+  or shared test infrastructure. Fixtures may use records when the scenario exercises record handling.
+- Prefer Lombok for boilerplate and `@Value` for immutable data carriers in production and tests. To narrow
+  constructor access, keep `@Value` and override its constructor visibility.
+- For a data carrier with more than five constructor parameters, use a named Lombok builder and a private generated
+  constructor. With five or fewer, use the generated positional constructor unless a feature such as `toBuilder`
+  requires a builder. When fields move, update positional callers. Omit forwarding `staticConstructor` factories.
+  Keep explicit constructors only for validation, collection protection or algorithmic copies, deserialization,
+  or inherited state.
+- Keep mandatory steps with a single implementation inside their processor. Use a concrete object for stateful
+  steps. Do not add strategy callbacks solely for test substitution or hypothetical implementations.
+- Keep models independent of their producing and consuming processors, including static helpers. Accept one input
+  representation and derive dependent views in the model. Do not give a builder independent inputs for those views.
 
-- Before copying code into another test, search for an existing shared test utility and reuse it.
-- If similar fragments appear in more than one test, or are likely to be reused, extract them into a shared test utility
-  class.
-- Re-run this reuse analysis when adding tests, refactoring tests, and during cleanup passes.
-- Before adding a scenario test, trace the existing runner's fixture discovery, configuration loading, compilation,
-  output comparison, and repeated-processing checks.
-- Express source-output scenarios through the existing E2E fixtures before adding Java test methods:
-  - Use numbered scenario directories with `input/<Name>.java`, `expected/<Name>.java`, and `config.yml` under
-    `core/e2e/reorder/` or `core/e2e/printer/scenarios/`; regression scenarios use `core/e2e/regression/` and may omit
-    the config.
-  - These paths are relative to `src/test/resources/test-cases/`. The shared runner discovers inputs and matches
-    expected files by name.
-- Reuse the shared runner's compilation, processing, full-output comparison, and `CHECK_FAIL_FAST` fixed-point check. Do
-  not duplicate these steps in scenario-specific test code.
-- Distinguish fixture compilation from output compilation: Maven compiles `valid/**/*.java` inputs, while the E2E runner
-  compiles original and processed sources. Neither requires an additional per-scenario compiler invocation or separate
-  compilation of an identical expected file.
-- Keep separate Java tests only for contracts the fixture runner cannot express, such as source offsets, immutable
-  result state, virtual sources, or invalid helper inputs. For line endings and whitespace variants, transform fixtures
-  minimally and reuse the shared processing assertions.
-- When tests in a different package need to instantiate a production type with package-private construction, prefer a
-  dedicated test creator/helper in the target package instead of widening production visibility.
+### Collection ownership
 
-### Naming
+- Return unmodifiable collections, including from private and package-private methods. A model must protect retained
+  collections in its constructor. Wrap mutable input once with the appropriate `Collections.unmodifiable*` view and
+  reuse already protected input. A helper that only reads a local collection during the call needs no wrapper.
+- Assume immutable elements. Once a collection is handed off, the producer must stop mutating its backing storage.
+  Never copy solely for write protection, including with `List.copyOf`, `Set.copyOf`, or `Map.copyOf`. Copy only
+  when the algorithm needs independent contents, for example to keep a result while reusing a buffer.
+- Collect streams directly into their final unmodifiable collection (`Stream.toList()` for lists). If more mutations
+  are required, collect into the needed mutable type, finish the changes, and hand off an unmodifiable view of it.
+- If SpotBugs cannot infer a verified read-only handoff, suppress only `EI_EXPOSE_REP2` on the receiving constructor
+  and identify the producer's protection in the justification.
+- When an index must cover every requested key, reject missing entries with a diagnostic exception. Check coverage
+  once before dependent lookups where practical.
 
-- JUnit test method names must follow exactly 3 segments: `subject_condition_expectedResult`.
-- This naming rule applies only to executable test methods (for example `@Test`, `@ParameterizedTest`, and other JUnit
-  invocation annotations).
-- It does not apply to lifecycle and helper methods such as `@BeforeEach`, `@BeforeAll`, `@AfterEach`, `@AfterAll`, or
-  private utilities; name those with normal Java conventions such as `setUp` or `tearDown`.
-- `subject` names what is being tested and usually mirrors the production method, command, or feature name.
-- `condition` states only the relevant precondition or input shape.
-- `expectedResult` states the observable outcome.
-- Do not use filler words such as `should`, `when`, `then`, or `must` inside the method name.
-- Avoid vague words such as `works`, `ok`, or `smoke1`; prefer intent-revealing words.
-- Keep the condition minimal but specific.
-- Prefer `<ProductionClassName>Test` for unit tests.
-- Prefer `<FeatureOrScenarioName>Test` for integration tests that cover a pipeline.
-- If you need multiple scenarios, prefer `@Nested` classes instead of splitting into many test classes.
+### Names and package placement
 
-### Structure
+- Never use single-letter lambda parameters. Prefer `src*` for source variables and parameters. Name maps for both
+  values and keys, for example `srcPathsByModule`. Indicate meaningful order in collection names and reserve
+  sorted-order names for lists already sorted. For nested collections document what each level holds and the scope
+  of one call.
+- Choose helper and data-carrier type names that make their purpose clear when imported and used outside their
+  enclosing class. Use a domain-specific prefix only for a domain-specific contract.
+- Reserve `get*` for ordinary getters, `find*` for searches, `infer*` for names derived without looking up a
+  declaration, and `resolve*` for domain decisions such as establishing identity. Name helpers that only validate
+  `validate*` and return `void`. Invert a boolean helper if every caller negates it.
+- For new or substantially revised methods, order parameters from the broadest context to the owner or target,
+  then names, selection criteria and options. Preserve framework signatures and Lombok constructor declaration order.
+- Keep helpers in the package of the processing stage that uses them. Move an operation into a shared package when
+  different stages actually call it. A cross-stage model can stay beside its producer to keep construction
+  package-private.
 
-- Split test bodies with multiple logical phases into contiguous blocks using comments:
-  - `// Given`
-  - `// When`
-  - `// Then`
-- Omit phase comments when the entire test is a single block, including direct calls to shared scenario checks.
-- Keep `// When` limited to the tested invocation and assignment of its result. Put preparation, previous-call history,
-  snapshots, and expected values in `// Given`; put assertions in `// Then`.
-- Do not insert empty lines inside a block.
-- Insert exactly one empty line between blocks.
-- There must be a blank line before `// When` and before `// Then`, and before combined blocks such as `// When / Then`.
-- Do not insert an empty line at the very beginning of the method body before `// Given`.
-- Keep each block contiguous and focused.
-- It is valid to merge blocks when it improves readability.
-- Exception tests with setup may use `// When / Then` because the assertion captures both the action and the
-  expectation.
-- Very small tests may use `// Given / When` together if separating them would add noise.
-- Combined blocks are allowed only when they stay contiguous and clear.
-- Use parameterized tests when they reduce repetition and improve readability.
-- The 3-segment method naming rule still applies to parameterized tests.
-- Do not introduce a `// Given` block for a single obvious local variable assignment.
-- If setup is trivial and self-explanatory, omit `// Given` entirely or use a combined block.
-- Use `// Given` only when it groups multiple setup statements or improves readability.
+## Tests
 
-### Fixtures and resources
-
-- Store fixtures under `src/test/resources/test-cases/**`.
-- Use explicit scenario folder names instead of generic names such as `example/`.
-- Prefer resource fixtures under `src/test/resources/test-cases/**` over large inline YAML or Java strings embedded
-  directly in test classes.
-- Do not keep non-trivial multi-line textual fixtures such as YAML, JSON, XML, Java source, or long expected-output
-  snippets inline in test code.
-- Do not write large fixture content as inline string literals and then persist it to temp files during test setup.
-- Store original, expected, and config fixture files under `src/test/resources/test-cases/**`, then copy or read them
-  via test resource helpers.
-- Store those fixtures under `src/test/resources/test-cases/**` and load them through shared helpers such as
-  `TestCaseResourceUtils`.
-- Only tiny one-off inline snippets are acceptable when extracting a file would hurt readability.
-- For formatter-focused fixtures under `src/test/resources/test-cases/**`, keep `input/` resources valid but
-  intentionally not already formatted like `expected/`, so the scenario demonstrates a real formatter rewrite.
-- Use `valid/` for fixtures that must compile and be compilable by the build gate.
-- Use `invalid/` for fixtures that may intentionally not compile in negative tests.
-- All `valid/**/*.java` fixtures must compile as part of the build.
-- Prefer fixtures that are self-contained and depend only on the JDK.
-- Prefer single-file fixtures.
-- If multiple files are required, keep them in the same scenario folder.
-- When a fixture verifies ordering inside one logical group, prefer including multiple declarations of the same kind and
-  cover secondary ordering rules such as visibility and alphabetical order where the language allows it.
-- Prefer classpath-based resource access via `ClassLoader.getResourceAsStream` over filesystem paths.
-- Use shared helpers such as `TestCaseResourceUtils` to read resources.
-- If a regression test verifies the built-in default configuration, load the real embedded `default-config.yml` through
-  the production default-loading path instead of duplicating it in test fixtures or inline YAML.
-- Keep resource identifiers as typed values where feasible, such as `URL`, not raw strings.
-- When using `ClassLoader.getResourceAsStream` (preferred), do not use a leading `/`; classpath resource names are
-  always relative to the classpath root.
-- Only when using `Class#getResourceAsStream` should the path start with `/` to indicate an absolute classpath resource.
-- If you need to resolve a file under a directory, resolve it via a dedicated helper, not via deprecated URL
-  constructors.
-
-### Shared test setup and one-time initialization
-
-- If multiple tests in the same test class use the same expensive or repetitive setup, initialize it once at the
-  test-class level instead of recreating it in every test.
-- Reserve `private static final` constants for simple fixed values such as strings, numbers, enums, and small literal
-  collections. Immutability alone does not make prepared test data a constant.
-- Initialize fixed fixture locations (`Path` or `URL`) as `private static final` constants through existing resource
-  helpers. Do not introduce `@BeforeAll` or mutable fields solely to resolve a location.
-- Prefer `private final` fields when per-instance initialization is sufficient and the object is safe to share across
-  tests in the class.
-- Use `@BeforeAll` for expensive or multi-step preparation such as loading fixtures, compiling configuration, parsing,
-  sorting, or serializing source, even if this work could be hidden behind a method call in a field initializer. Store
-  the prepared state in ordinary test fields, preferably instance fields when the test lifecycle allows it.
-- If `@BeforeAll` must be non-static, use `@TestInstance(TestInstance.Lifecycle.PER_CLASS)`.
-- When `@MethodSource` providers consume state prepared in an instance `@BeforeAll`, make those providers non-static as
-  well.
-- Do not share mutable objects across tests if the code under test may modify them.
-- In that case, keep a single immutable base representation and create a fresh copy per test, or initialize the mutable
-  object in `@BeforeEach`.
-- Avoid duplicating the same setup snippet across multiple tests in the same class.
-- If repeated setup appears, refactor it into a shared field initializer or a dedicated setup method.
-- Keep the `// Given` section focused on test-specific inputs; common setup belongs to fields, `@BeforeAll`, or
-  `@BeforeEach`.
-
-### Constants grouping
-
-- Keep a small amount of shared test state as regular fields at the top of the class when that remains easy to scan.
-- Good candidates to keep at the top include `@TempDir` fields and one or two obvious shared constants that help the
-  first test read naturally.
-- If a test class contains many shared constants and they start cluttering the top of the file, group them into a nested
-  `Constants` class instead of stacking a long constant block before the tests.
-- Prefer a nested `Constants` class once the constant list is long enough that it pushes test methods noticeably down
-  the file or makes the start of the class hard to scan.
-- Keep the `Constants` nested class at the end of the test class.
-- Do not move everything into `Constants` mechanically.
-- Keep computed fixtures and prepared test state out of `Constants`, even when the result is a string or another
-  immutable value; initialize that state in setup and store it in ordinary test fields.
-- Keep only the cluttering shared constants there, while ordinary test fields such as `@TempDir` stay near the top.
-
-### Assertions and test utilities
-
-- Do not add dedicated unit tests whose only purpose is to test test-only utility classes or helper methods.
-- Validate test utilities indirectly through the real unit and integration tests that use them.
-- If a test utility becomes complex enough to deserve direct behavioral tests, move the logic into production code or
-  simplify the helper.
-- Place private static helper methods and test-only utility code at the end of the test class, after all test methods
-  and after nested `Constants`, if present.
-- Keep the top of the test class focused on test scenarios, not helper implementation details.
-- Use assertions only for validating the test contract and expected results.
-- Prefer AssertJ with `assertThat(...)`.
-- Test utility methods must not call `fail(...)` or use assertions for control flow.
-- If a test utility cannot proceed because of missing resources, ambiguous matches, or invalid input, it must throw a
-  descriptive runtime exception.
-- Use `IllegalArgumentException` for invalid inputs.
-- Use `IllegalStateException` for unexpected setup or state.
-- Use `UncheckedIOException` for I/O problems.
-- For internal test-only utility classes, prefer Lombok for null checks.
-- Use `@NonNull` on non-private parameters instead of `Objects.requireNonNull(...)`.
-- Use `@UtilityClass` for pure utility classes.
-- For test DTO/model/state-holder classes that mainly carry data, prefer immutable Lombok (`@Value`) unless mutation is
-  required for the scenario.
-- Private helper method parameters must not use Lombok `@NonNull`; use `@Nullable` only when the helper intentionally
-  accepts `null`.
-- If a private test helper returns a reference type, annotate the return contract explicitly with `@NonNull` or
-  `@Nullable`.
-- If a helper returns `Optional<T>`, treat that as part of the test logic.
-- Prefer `findXxx(...)` returning `Optional<T>`.
-- Prefer `requireXxx(...)` returning `T` and throwing `IllegalStateException` if missing or ambiguous.
-- If presence or absence is a product expectation, assert it in the `// Then` block.
-- If absence is a broken fixture or setup, use `requireXxx(...)`.
-
-### Temporary files and formatting
-
-- Tests must not write into `src/test/resources`.
-- Use `@TempDir` (JUnit 5) or write into `target/`.
-- Avoid inserting empty lines between closely related constant declarations.
-- Use a blank line only to separate semantic groups.
-- Keep `// Given` immediately after the opening brace.
-- In test utility classes, group fields and constants by meaning; do not insert a blank line after every field by
-  default.
-
-### Code style in tests
-
-- Prefer fully descriptive variable names instead of names such as `i`, `tmp`, or `m`.
-- Prefer Stream API when it makes the flow clearer.
-- Keep helpers small and single-purpose.
-
-### JUnit 5 visibility rules
-
-JUnit 5 discovers test and lifecycle methods through reflection and does not require `public` visibility.
-
-- JUnit 5 test classes should use package-private visibility by default (no access modifier).
-- JUnit 5 test methods annotated with `@Test`, `@ParameterizedTest`, `@RepeatedTest`, `@TestFactory`, or `@TestTemplate`
-  should use package-private visibility by default.
-- JUnit 5 lifecycle methods annotated with `@BeforeEach`, `@AfterEach`, `@BeforeAll`, or `@AfterAll` should use
-  package-private visibility by default.
-- `@Nested` test classes should use package-private visibility by default.
-- Helper methods, constants, and helper nested classes that are only used inside one test class must remain `private`.
-- Shared test utilities that are reused across test classes in the same package may remain package-private.
-- `public` must not be added to test classes or annotated test/lifecycle methods unless there is a documented technical
-  reason (for example, a test framework extension that requires public access by reflection from outside the package).
-- `private` must not be applied to JUnit test or lifecycle methods; JUnit Jupiter must be able to discover them.
+- Use JUnit Jupiter and AssertJ. Prefer `assertThat` for value assertions. Do not use
+  `org.junit.jupiter.api.Assertions.*` in new or updated tests.
+- Name each executable test method `subject_condition_expectedResult`, exactly three segments. Omit filler such as
+  `should`, `when`, `then`, or `must`. Use ordinary Java names for lifecycle and helper methods.
+- Prefer `<ProductionClassName>Test` for unit tests and `<FeatureOrScenarioName>Test` for pipeline tests. Prefer
+  `@Nested` for related scenarios. Give distinct scenarios distinct main Java fixture names and match the
+  `input/` and `expected/` filenames.
+- Keep JUnit test and lifecycle methods and test classes, including `@Nested` classes, package-private. Document
+  any framework requirement for public access. If a test needs a package-private production constructor from
+  another package, prefer a test creator in the production type's package.
+- Use `// Given`, `// When`, and `// Then` for tests with multiple phases. Start the first block immediately after
+  the opening brace. Leave exactly one blank line between blocks and none inside. Use a standalone `// Given` even
+  for one setup assignment. Put prior calls, snapshots and expected values there. Reserve `// When` for the tested
+  invocation and its result. A single-step test needs no phase comments. An exception assertion after setup may use
+  `// When / Then`.
+- Store nontrivial input, expected output and configuration under `src/test/resources/test-cases/**`, including data
+  copied into temporary files. Group related files by scenario. Put Java fixtures that require build-time compilation
+  under `valid/` and compile every Java fixture there. Use `invalid/` for negative cases that may fail to compile.
+  Prefer single-file fixtures that depend only on the JDK. Keep `src/test/resources` read-only during tests and
+  write output to `@TempDir` or `target/`.
+- Exercise source-output scenarios through the module's existing fixture runner when it can express the contract.
+  Use direct Java tests for checks it cannot express. Before deleting a similar case, identify the regression each
+  catches and preserve its distinct assertions and boundary inputs.
+- Put expensive shared preparation in `@BeforeAll`, including loading, parsing, sorting and serialization. Keep
+  prepared data in ordinary fields. Keep fixed fixture locations as `private static final Path` or `URL` constants
+  resolved with resource helpers.
+- If shared constants obscure the tests, group them in a private nested `Constants` class after the tests. Keep
+  `@TempDir` and prepared state in ordinary fields. Place private static helpers after the tests and `Constants`.
+- Keep every test helper small and single-purpose, including a private helper used by one test. Do not add a test
+  whose sole purpose is to test a test-only utility or helper. Exercise it through its test callers. If it warrants
+  independent tests, simplify it or move the logic into production.
+- In test helpers, signal a broken fixture with `IllegalStateException`, invalid arguments with
+  `IllegalArgumentException`, and I/O failures with `UncheckedIOException`. Reserve assertions for product behavior.
+  Prefer `requireXxx` for setup that needs exactly one match and `findXxx` returning `Optional<T>` when the test
+  asserts presence or absence in `// Then`.
+- Test collection write protection on the returned view. Test independence from later mutations only when the
+  algorithm requires a separate copy.

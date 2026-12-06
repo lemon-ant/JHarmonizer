@@ -45,10 +45,10 @@ public class SrcFilesHandler {
      * @param baseDir the base directory to scan
      * @param includeGlobs the include globs to apply
      * @param excludeGlobs the exclude globs to apply
-     * @return a stream of loaded source files
+     * @return a stream of paths paired with their original Java source text
      */
     @NonNull
-    public static Stream<SrcFile> readJavaFiles(
+    public static Stream<OriginalSrcFile> readJavaFiles(
             @NonNull Path baseDir, @NonNull Collection<String> includeGlobs, @NonNull Collection<String> excludeGlobs) {
         return findJavaFiles(baseDir, includeGlobs, excludeGlobs).map(SrcFilesHandler::readFile);
     }
@@ -100,20 +100,20 @@ public class SrcFilesHandler {
     }
 
     /**
-     * Reads a source file into a {@link SrcFile} value.
+     * Reads the original source text into a {@link OriginalSrcFile}.
      *
      * @param file the source file to read
      * @return the loaded source file wrapper
      */
     @NonNull
-    private static SrcFile readFile(@NonNull Path file) {
-        SrcFile srcFile;
+    private static OriginalSrcFile readFile(@NonNull Path file) {
+        OriginalSrcFile originalSrcFile;
         try {
-            srcFile = new SrcFile(file, Files.readString(file, StandardCharsets.UTF_8));
+            originalSrcFile = new OriginalSrcFile(Files.readString(file, StandardCharsets.UTF_8), file);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
         log.trace("File content has been read from {}", file);
-        return srcFile;
+        return originalSrcFile;
     }
 }

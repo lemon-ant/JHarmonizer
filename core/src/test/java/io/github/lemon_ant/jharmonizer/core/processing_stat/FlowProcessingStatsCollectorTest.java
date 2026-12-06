@@ -3,6 +3,7 @@
 package io.github.lemon_ant.jharmonizer.core.processing_stat;
 
 import static io.github.lemon_ant.jharmonizer.core.flow.FileProcessingResultCreator.createResult;
+import static io.github.lemon_ant.jharmonizer.core.flow.FileProcessingResultCreator.createTimedResult;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.lemon_ant.jharmonizer.core.flow.FileProcessingResult;
@@ -199,13 +200,13 @@ class FlowProcessingStatsCollectorTest {
     }
 
     @Test
-    void statsContainerCombine_twoNonEmptyContainers_correctlyMergesMinMax() {
+    void statsContainerCombine_twoNonEmptyContainers_mergesMinMaxAndPreprocessingTimes() {
         // Given
         FlowProcessingStats.StatsContainer containerA = new FlowProcessingStats.StatsContainer();
-        containerA.accumulate(createResult(FileProcessingStatus.CHECKED, Path.of("Small.java"), 100, false));
+        containerA.accumulate(createTimedResult(FileProcessingStatus.CHECKED, Path.of("Small.java"), 100, 30, false));
 
         FlowProcessingStats.StatsContainer containerB = new FlowProcessingStats.StatsContainer();
-        containerB.accumulate(createResult(FileProcessingStatus.CHECKED, Path.of("Large.java"), 1000, false));
+        containerB.accumulate(createTimedResult(FileProcessingStatus.CHECKED, Path.of("Large.java"), 1000, 70, false));
 
         // When
         FlowProcessingStats.StatsContainer merged = containerA.combine(containerB);
@@ -213,6 +214,10 @@ class FlowProcessingStatsCollectorTest {
         // Then
         FlowProcessingStats.AggregatedProcessingStatistic aggregatedProcessingStatistic = merged.toAggregatedStats();
         assertThat(aggregatedProcessingStatistic.getFileCount()).isEqualTo(2);
+        assertThat(aggregatedProcessingStatistic.getTotalPreprocessingTimeNanos())
+                .isEqualTo(100L);
+        assertThat(aggregatedProcessingStatistic.getTotalProcessingTimeNanos()).isEqualTo(100L);
+        assertThat(aggregatedProcessingStatistic.getTotalParsingTimeNanos()).isZero();
         assertThat(aggregatedProcessingStatistic.getSmallestFile())
                 .isNotNull()
                 .extracting(FileProcessingStatistic::getSizeInBytes)

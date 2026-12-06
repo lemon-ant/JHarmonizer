@@ -6,7 +6,7 @@ SPDX-License-Identifier: Apache-2.0
 # `jharmonizer-core`
 
 Core processing engine of JHarmonizer. This module owns the full per-file pipeline
-— parse, sort, serialize, format, diff, write — and is independent of any
+— preprocess, parse, sort, serialize, format, diff, write — and is independent of any
 front-end (CLI, Maven plugin). The `cli/` and `maven-plugin/` modules are thin
 wrappers around the public entry points exposed here.
 
@@ -57,6 +57,7 @@ core/
 │   ├── SrcProcessor.java                            # public entry point
 │   ├── config/                                      # vendor → unified → compiled config pipeline
 │   ├── flow/                                        # ReorderFlow / CheckAllFlow / CheckFailFastFlow
+│   ├── preprocessor/                                # Java Unicode translation, prepared source file and offset index
 │   ├── translator/spoon/                            # SpoonParser, SpoonAstModel, SpoonSrcPrinter
 │   ├── sorter/spoon/                                # SpoonSorter, OrderingKeyFactory, ComparatorUtils
 │   ├── sorter/spoon/dependency_graph/               # *DependencyProvider catalog + MemberDependencyGraph

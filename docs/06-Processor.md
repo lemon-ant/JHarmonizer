@@ -25,7 +25,7 @@ The constructor compiles the active config via
 - `Formatter(formatter-style, fix-imports)` — Palantir wrapper.
 - `Sorter(compiledConfig)` — member sorter.
 - `PrinterConfig(blank-line-after-type-header, blank-line-before-comment, blank-line-between-fields)` — passed to the
-  Spoon custom printer.
+  flow and supplied explicitly to the Spoon custom printer during serialization.
 
 ## Public API
 
@@ -68,29 +68,61 @@ The CLI / Maven plugin layer maps `success` to the documented exit codes.
 
 ## Internal pipeline
 
-For each source file (driven by the parallel `Stream<SrcFile>` returned by
-`SrcFilesHandler.readJavaFiles(...)`, i.e. already-loaded source wrappers), the active flow runs:
+The active flow receives a parallel `Stream<SrcFile>` from `SrcFilesHandler.readJavaFiles(...)`. For each file that
+passes the flow's initial checks, it runs these stages in order.
 
-1. **Parse** — `SpoonParser.parseJavaSrcFile(srcFile, printerConfig)` →
-   `SpoonAstModel` (also resolves opt-out directives).
-2. **Opt-out short-circuit** — if the file is `@jharmonizer:fully-off`, the original
-   text is reused verbatim and the flow records `SKIPPED_BY_OPT_OUT`.
-3. **Sort** — `Sorter.sort(...)` reorders members per `CompiledConfig`.
-4. **Serialize** — `SpoonSrcPrinter` assembles source fragments in the reordered AST's declaration order.
-5. **Format** — `Formatter.formatSrc(...)` runs the Palantir pass and (optionally)
-   import fixing, skipping ranges marked `@jharmonizer:fully-off`.
-6. **Diff** — `DiffReporter` compares original and rewritten text when needed by the flow.
-7. **Write / report** — `REORDER` writes the new text to disk (with optional `.bak`
+1. **Preprocess** — `JavaUnicodeSourceTranslator.translate(originalSrcFile)` prepares a `UnicodeTranslatedSrcFile`.
+2. **Parse** — `SrcAstTranslator.parse(unicodeTranslatedSrcFile)` builds the Spoon model and resolves opt-out
+   directives.
+3. **Opt-out short-circuit** — file-level `fully-off` and `sorting-off` reuse the original text without sorting or
+   printing, so no printing input is constructed. The result retains the unchanged supplied model and empty orders.
+   `fully-off` records `SKIPPED`; `sorting-off` still permits formatting.
+4. **Sort** — `Sorter.sort(...)` reorders members per `CompiledConfig` and returns the supplied model after sorting,
+   selected annotation orders, requested member-relocation diagnostics, and independent `annotationsReordered` and
+   `membersReordered` flags. Flows use their computed OR, `isReordered()`, for sorting violations and status; the
+   annotation flag selects source diffs.
+5. **Serialize** — the flow builds `SpoonPrintingInput` from the model and annotation orders in `SortingResult`.
+   `SrcAstTranslator.serialize(printingInput, printerConfig)` passes this context and flow settings to
+   `SpoonSrcPrinter`, which assembles source fragments in the working AST's declaration order and selected annotation
+   order.
+6. **Format** — `Formatter.formatSrc(...)` runs the Palantir pass and (optionally)
+   import fixing, skipping ranges marked `@jharmonizer:fully-off` using opt-outs from the returned model.
+7. **Diff** — `DiffReporter` compares original and rewritten text when needed by the flow.
+8. **Write / report** — `REORDER` writes the new text to disk (with optional `.bak`
    backup); the `CHECK_*` flows only record the violation.
 
-Each step is timed individually and the timing flows into `FlowProcessingStats`.
+## Source preprocessing
+
+`SrcFilesHandler` loads the path and original text. The flow calls `JavaUnicodeSourceTranslator.translate` once
+per file so JHarmonizer can interpret escapes wherever Java recognizes them and still preserve their original spelling.
+The resulting `UnicodeTranslatedSrcFile` holds `originalSrcCode`, `translatedSrcCode` and an index mapping UTF-16
+offsets between them. A file without eligible escapes reuses the same string for both texts and shares an empty index.
+
+Spoon and the JDT token scanner receive the original text and report positions in that text. The printer copies
+original source fragments, and the flow compares the result with the original input when reporting changes.
+See [Unicode escapes and source positions](source-printer.md#unicode-escapes-and-source-positions).
+
+A malformed Unicode escape fails preprocessing. The flow marks the file as `ERROR` and logs its path and the
+original UTF-16 offset. If preprocessing succeeds but Spoon fails to build its model, the flow attempts formatting
+on the original text.
+
+### Consumers of translated source
+
+- **Annotation scanning.** The scanner checks for `@`, including one written as `\u0040`. It reads text-block
+  arguments with their delimiters and excludes line-comment terminators and incidental text-block whitespace when
+  measuring annotation lengths. It maps the retained spans back to the original spelling for measurement.
+- **Opt-out directives.** Directive matching reads the translated comment, so `// \u0040jharmonizer:sort-off`
+  has the same effect as `// @jharmonizer:sort-off`. A translated CR, LF or end of file terminates a line comment.
+- **Comments before the first top-level type.** The printer uses translated whitespace to decide which leading
+  comments move with the type. For example, `/** docs */\u000a\u0020class B {}` has an adjacent JavaDoc.
+- **Trailing line comments at end of file.** Spoon can omit a final backslash from a top-level type's reported range.
+  The printer checks the last translated character and uses its original offset to preserve the complete spelling.
 
 ## Statistics output
 
-When `processing-statistics-mode` is `FULL` or `MINIMAL` (default), the run finishes
-by calling `ProcessingStatisticsPrintService.render(...)` on the aggregated statistic
-and logging it at `INFO`. When the mode is `DISABLED`, only a one-line debug summary
-plus a list of files with unexpected errors is logged.
+With `processing-statistics-mode: FULL`, the report lists preprocessing time separately from parsing, sorting,
+serialization and formatting time. `MINIMAL` (the default) emits a one-line summary at `INFO`. `DISABLED` emits a
+completion summary at `DEBUG`. Both of these modes also log any files with unexpected errors.
 
 ## Backups
 
@@ -99,9 +131,3 @@ overridable via the CLI `--no-backup` flag and the Maven plugin
 `jharmonizer.backupsEnabled` parameter). Only `REORDER` writes — and only when the
 output text actually differs from the input. The backup file is `<file>.bak` in the
 same directory.
-
-## Configuration validation as a pre-step
-
-There is no separate "compile each file with javac before parsing" step. Spoon parse
-failures are wrapped in `SpoonModelBuildException`, captured per file, and reported as
-`ERROR` in the per-file processing status without aborting the run.

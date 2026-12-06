@@ -92,15 +92,16 @@ public class MemberDeclarationFlagsUtil {
      *   <li>MODIFIERS subset bits (zero or more bits set).</li>
      * </ul>
      *
+     * <p>Bit positions are derived from enum {@code ordinal()} values and contiguous
+     * segment offsets; changing enum order will change bit layout. Tests should guard
+     * the expected layout and non-overlapping segments.
+     *
      * @param memberKind           the member kind to encode; must not be {@code null}. Exactly one KIND bit is set.
      * @param memberAccess         the member access to encode; may be {@code null} when access is not applicable
      *                             (e.g., for initializer blocks). If {@code null}, no ACCESS bit is set.
      * @param declarationModifiers the set of declaration modifiers to encode; must not be {@code null}. May be empty.
      *                             Each modifier contributes one bit in the MODIFIERS segment.
      * @return a 32-bit integer mask representing the provided member declaration flags
-     * @implNote Bit positions are derived from enum {@code ordinal()} values and contiguous
-     * segment offsets; changing enum order will change bit layout. Tests should guard
-     * the expected layout and non-overlapping segments.
      */
     public static int encodeMemberDeclarationFlags(
             @NonNull MemberKind memberKind,

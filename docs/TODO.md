@@ -79,32 +79,7 @@ Placement rule (still mandatory):
 
 ---
 
-### 2. Annotation ordering policies (future version)
-
-#### Status
-- [ ] Not implemented (explicitly deferred)
-
-#### Problem statement
-When declarations have many annotations, order quickly becomes inconsistent and noisy in diffs.
-
-#### Proposed solution (next version)
-Add configurable annotation ordering modes:
-- `ALPHA` (alphabetical by normalized annotation name),
-- `LENGTH_ASC` / `LENGTH_DESC`,
-- combined policy (primary by length, secondary alphabetical tie-breaker).
-
-#### Scope
-- types, methods, constructors, fields, parameters, record components.
-
-#### Implementation outline (when revisited)
-- [ ] Add annotation-order strategy to config DSL.
-- [ ] Normalize names (simple vs qualified) before comparison.
-- [ ] Preserve relative order for exact ties to keep output stable.
-- [ ] Add fixture coverage for all supported declaration kinds.
-
----
-
-### 3. Record-member ordering policies (future version)
+### 2. Record-member ordering policies (future version)
 
 #### Status
 - [ ] Not implemented (explicitly deferred)
@@ -131,7 +106,7 @@ Add dedicated ordering strategies for record members:
 
 ---
 
-### 4. Vendor-format configuration adapters (IntelliJ IDEA, Eclipse, EditorConfig, Spotless)
+### 3. Vendor-format configuration adapters (IntelliJ IDEA, Eclipse, EditorConfig, Spotless)
 
 #### Status
 - [ ] Not implemented (captured as a future improvement)
@@ -205,7 +180,7 @@ opinionated mappings that need to be documented per adapter.
 
 ---
 
-### 5. Git-aware changed-files processing mode (future version)
+### 4. Git-aware changed-files processing mode (future version)
 
 #### Status
 - [ ] Not implemented (captured as a future performance-focused feature)
@@ -254,7 +229,7 @@ Initial capability set:
 
 ---
 
-### 6. Automatic fully-qualified name optimizer (future version)
+### 5. Automatic fully-qualified name optimizer (future version)
 
 #### Status
 - [ ] Not implemented (captured as a future improvement)
@@ -309,7 +284,7 @@ Introduce an import normalizer pass that:
 
 ---
 
-### 7. Adaptive static-import optimizer (future version)
+### 6. Adaptive static-import optimizer (future version)
 
 #### Status
 - [ ] Not implemented (explicitly deferred)
@@ -343,7 +318,7 @@ Introduce an import optimizer that:
 
 ---
 
-### 8. Redundant Java modifier cleanup pass (future version)
+### 7. Redundant Java modifier cleanup pass (future version)
 
 #### Status
 - [ ] Not implemented (captured as a future improvement)
@@ -394,11 +369,11 @@ Introduce a modifier-normalization pass that:
 
 ---
 
-### 9. JUnit 5 test visibility normalizer (future version)
+### 8. JUnit 5 test visibility normalizer (future version)
 
 #### Status
 - [ ] Not implemented (captured as a future improvement)
-- [ ] Revisit after: core rewrite passes are stable and the modifier-normalization infrastructure from item 21 is in
+- [ ] Revisit after: core rewrite passes are stable and the modifier-normalization infrastructure from item 7 is in
   place
 
 #### Background
@@ -440,7 +415,7 @@ Introduce a dedicated test-source visibility cleanup rule that:
 - Or a separate optional rule that can be composed with the main pipeline.
 
 #### Implementation outline (when revisited)
-- [ ] Determine whether this fits best as a modifier-normalization sub-pass of item 21 restricted to test sources, or as
+- [ ] Determine whether this fits best as a modifier-normalization sub-pass of item 7 restricted to test sources, or as
   a standalone rule.
 - [ ] Implement annotation detector for all JUnit Jupiter test and lifecycle annotations.
 - [ ] Implement visibility normalizer that removes `public` from supported declarations in test sources.
@@ -458,7 +433,7 @@ Introduce a dedicated test-source visibility cleanup rule that:
 
 ---
 
-### 10. Automatic constant naming convention enforcer (`UPPER_SNAKE_CASE`) (future version)
+### 9. Automatic constant naming convention enforcer (`UPPER_SNAKE_CASE`) (future version)
 
 #### Status
 - [ ] Not implemented (explicitly deferred)
@@ -483,7 +458,7 @@ them safely using source-local AST rewriting:
 
 **Phase 2 — package-private constants (medium risk)**
 
-Requires cross-file analysis limited to the same compilation unit / package boundary:
+Requires cross-file analysis limited to the same package:
 - collect all same-package call sites before rewriting;
 - apply a consistent rename across all affected files in a single pass;
 - skip when any call site is ambiguous or unresolvable in no-classpath mode.
@@ -520,7 +495,7 @@ initializer dependencies" entry and future full-project compilation ideas):
 
 ---
 
-### 11. Nullability interfaces / annotations enforcer (future version)
+### 10. Nullability interfaces / annotations enforcer (future version)
 
 #### Status
 - [ ] Not implemented (explicitly deferred)
@@ -548,7 +523,7 @@ and method parameters according to configured scope.
 
 ---
 
-### 12. Lombok policy enforcer and optimizer (future version)
+### 11. Lombok policy enforcer and optimizer (future version)
 
 #### Status
 - [ ] Not implemented (explicitly deferred)
@@ -575,7 +550,7 @@ Add a dedicated Lombok analyzer/fixer:
 
 ---
 
-### 13. Visibility minimization pass (future version)
+### 12. Visibility minimization pass (future version)
 
 #### Status
 - [ ] Not implemented (explicitly deferred)
@@ -604,14 +579,15 @@ Introduce a configurable pass that lowers visibility to the minimal safe level:
 
 ---
 
-### 14. Static-candidate conversion analyzer (instance -> static) (future version)
+### 13. Static-candidate conversion analyzer (instance -> static) (future version)
 
 #### Status
 - [ ] Not implemented (explicitly deferred)
+- [ ] Use the proposed [sorting and source-rewrite architecture](sorting-and-source-rewrites.md) before adding rewrites.
 
 #### Problem statement
-Some members are instance methods/fields but do not depend on instance state (or depend on very little),
-so they can be promoted to static for clarity and explicit dependencies.
+Some instance methods/fields do not depend on instance state and are candidates for conversion to static.
+Absence of instance-field access alone does not establish that conversion preserves behavior.
 
 #### Proposed solution (next version)
 Add dependency-graph analysis to detect members that can safely become static:
@@ -623,6 +599,8 @@ Add dependency-graph analysis to detect members that can safely become static:
 #### Safety requirements
 - preserve behavior (including override/inheritance constraints);
 - skip members where static conversion breaks API or framework contracts;
+- account for receiver evaluation, null receivers, method references, synchronization, and class type parameters;
+- treat unresolved dependencies as unknown; the current no-classpath model cannot prove every conversion safe;
 - provide conservative mode by default.
 
 #### Implementation outline (when revisited)
@@ -633,7 +611,7 @@ Add dependency-graph analysis to detect members that can safely become static:
 
 ---
 
-### 15. Override-aware parameter ordering harmonizer for methods and constructors (future version)
+### 14. Override-aware parameter ordering harmonizer for methods and constructors (future version)
 
 #### Status
 - [ ] Not implemented (captured as a future improvement)
@@ -659,7 +637,7 @@ the declaration and all in-scope call sites affected by the reordering.
 #### Proposed solution (future)
 Introduce an override-aware parameter ordering pass that:
 - resolves method override relations (including interface inheritance) and constructor delegation
-  chains (`this(...)` / `super(...)`) inside the compilation unit scope;
+  chains (`this(...)` / `super(...)`) inside the source file;
 - builds a base-parameter mapping for each candidate method/constructor;
 - verifies whether declaration parameter order is `[base-mapped..., extension...]`;
 - when not compliant, rewrites the declaration signature to the canonical order;
@@ -685,7 +663,7 @@ Introduce an override-aware parameter ordering pass that:
 
 ---
 
-### 16. Collapse single-value annotation array braces (future version)
+### 15. Collapse single-value annotation array braces (future version)
 
 #### Status
 - [ ] Not implemented (explicitly deferred)
@@ -706,7 +684,7 @@ without redundant braces when syntax and semantics stay equivalent.
 
 ---
 
-### 17. Add a type-based selector to rule lines (field type / method return type)
+### 16. Add a type-based selector to rule lines (field type / method return type)
 
 #### Status
 - [ ] Not implemented (explicitly deferred to the next product version)
@@ -781,7 +759,7 @@ The DSL should document:
 
 ---
 
-### 18. Package dependency cycle detector (future version)
+### 17. Package dependency cycle detector (future version)
 
 #### Status
 - [ ] Not implemented (explicitly deferred)
@@ -809,7 +787,7 @@ Add an analyzer that builds package-level dependency graph and reports cycles:
 
 ---
 
-### 19. Flexible logging-level controls for CLI, wrappers, and public API (future version)
+### 18. Flexible logging-level controls for CLI, wrappers, and public API (future version)
 
 #### Status
 - [ ] Not implemented (captured as a future product improvement)
@@ -855,7 +833,7 @@ Introduce a normalized logging settings model and expose it consistently across 
 
 ---
 
-### 20. Constants ordering expansion (future version)
+### 19. Constants ordering expansion (future version)
 
 #### Status
 - [ ] Not implemented (explicitly deferred)
@@ -870,7 +848,7 @@ Introduce a normalized logging settings model and expose it consistently across 
 
 ---
 
-### 21. Inter-procedural initializer dependencies (field default expression -> method calls)
+### 20. Inter-procedural initializer dependencies (field default expression -> method calls)
 
 #### Status
 - [ ] Not implemented (verified against current dependency providers)
@@ -935,7 +913,7 @@ Add a new declaration dependency provider for initializer call chains:
 
 ---
 
-### 22. Explicit-declaring-type instance forward-reference corner-case (parked failing E2E)
+### 21. Explicit-declaring-type instance forward-reference corner-case (parked failing E2E)
 
 #### Status
 - [ ] Not implemented (known failing scenario discovered in E2E)
@@ -998,7 +976,7 @@ Related parked lazy-context fixture (separate backlog track):
 
 ---
 
-### 23. Compile group sorting once and precompute ordering rule values in `MemberDescriptor` (performance-focused)
+### 22. Compile group sorting once and precompute ordering rule values in `MemberDescriptor` (performance-focused)
 
 #### Status
 - [ ] Not implemented (captured as a future improvement)
@@ -1100,16 +1078,22 @@ This is **explicitly deferred** until the non-generic version proves beneficial.
 
 ---
 
-### 24. Replace current printer implementation with a specialized source-preserving printer
+### 23. Replace current printer implementation with a specialized source-preserving printer
 
 #### Status
-- [ ] Not implemented (captured as a future major refactor)
+- [x] Standalone source-preserving printer implemented; see [current printer architecture](source-printer.md).
+- [ ] Explicit sorting result and support for future source rewrites remain deferred; see
+  [the follow-up design](sorting-and-source-rewrites.md).
 - [ ] Revisit after: first stable version is fully validated on real projects
 - [ ] Priority context: output correctness + deterministic formatting + runtime performance
 
+The proposal below records the original motivation and implementation checklist. Generic-printer inheritance is no
+longer a current limitation. The follow-up design defines the next migration; unfinished optimization ideas remain
+subject to measurement.
+
 #### Background
-Current printing logic evolved from overriding/extending an existing generic printer implementation.
-Over time, most of the meaningful behavior became custom, while inherited base behavior still leaks into
+The previous printing logic evolved from overriding/extending an existing generic printer implementation.
+Over time, most of the meaningful behavior became custom, while inherited base behavior still leaked into
 edge-case formatting decisions.
 
 At the same time, the project strategy is source-preserving where possible:
@@ -1120,7 +1104,7 @@ This source-preserving direction does not align well with a generic printer arch
 for broad AST serialization use cases.
 
 #### Problem statement
-The current printer track has three structural issues:
+The original proposal identified three structural issues:
 1) **Architecture mismatch**: extension-overrides on top of a generic printer make behavior harder to reason about;
 2) **Output quality risk**: inherited/default printer behavior may still produce undesirable formatting in edge cases;
 3) **Inefficient algorithms**: repeated scans over the same member/component collections (for first/next/related element
@@ -1181,6 +1165,34 @@ Core principles:
 
 ## Technical debt / stabilization backlog
 
+### Rechecking Spoon workarounds on upgrade
+
+The version in each marker identifies the dependency used for the check. Search the implementation independently of
+the version number:
+
+```shell
+rg -n -F 'TODO(Spoon ' core/src/main/java
+rg -n -F 'TODO(JDT ' core/src/main/java
+```
+
+On a Spoon upgrade, check each marked case against the new, unmodified Spoon model on JDK 21 with the production
+parser settings. For the evaluator, call `partiallyEvaluate()` directly on the fixture initializer. Then exercise the
+JHarmonizer regression with the local workaround narrowed or removed. A passing output test with the workaround still
+enabled only verifies the combined behavior. Record the version tested on markers that still apply.
+
+| What to recheck | Observed on Spoon 11.5.0 |
+|---|---|
+| Annotation uses and bindings | Traversal misses annotations on array dimensions, receiver parameters and modules. With an explicit import of an unavailable `library.Deprecated`, Spoon binds `@Deprecated` to `java.lang.Deprecated`. [Annotation lookup examples](annotation-type-resolution.md). |
+| Import targets | A single static import that brings both a field and an inherited annotation into scope yields only the field reference. An ordinary wildcard import of a type declared in the file can yield `CtUnresolvedImport`. [Import examples](annotation-type-resolution.md). |
+| Comment ownership | In the printer fixtures, the first type's JavaDoc stays on the compilation unit, a field's trailing comment attaches to its sibling, and an enclosing type's JavaDoc attaches to its first method. A footer after the closing brace can attach to the last field. Traversing a descriptor or comment-only file can miss directive comments entirely. [Printer fixtures](source-printer.md), [opt-out scope](directives.md#file-scope). |
+| Member and comment offsets | In `21-annotation-group-gaps`, the reported member start falls after its annotations. In `16-raw-source-tail`, the reported type end omits the last backslash of its attached line comment. [Source boundaries](source-printer.md). |
+| In-memory source and Unicode escapes | Source access on a `VirtualFile` can return the backing file's text or `null`. Comment content can retain the original escape for `@`. No API exposes the whole translated input together with its original UTF-16 boundaries. [Source access and Unicode examples](source-printer.md#unicode-escapes-and-source-positions). |
+| Partial evaluation in no-classpath mode | Direct evaluation throws `SpoonClassNotFoundException` on the self-type class literal in regression 01, `StackOverflowError` on the nested anonymous classes in 03, and `NullPointerException` on the method-reference initializer with a static import in 04. |
+
+JDT 3.46.0 reports exclusive end offset 7 for an eight-character line comment consisting of `//` and `\u005c` at EOF.
+For a text block containing `\s`, it can return a space and omit the surrounding triple quotes. Recheck the JDT
+markers when the resolved scanner version changes.
+
 ### 1. Blank-final nearest-provider edge cases still not covered by active E2E
 
 #### Status
@@ -1203,21 +1215,21 @@ Core principles:
 - [ ] Open investigation / upstream tracking not yet completed
 
 #### Verified current behavior
-- For some `package-info.java` and `module-info.java` sources, Spoon does not reliably expose leading file-scope
+- For some `package-info.java` and `module-info.java` sources, Spoon 11.5.0 does not reliably expose leading file-scope
   opt-out comments through attached `CtComment` nodes.
 - For comment-only sources, Spoon can produce `TYPE_DECLARATION` unit type with no declared types and no
   recoverable file-scope comments from AST traversal.
 
 #### Temporary workaround in code
-- `JHarmonizerOptOutResolver` keeps an AST-first strategy.
-- For known unreliable unit shapes, file-level opt-out directives are parsed from raw source comments using
-  a lexer-like fallback.
+- `JHarmonizerOptOutFileScopeResolver` uses Spoon comment positions in ordinary files with declared types.
+  For descriptors and files without declared types it scans the entire original source with JDT and matches
+  directives against the Unicode-translated comment text.
 
 #### Follow-up actions
 - [ ] Create/confirm upstream Spoon issue(s) with minimal reproducible samples for:
   - [ ] package declarations with leading file comments;
   - [ ] module declarations with leading file comments;
-  - [ ] comment-only compilation units.
+  - [ ] source files containing only comments.
 - [ ] Re-evaluate and remove/limit raw-source fallback after upstream fix is available and verified.
 
 ---
@@ -1228,7 +1240,7 @@ Core principles:
 - [ ] Open investigation / upstream issue not yet created
 
 #### Verified current behavior
-- In no-classpath parsing, Spoon may throw `NullPointerException` from partial evaluation while inspecting
+- In no-classpath parsing, Spoon 11.5.0 can throw `NullPointerException` from partial evaluation while inspecting
   field-initializer expressions containing method references.
 - Reproduced with expression shape similar to:
   `Map.of(WHOLE_CONFIG_KEY, WholeConfigDifferentiator::getByteBufferDifferentiator)`.
@@ -1248,7 +1260,7 @@ because the return value of "spoon.reflect.reference.CtFieldReference.getDeclari
 
 #### Temporary workaround in code
 - `DeclaringTypeFieldReferenceUtils.findPartiallyEvaluatedExpression(...)` treats partial-evaluation runtime
-  failures as non-foldable expressions, logs warning context, and returns `Optional.empty()`.
+  failures as non-foldable expressions, logs the failure at trace level, and returns `Optional.empty()`.
 
 #### Follow-up actions
 - [ ] Create upstream Spoon issue with a minimal reproducible sample based on method-reference field initializer.
@@ -1278,7 +1290,7 @@ and its expected output as the compatibility check for future Spoon updates.
 - [ ] Local guard implemented and covered by dedicated regression fixture
 
 #### Verified current behavior
-- Spoon partial evaluation may recurse into anonymous-class initializer structures and crash with
+- Spoon 11.5.0 partial evaluation can recurse into anonymous-class initializer structures and throw
   `StackOverflowError`.
 - Reproduced by fixture:
   `core/src/test/resources/test-cases/core/e2e/regression/03-string-selector-anonymous-chain-overflow`.
@@ -1329,8 +1341,8 @@ upstream ticket and link it from our documentation once created.
   `10-non-idempotent-blank-line-in-field-group-after-sort`
 
 #### Verified current behavior
-- When a type contains a member with a trailing inline `// comment` and members are reordered,
-  Spoon misattributes the trailing comment to the next member in the **original** source order.
+- Parsing the original `TestListener` fixture with Spoon 11.5.0 in no-classpath mode attaches a field's trailing
+  line comment to the next field, before JHarmonizer reorders any members.
 - The misattributed comment has `endLine < member.getLine()` (it ends before the member it is attached to),
   so it looks like a genuine leading comment of that member.
 - With `blank-line-before-comment: true`, this causes a spurious blank line to be inserted before
@@ -1351,11 +1363,11 @@ public abstract class TestListener {
 }
 ```
 
-After one JHarmonizer pass on original source, Spoon attributes `// keep volatile` from `conn`
-to `config`, triggering a spurious blank line before `config` (the first member post-sort).
+Spoon attaches the `// keep volatile` from `conn` to `config`. Without the member-end-line filter, moving `config`
+to the first position prints a spurious blank line before it.
 
 #### Temporary workaround in code
-- `SpoonTypeMemberUtils.hasLeadingCommentOnSeparateLine(CtTypeMember, Set<Integer>)` filters out
+- `SpoonTypeMemberUtils.hasLeadingCommentOnSeparateLine` filters out
   comments whose start line coincides with the last source line of any other member declaration.
   Trailing inline `// comments` always appear on the last source line of their original member,
   so this filter excludes misattributed ones while keeping genuine leading comments.
@@ -1378,9 +1390,8 @@ to `config`, triggering a spurious blank line before `config` (the first member 
   `11-non-idempotent-blank-line-after-nested-interface-sort`
 
 #### Verified current behavior
-- When a nested type (e.g. `interface Builder`) has its own javadoc comment and is printed with no
-  blank line between its opening `{` and its first inner member, Spoon misattributes that javadoc
-  to the first inner member instead of to the enclosing nested type.
+- Parsing the expected `RegistryService` fixture with Spoon 11.5.0 in no-classpath mode attaches the nested
+  `Builder` interface's JavaDoc to its first method, `build()`. The fixture has no blank line after the opening brace.
 - The misattributed javadoc has `endLine < member.getLine()` (it ends before the inner member it is
   attached to), so it looks like a genuine leading comment of that inner member.
 - With `blank-line-before-comment: true`, this causes a spurious blank line to be inserted before
@@ -1424,39 +1435,12 @@ inserted before `build()`, which manifests as a blank line directly after `inter
 
 ---
 
-### 8. File upstream Spoon issue: broken `equals` / `hashCode` contract on `CtTypeMember`
+### 8. Relocation tracking uses AST node identity
 
-#### Status
-- [ ] Open — upstream issue not yet filed
-- [ ] See workaround already applied: `RelocationDetector.buildOriginalIndexMap` uses `IdentityHashMap`
-
-#### Problem
-Two distinct `CtTypeMember` objects that live in *different* positions in the type hierarchy
-(e.g., `void alpha()` in the outer class and `void alpha()` in a nested class) report the same
-`hashCode()` and are considered equal by `equals()`.
-`CtElementImpl` delegates to `EqualsVisitor`, which performs a purely structural comparison without
-considering the owning type or source position.
-As a result, any `HashMap<CtTypeMember, …>` keyed on such members silently overwrites the earlier
-entry with the later one, producing wrong index lookups.
-
-This caused `RelocationDetector.findRelocations` to return false-positive relocations for files
-containing nested types with same-named members, breaking the idempotency check in
-`AbstractSrcProcessorScenarioE2ETest.assertFileProcessingIsDeterministic`.
-
-#### Current workaround in JHarmonizer
-`RelocationDetector.buildOriginalIndexMap` uses `IdentityHashMap<CtTypeMember, Integer>` instead of
-`HashMap` / `LinkedHashMap`. Identity-based maps compare keys by reference (`==`), bypassing the
-broken `equals`/`hashCode`, which is correct semantics for live Spoon AST nodes.
-
-#### Follow-up actions
-- [ ] Create upstream Spoon issue at https://github.com/INRIA/spoon/issues with a minimal reproducer:
-  two nested classes each declaring a method with the same signature — verify that `equals()` returns
-  `true` and `hashCode()` collides for the two distinct `CtTypeMember` instances.
-- [ ] Attach the root-cause note: `CtElementImpl` → `EqualsVisitor` performs structural-only comparison.
-- [ ] Once the upstream fix is released and validated, remove the `IdentityHashMap` workaround in
-  `RelocationDetector.buildOriginalIndexMap` and update the comment there.
-- [ ] Remove or simplify the "Known upstream issues — Spoon `CtTypeMember`" note from `AGENTS.md` /
-  `.github/copilot-instructions.md` once the fix lands.
+Two `void alpha() {}` declarations in different types can be structurally equal in Spoon.
+`RelocationDetector.buildOriginalIndexMap` tracks the position of each declaration instance and therefore uses an
+`IdentityHashMap`. Keep this property when updating Spoon. [Relocation algorithm](relocation-detector.md),
+[Spoon 11.5.0 equality implementation](https://github.com/INRIA/spoon/blob/v11.5.0/src/main/java/spoon/support/reflect/declaration/CtElementImpl.java).
 
 ---
 
@@ -1486,7 +1470,7 @@ dedicated review pass.
   (PRESERVE / ALPHA / VISIBILITY_ASC / VISIBILITY_DESC / SIGNATURE).
 - [ ] Re-check the split between `OrderingKey`, `SortableTypeMember`, `OrderingKeyFactory`, and `ComparatorUtils`.
   Look for opportunities to collapse responsibilities, remove indirections, or align with the descriptor-first
-  direction described in "Planned future features → 1. Compile group sorting once".
+  direction described in "Planned future features → 22. Compile group sorting once".
 - [ ] Reconsider whether reference-identity dispatch on representative keys is the right primitive long-term, or
   whether an explicit cluster-id field on the descriptor would be clearer and equally correct.
 - [ ] Audit `appendTieBreakers` and the empty-`orderingRules` short-circuit to make sure no comparator chain
@@ -1500,8 +1484,26 @@ dedicated review pass.
 - [ ] Schedule an architectural review of `core/src/main/java/io/github/lemon_ant/jharmonizer/core/sorter/spoon/`
   after the current PR stack lands.
 - [ ] Capture concrete refactor tasks from the review as separate sub-items here (or promote them into
-  "Planned future features → 1. Compile group sorting once" if they fit that track).
+  "Planned future features → 22. Compile group sorting once" if they fit that track).
 - [ ] Add micro-benchmarks for large groups (many accessors + many non-accessors) before/after any algorithmic
   change to guard against regressions.
 
 ---
+
+### 10. Explicit sorting result and support for future source rewrites
+
+Prepare a complete ordering result that captures member groups and separators independently of later Spoon AST
+mutation. Include annotation fragment orders, source slices, and diagnostic identities. Keep the current sorting
+behavior and single-sort lifecycle while migrating the printer and diagnostic consumers.
+
+For future semantic transformations, apply validated text edits and reparse before sorting so all source ranges
+refer to the same revision. See the [source-rewrite design](sorting-and-source-rewrites.md).
+
+#### Follow-up actions
+
+- [ ] Introduce the explicit result without changing current output or sorting algorithms.
+- [ ] Preserve ordered `MemberGroupBlock` information and move separator ownership out of Spoon metadata.
+- [ ] Adapt printing, relocation reporting, and opt-out range tracking to the explicit result.
+- [ ] Verify unchanged input AST and independent results from separately parsed models with different configurations.
+- [ ] Add the source-rewrite stage separately, using versioned edits and reparsing before sorting.
+- [ ] Measure parsing, allocation, and rendering costs before choosing incremental AST/text synchronization.

@@ -26,13 +26,69 @@ import java.util.regex.Pattern;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import lombok.NonNull;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
 abstract class AbstractSrcProcessorScenarioE2ETest<ValidationStateT> {
     private static final String EXPECTED_DIRECTORY = "expected";
     private static final String INPUT_DIRECTORY = "input";
     private static final String INPUT_FILES_GLOB = "**/" + INPUT_DIRECTORY + "/*.java";
     private static final Pattern SCENARIO_PREFIX_PATTERN = Pattern.compile("^(\\d+)-.+$");
+
+    @TempDir
+    Path temporaryDirectory;
+
+    @Test
+    void fixtureScenarioDirectories_numberedScenarios_haveConsecutivePrefixes() throws IOException {
+        // Given
+        List<String> scenarioNames;
+        try (Stream<Path> children = Files.list(getFixturesRoot())) {
+            scenarioNames = children.filter(Files::isDirectory)
+                    .map(path -> path.getFileName().toString())
+                    .sorted(Comparator.naturalOrder())
+                    .toList();
+        }
+
+        // When / Then
+        assertThat(scenarioNames)
+                .as("Expected at least one fixture scenario directory")
+                .isNotEmpty();
+
+        int[] scenarioNumbers = scenarioNames.stream()
+                .mapToInt(scenarioName -> {
+                    Matcher matcher = SCENARIO_PREFIX_PATTERN.matcher(scenarioName);
+                    assertThat(matcher.matches())
+                            .as(
+                                    "Scenario directory should start with a numeric prefix followed by '-': %s",
+                                    scenarioName)
+                            .isTrue();
+                    return Integer.parseInt(matcher.group(1));
+                })
+                .toArray();
+
+        assertThat(scenarioNumbers)
+                .as("Scenario numbering must be consecutive starting from 1")
+                .containsExactly(
+                        IntStream.rangeClosed(1, scenarioNumbers.length).toArray());
+    }
+
+    @ParameterizedTest(name = "[{index}] {0}/{1}")
+    @MethodSource("fixtureInputFiles")
+    void processFixtureInputFile_configuredScenario_matchesExpectedAndPreservesCompilation(
+            @NonNull Path scenarioDir, @NonNull Path srcFile) throws Exception {
+        Path fixtureScenario = getFixturesRoot().resolve(scenarioDir);
+        String originalSrcCode =
+                Files.readString(resolveInput(fixtureScenario).resolve(srcFile), StandardCharsets.UTF_8);
+        String expectedSrcCode =
+                Files.readString(resolveExpected(fixtureScenario).resolve(srcFile), StandardCharsets.UTF_8);
+        processSrcCodeMatchesExpectedAndCompileAfter(
+                temporaryDirectory, fixtureScenario, srcFile, originalSrcCode, expectedSrcCode);
+    }
 
     protected static void assertMainMethodExecutionSucceedsWhenPresent(Path srcFile, Path compiledOutputDirectory)
             throws IOException, InterruptedException {
@@ -65,6 +121,8 @@ abstract class AbstractSrcProcessorScenarioE2ETest<ValidationStateT> {
     @NonNull
     private static FlexibleUnifiedConfig disableProcessingStatisticsOutput(FlexibleUnifiedConfig flexibleConfig) {
         return FlexibleUnifiedConfig.builder()
+                .annotationOrderingRules(
+                        flexibleConfig.getAnnotationOrderingRules().orElse(null))
                 .topLevelTypesOrdering(flexibleConfig.getTopLevelTypesOrdering().orElse(null))
                 .formatting(flexibleConfig.getFormatting().orElse(null))
                 .backupsEnabled(flexibleConfig.getBackupsEnabled().orElse(null))
@@ -132,59 +190,11 @@ abstract class AbstractSrcProcessorScenarioE2ETest<ValidationStateT> {
         });
     }
 
-    protected final void fixtureScenarioDirectoriesNumberingValidatedHaveUniqueSequentialNumbersWithoutGaps()
-            throws Exception {
-        // Given
-        List<String> scenarioNames;
-        try (Stream<Path> children = Files.list(getFixturesRoot())) {
-            scenarioNames = children.filter(Files::isDirectory)
-                    .map(path -> path.getFileName().toString())
-                    .sorted(Comparator.naturalOrder())
-                    .toList();
-        }
-
-        // When / Then
-        assertThat(scenarioNames)
-                .as("Expected at least one fixture scenario directory")
-                .isNotEmpty();
-
-        int[] scenarioNumbers = scenarioNames.stream()
-                .mapToInt(scenarioName -> {
-                    Matcher matcher = SCENARIO_PREFIX_PATTERN.matcher(scenarioName);
-                    assertThat(matcher.matches())
-                            .as(
-                                    "Scenario directory should start with a numeric prefix followed by '-': %s",
-                                    scenarioName)
-                            .isTrue();
-                    return Integer.parseInt(matcher.group(1));
-                })
-                .toArray();
-
-        assertThat(scenarioNumbers)
-                .as("Scenario numbering must be consecutive starting from 1")
-                .containsExactly(
-                        IntStream.rangeClosed(1, scenarioNumbers.length).toArray());
-    }
-
     @NonNull
     protected abstract Path getFixturesRoot();
 
-    protected final void processFixtureInputFileMatchesExpectedAndCompileAfter(
-            Path temporaryDirectory, Path scenarioDir, Path srcFile) throws Exception {
-        Path fixtureScenario = getFixturesRoot().resolve(scenarioDir);
-        String inputSrcCode = Files.readString(resolveInput(fixtureScenario).resolve(srcFile), StandardCharsets.UTF_8);
-        String expectedSrcCode =
-                Files.readString(resolveExpected(fixtureScenario).resolve(srcFile), StandardCharsets.UTF_8);
-        processSrcCodeMatchesExpectedAndCompileAfter(
-                temporaryDirectory, fixtureScenario, srcFile, inputSrcCode, expectedSrcCode);
-    }
-
-    protected final void processSrcCodeMatchesExpectedAndCompileAfter(
-            @NonNull Path temporaryDirectory,
-            @NonNull Path fixtureScenario,
-            @NonNull Path srcFile,
-            @NonNull String inputSrcCode,
-            @NonNull String expectedSrcCode)
+    private void processSrcCodeMatchesExpectedAndCompileAfter(
+            Path temporaryDirectory, Path fixtureScenario, Path srcFile, String originalSrcCode, String expectedSrcCode)
             throws Exception {
         // Given
         String scenarioName = fixtureScenario.getFileName().toString();
@@ -193,7 +203,7 @@ abstract class AbstractSrcProcessorScenarioE2ETest<ValidationStateT> {
                 .resolve(scenarioName);
         Files.createDirectories(workingScenarioRoot);
         Path workingInputFile =
-                Files.writeString(workingScenarioRoot.resolve(srcFile), inputSrcCode, StandardCharsets.UTF_8);
+                Files.writeString(workingScenarioRoot.resolve(srcFile), originalSrcCode, StandardCharsets.UTF_8);
         Path compileBeforeOutput = temporaryDirectory
                 .resolve(resolveDirectoryNamePrefix() + "-compile-before")
                 .resolve(scenarioName);
@@ -201,7 +211,7 @@ abstract class AbstractSrcProcessorScenarioE2ETest<ValidationStateT> {
                 .resolve(resolveDirectoryNamePrefix() + "-compile-after")
                 .resolve(scenarioName);
         ValidationStateT beforeValidationState = validateBeforeProcessing(workingInputFile, compileBeforeOutput);
-        assertFileIsNotProcessedYet(fixtureScenario, workingInputFile, inputSrcCode.equals(expectedSrcCode));
+        assertFileIsNotProcessedYet(fixtureScenario, workingInputFile, originalSrcCode.equals(expectedSrcCode));
 
         // When
         SrcProcessingResult result = runProcessorForSingleFile(
@@ -212,6 +222,20 @@ abstract class AbstractSrcProcessorScenarioE2ETest<ValidationStateT> {
         assertFileProcessingIsDeterministic(fixtureScenario, workingInputFile);
         validateAfterProcessing(workingInputFile, compileAfterOutput, beforeValidationState);
         assertThat(Files.readString(workingInputFile, StandardCharsets.UTF_8)).isEqualTo(expectedSrcCode);
+    }
+
+    protected final void processVariant(
+            @NonNull String scenario,
+            @NonNull String fileName,
+            @NonNull String originalSrcCode,
+            @NonNull String expectedSrcCode)
+            throws Exception {
+        processSrcCodeMatchesExpectedAndCompileAfter(
+                Files.createTempDirectory(temporaryDirectory, "variant-"),
+                getFixturesRoot().resolve(scenario),
+                Path.of(fileName),
+                originalSrcCode,
+                expectedSrcCode);
     }
 
     @NonNull

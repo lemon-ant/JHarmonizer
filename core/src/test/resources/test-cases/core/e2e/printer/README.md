@@ -5,10 +5,9 @@ SPDX-License-Identifier: Apache-2.0
 
 # Printer fixtures
 
-`scenarios/` follows the shared E2E convention: numbered directories containing
-`input/`, `expected/`, and `config.yml`. `SrcPrinterE2ETest` discovers each input
-automatically, compiles both versions, compares the complete output, and checks
-that processing it again requires no changes. Formatting and import cleanup are disabled.
+Each numbered directory under `printer/` contains `input/`, `expected/`, and `config.yml`.
+`SrcPrinterE2ETest` discovers each input automatically, compiles both versions, compares the complete output,
+and checks that processing it again requires no changes. Formatting and import cleanup are disabled.
 
 Java test methods cover only line-ending and whitespace transformations that do
 not fit literal fixtures. The local EditorConfig preserves significant comment whitespace.

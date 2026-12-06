@@ -12,35 +12,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [Unreleased]
+## 1.1.0 - unreleased
+
+### Added
+
+- Added support for sorting adjacent annotations by multiple criteria. By default, shorter declarations come first.
+  Ties are broken by simple name length (shortest first), then alphabetically by simple name, then by argument text.
+  In the configuration file, set [`annotations-ordering`](docs/config-dsl.md#annotations-ordering) to choose the
+  criteria and their order, or use `[]` to keep source order. Repeatable annotations keep their relative order across
+  qualified names and recognized containers. Attached comments move with their annotations, and reordering preserves
+  Javadoc, file footers, and line endings.
+- Source preprocessing now translates Java Unicode escapes for analysis (e.g., `\u0040` becomes `@`) and preserves
+  their original spelling in the output.
 
 ### Changed
 
-- Replaced the inherited Spoon source printer with standalone source-fragment printing, a direct output buffer, and
-  indexed member boundaries. Preserved declaration output and skipped-type ranges; removed enum correction through Spoon
-  pretty printing.
-- On the four-workload JDK 21 corpus, mean printer serialization throughput reached 1.40–5.07× baseline across 1/2/4/8
-  workers; sampled p50/p95/p99 decreased for every workload. Allocated bytes per batch decreased by 6.7–66.2% across the
-  measured cases.
-- Selected printer code decreased from 1000 to 701 physical lines and from 276 to 210 NCSS; summed Cyclo decreased from
-  106 to 81, Cognitive from 87 to 59, and external library target types from 21 to 11.
-- The source printer now copies the original tail after the last top-level type following one blank line. Preserves
-  comment spelling, indentation, semicolons, trailing whitespace and the original file ending; removes separate footer
-  rendering.
-- Updated Palantir Java Formatter dependency from 2.91.0 to 2.98.0.
-- Updated Spoon dependency from 11.2.1 to 11.5.0.
+- Improved the source printer. In benchmarks, it printed 1.4–5.1× as fast and allocated 7–66% less memory per batch.
+- Updated Spoon to 11.5.0 and Palantir Java Formatter to 2.103.0.
 
 ### Fixed
 
-- Preserved footer comments after the last top-level type with trailing line terminators, virtual sources, and repeated
-  processing, including reordered top-level declarations.
-- Fixed duplicate blank lines in Spoon serialization before closing braces, between nested and top-level types, and at
-  end of file. Declaration containers now own separators, combining header, member, and group spacing while preserving
-  comments, opt-out fragments, and source line endings. Member source boundaries are indexed once, skipped-type offsets
-  no longer copy the output buffer, and fragment indentation is retained without rescanning leading whitespace.
-  Fragment-boundary detection is centralized in `SrcCodeUtils` with unit coverage for indentation, whitespace, and
-  source ranges.
-- Generated member-group comments now retain the following member's source indentation before formatting.
+- Recognized Unicode-escaped opt-out directives and leading type comment gaps. Comment-shaped annotation strings
+  in package and module descriptors no longer disable processing.
+- Files with malformed Java Unicode escapes report the original character offset before parsing or formatting.
+- Preserved the last backslash of a line comment at end of file, including its Unicode escape spelling.
+- Null entries in YAML configuration collections now produce a configuration error.
+- TRACE logging no longer creates intermediate Java files under `debug/` or fails processing while writing them.
 
 ## [1.0.1] — 2026-05-07
 

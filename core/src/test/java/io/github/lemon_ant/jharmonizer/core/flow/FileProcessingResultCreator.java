@@ -34,9 +34,21 @@ public class FileProcessingResultCreator {
             @NonNull Path path,
             long originalSrcCodeSizeInBytes,
             boolean stopRequested) {
+        return createTimedResult(fileProcessingStatus, path, originalSrcCodeSizeInBytes, 0, stopRequested);
+    }
+
+    /** Creates a per-file result with the specified preprocessing duration and zero time in later stages. */
+    @NonNull
+    public static FileProcessingResult createTimedResult(
+            @NonNull FileProcessingStatus fileProcessingStatus,
+            @NonNull Path path,
+            long originalSrcCodeSizeInBytes,
+            long preprocessingTimeInNanos,
+            boolean stopRequested) {
         return FileProcessingResult.builder()
                 .fileProcessingStatus(fileProcessingStatus)
                 .path(path)
+                .preprocessingTimeInNanos(preprocessingTimeInNanos)
                 .parsingStatistic(
                         new ParsingStatistic(originalSrcCodeSizeInBytes, originalSrcCodeSizeInBytes, 0, 0, 0, 0))
                 .sortingStatistic(new SortingStatistic(0))

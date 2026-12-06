@@ -3,12 +3,11 @@
 package io.github.lemon_ant.jharmonizer.core.flow;
 
 import static io.github.lemon_ant.jharmonizer.core.flow.FlowResultUtils.buildFullyOffFileSkippedResult;
-import static io.github.lemon_ant.jharmonizer.core.flow.FlowType.CHECK_FAIL_FAST;
 
-import io.github.lemon_ant.jharmonizer.core.files_handler.SrcFile;
-import io.github.lemon_ant.jharmonizer.core.flow.FlowDebugStageRecorder.SrcFlowStage;
+import io.github.lemon_ant.jharmonizer.core.files_handler.OriginalSrcFile;
 import io.github.lemon_ant.jharmonizer.core.formatter.Formatter;
 import io.github.lemon_ant.jharmonizer.core.optout.JHarmonizerOptOutMode;
+import io.github.lemon_ant.jharmonizer.core.preprocessor.UnicodeTranslatedSrcFile;
 import io.github.lemon_ant.jharmonizer.core.sorter.Sorter;
 import io.github.lemon_ant.jharmonizer.core.translator.ParsingResult;
 import io.github.lemon_ant.jharmonizer.core.translator.SpoonModelBuildException;
@@ -30,7 +29,7 @@ import lombok.NonNull;
  * {@link #postProcessResults} to propagate the stop flag via {@code peek} after
  * each result passes through.
  */
-public class CheckFailFastFlow extends AbstractOptOutFlow {
+public class CheckFailFastFlow extends AbstractSrcProcessingFlow {
     private final AtomicBoolean stopFlag = new AtomicBoolean(false);
 
     /**
@@ -42,7 +41,7 @@ public class CheckFailFastFlow extends AbstractOptOutFlow {
      */
     public CheckFailFastFlow(
             @NonNull Formatter formatter, @NonNull Sorter sorter, @NonNull PrinterConfig printerConfig) {
-        super(formatter, sorter, printerConfig, CHECK_FAIL_FAST);
+        super(sorter, printerConfig, formatter);
     }
 
     @Override
@@ -67,8 +66,8 @@ public class CheckFailFastFlow extends AbstractOptOutFlow {
      * @param results the stream of per-file results from the mapping phase
      * @return the same stream, with stop-flag propagation via {@code peek}
      */
-    @Override
     @NonNull
+    @Override
     protected Stream<FileProcessingResult> postProcessResults(@NonNull Stream<FileProcessingResult> results) {
         return results.peek(fileProcessingResult -> {
             if (fileProcessingResult.isStopRequested()) {
@@ -85,32 +84,31 @@ public class CheckFailFastFlow extends AbstractOptOutFlow {
      * @param srcFiles the incoming stream of source files
      * @return a stream that skips remaining files once the stop flag is set
      */
-    @Override
     @NonNull
-    protected Stream<SrcFile> preCheckSrcFiles(@NonNull Stream<SrcFile> srcFiles) {
+    @Override
+    protected Stream<OriginalSrcFile> preCheckSrcFiles(@NonNull Stream<OriginalSrcFile> srcFiles) {
         return super.preCheckSrcFiles(srcFiles).takeWhile(srcFile -> !stopFlag.get());
     }
 
     /**
      * Processes the source file and returns a result that may signal pipeline stop.
      *
-     * @param srcFile the source file
+     * @param unicodeTranslatedSrcFile the source file
      * @return the result, with {@code stopRequested = true} if a violation was detected
      */
-    @Override
     @NonNull
-    FileProcessingResult processSrc(@NonNull SrcFile srcFile) {
-        getDebugStageRecorder().recordSrcStage(srcFile.getPath(), SrcFlowStage.ORIGINAL, srcFile.getSrcCode());
+    @Override
+    FileProcessingResult processSrc(@NonNull UnicodeTranslatedSrcFile unicodeTranslatedSrcFile) {
         ParsingResult parsingResult;
         try {
-            parsingResult = SrcAstTranslator.parse(srcFile, getPrinterConfig());
+            parsingResult = SrcAstTranslator.parse(unicodeTranslatedSrcFile);
         } catch (SpoonModelBuildException modelBuildException) {
-            return processSrcWithFormattingOnlyFallback(srcFile, modelBuildException.getMessage());
+            return processSrcWithFormattingOnlyFallback(unicodeTranslatedSrcFile, modelBuildException.getMessage());
         }
         SpoonAstModel parsedSpoonAstModel = parsingResult.getSpoonAstModel();
         if (parsedSpoonAstModel.getOptOuts().hasFileOptOutMode(JHarmonizerOptOutMode.FULLY_OFF)) {
-            return buildFullyOffFileSkippedResult(srcFile, parsingResult, "all harmonization checks");
+            return buildFullyOffFileSkippedResult(unicodeTranslatedSrcFile, parsingResult, "all harmonization checks");
         }
-        return checkSortThenFormat(srcFile, parsedSpoonAstModel, parsingResult, true);
+        return checkSortingThenFormattingIfOrdered(unicodeTranslatedSrcFile, parsedSpoonAstModel, parsingResult, true);
     }
 }

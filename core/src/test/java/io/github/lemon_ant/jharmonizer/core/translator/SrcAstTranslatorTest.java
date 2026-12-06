@@ -2,44 +2,37 @@
 // SPDX-License-Identifier: Apache-2.0
 package io.github.lemon_ant.jharmonizer.core.translator;
 
-import static io.github.lemon_ant.jharmonizer.core.files_handler.SrcFileCreator.createSrcFile;
+import static io.github.lemon_ant.jharmonizer.core.files_handler.SrcFileCreator.createUnicodeTranslatedSrcFile;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import io.github.lemon_ant.jharmonizer.core.files_handler.SrcFile;
-import io.github.lemon_ant.jharmonizer.core.files_handler.SrcFilesHandler;
 import io.github.lemon_ant.jharmonizer.core.optout.OptOutFormattingRangeResolver;
+import io.github.lemon_ant.jharmonizer.core.preprocessor.UnicodeTranslatedSrcFile;
 import io.github.lemon_ant.jharmonizer.core.translator.spoon.PrinterConfig;
 import io.github.lemon_ant.jharmonizer.core.translator.spoon.SpoonAstModel;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
+import io.github.lemon_ant.jharmonizer.core.translator.spoon.SpoonPrintingInput;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
 class SrcAstTranslatorTest {
     private static final PrinterConfig DEFAULT_PRINTER_CONFIG = new PrinterConfig(true, true, false);
 
-    SrcFilesHandler srcFilesHandler;
-
-    @TempDir
-    Path tempDir;
-
     @Test
-    void parseSrcFile_validJavaSrc_returnParsingResult() throws Exception {
+    void parse_preprocessedFile_retainsSourceAndMeasuresOriginalSpelling() {
         // Given
-        Path file = Files.writeString(tempDir.resolve("TestClass.java"), "class TestClass { int value = 42; }");
-        SrcFile srcFile = createSrcFile(Files.readString(file, StandardCharsets.UTF_8), file);
+        String originalSrcCode = "class TestClass { int val\\u0075e = 42; }";
+        UnicodeTranslatedSrcFile unicodeTranslatedSrcFile =
+                createUnicodeTranslatedSrcFile(Path.of("TestClass.java"), originalSrcCode);
 
         // When
-        ParsingResult result = SrcAstTranslator.parse(srcFile, DEFAULT_PRINTER_CONFIG);
+        ParsingResult result = SrcAstTranslator.parse(unicodeTranslatedSrcFile);
 
         // Then
-        assertThat(result).isNotNull();
-        assertThat(result.getSpoonAstModel()).isNotNull();
+        assertThat(result.getSpoonAstModel().getUnicodeTranslatedSrcFile()).isSameAs(unicodeTranslatedSrcFile);
+        assertThat(result.getParsingStatistic().getOriginalSrcCodeLength()).isEqualTo(originalSrcCode.length());
         assertThat(result.getParsingStatistic().getParsingTimeInNanos()).isGreaterThan(0);
         assertThat(result.getParsingStatistic().getParsedRootTypesCount()).isEqualTo(1);
         assertThat(result.getParsingStatistic().getParsedTypesTotalCount()).isEqualTo(1);
@@ -57,19 +50,21 @@ class SrcAstTranslatorTest {
             // @jharmonizer:fully-off
             class Gamma{int y;  int x;}
             """;
-        String srcCode = """
+        String originalSrcCode = """
             class Alpha {}
 
             %s
 
             %s
             """.formatted(sortOffFragment.stripTrailing(), fullyOffFragment.stripTrailing());
-        SrcFile srcFile = createSrcFile(srcCode, Path.of("Sample.java"));
+        UnicodeTranslatedSrcFile unicodeTranslatedSrcFile =
+                createUnicodeTranslatedSrcFile(Path.of("Sample.java"), originalSrcCode);
         SpoonAstModel spoonAstModel =
-                SrcAstTranslator.parse(srcFile, DEFAULT_PRINTER_CONFIG).getSpoonAstModel();
+                SrcAstTranslator.parse(unicodeTranslatedSrcFile).getSpoonAstModel();
+        SpoonPrintingInput printingInput = new SpoonPrintingInput(spoonAstModel, Map.of());
 
         // When
-        SerializationResult result = SrcAstTranslator.serialize(spoonAstModel);
+        SerializationResult result = SrcAstTranslator.serialize(printingInput, DEFAULT_PRINTER_CONFIG);
         List<SrcCharacterRange> formattingSkippedRanges = OptOutFormattingRangeResolver.resolveFormattingSkippedRanges(
                 spoonAstModel.getOptOuts(), result.getSerializedSrcWithSkippedTypeRanges());
         String serializedSrcCode =
@@ -85,36 +80,18 @@ class SrcAstTranslatorTest {
     }
 
     @Test
-    void serialize_validSpoonAstModel_returnSerializedCode() {
-        // Given: simple source code
-        String src = "class Demo { void m() {} }";
-        SrcFile srcFile = createSrcFile(src, Path.of("Demo.java"));
-        SpoonAstModel model =
-                SrcAstTranslator.parse(srcFile, DEFAULT_PRINTER_CONFIG).getSpoonAstModel();
-
-        // When
-        SerializationResult result = SrcAstTranslator.serialize(model);
-
-        // Then
-        assertThat(result).isNotNull();
-        assertThat(result.getSerializedSrcWithSkippedTypeRanges().getSerializedSrcCode())
-                .contains("class Demo");
-        assertThat(result.getSerializationStatistic().getSerializedCodeLength()).isGreaterThan(0);
-        assertThat(result.getSerializationStatistic().getProcessingTimeInNanos())
-                .isGreaterThan(0);
-    }
-
-    @Test
     void serializedSrcWithSkippedTypeRanges_mutableInputMap_returnsUnmodifiableMap() {
         // Given
-        String srcCode = "class Gamma {}";
-        SrcFile srcFile = createSrcFile(srcCode, Path.of("Gamma.java"));
+        String originalSrcCode = "class Gamma {}";
+        UnicodeTranslatedSrcFile unicodeTranslatedSrcFile =
+                createUnicodeTranslatedSrcFile(Path.of("Gamma.java"), originalSrcCode);
         SpoonAstModel spoonAstModel =
-                SrcAstTranslator.parse(srcFile, DEFAULT_PRINTER_CONFIG).getSpoonAstModel();
+                SrcAstTranslator.parse(unicodeTranslatedSrcFile).getSpoonAstModel();
         SerializedSrcWithSkippedTypeRanges serializedSrcWithSkippedTypeRanges = new SerializedSrcWithSkippedTypeRanges(
-                srcCode,
-                new HashMap<>(
-                        Map.of(spoonAstModel.getMainType().orElseThrow(), new SrcCharacterRange(0, srcCode.length()))));
+                originalSrcCode,
+                new HashMap<>(Map.of(
+                        spoonAstModel.getMainType().orElseThrow(),
+                        new SrcCharacterRange(0, originalSrcCode.length()))));
 
         // When
         Map<?, ?> sortingSkippedTypeRanges = serializedSrcWithSkippedTypeRanges.getSortingSkippedTypeRanges();

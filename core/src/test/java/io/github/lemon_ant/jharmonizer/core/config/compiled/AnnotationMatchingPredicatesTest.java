@@ -128,23 +128,6 @@ class AnnotationMatchingPredicatesTest {
     }
 
     @Test
-    void createAnnotationExactFqnOrSimple_matcherUsesSimpleName_matchQualifiedAnnotationName() {
-        // Given
-        MemberDescriptor memberDescriptor = MemberDescriptor.builder()
-                .memberKind(FIELD)
-                .memberAccess(PUBLIC)
-                .name("field")
-                .annotationQualifiedName("a.b.Foo")
-                .build();
-
-        // When
-        Predicate<MemberDescriptor> predicate = RuleAtomPredicates.createAnnotationExactFqnOrSimple("Foo");
-
-        // Then
-        assertThat(predicate.test(memberDescriptor)).isTrue();
-    }
-
-    @Test
     void createAnnotationRegexFqnOrSimple_patternMatchesSimpleNameDerivedFromFqcn_returnsTrue() {
         // Given
         MemberDescriptor memberDescriptor = MemberDescriptor.builder()

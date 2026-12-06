@@ -2,14 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package io.github.lemon_ant.jharmonizer.core.processing_stat;
 
-import static io.github.lemon_ant.jharmonizer.core.processing_stat.ProcessingStatisticsTestLabels.FILES_WITH_UNEXPECTED_ERRORS;
-import static io.github.lemon_ant.jharmonizer.core.processing_stat.ProcessingStatisticsTestLabels.FORMATTING_TIME_SHARE;
-import static io.github.lemon_ant.jharmonizer.core.processing_stat.ProcessingStatisticsTestLabels.MAX_SIZE_FILE_PREFIX;
-import static io.github.lemon_ant.jharmonizer.core.processing_stat.ProcessingStatisticsTestLabels.MIN_SIZE_FILE_PREFIX;
-import static io.github.lemon_ant.jharmonizer.core.processing_stat.ProcessingStatisticsTestLabels.SERIALIZATION_TIME_SHARE;
-import static io.github.lemon_ant.jharmonizer.core.processing_stat.ProcessingStatisticsTestLabels.TOTAL_CPU_TIME;
-import static io.github.lemon_ant.jharmonizer.core.processing_stat.ProcessingStatisticsTestLabels.UNEXPECTED_ERROR_FILES_HEADER;
-import static io.github.lemon_ant.jharmonizer.core.processing_stat.ProcessingStatisticsTestLabels.WALL_CLOCK_TIME;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.lemon_ant.jharmonizer.core.flow.FileProcessingResultCreator;
@@ -19,6 +11,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import lombok.experimental.UtilityClass;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.api.parallel.Resources;
@@ -63,19 +56,17 @@ class ProcessingStatisticsPrintServiceTest {
     }
 
     @Test
-    void render_containsPseudoTableAndMultilineUnexpectedErrorList() {
+    void render_distinctPhaseDurations_showsTimeAndShareForEachPhase() {
         // Given
-        Path brokenPath = Path.of("zeta", "Broken.java");
-        Path failurePath = Path.of("alpha", "Failure.java");
         AggregatedProcessingStatistic stats = AggregatedProcessingStatistic.builder()
-                .fileCount(2)
-                .totalSizeInBytes(6_500)
-                .totalProcessingTimeNanos(2_300_000_000L)
-                .totalParsingTimeNanos(1_100_000_000L)
+                .fileCount(1)
+                .totalProcessingTimeNanos(3_000_000_000L)
+                .totalPreprocessingTimeNanos(500_000_000L)
+                .totalParsingTimeNanos(1_200_000_000L)
                 .totalSortingTimeNanos(700_000_000L)
                 .totalSerializationTimeNanos(200_000_000L)
-                .totalFormattingTimeNanos(500_000_000L)
-                .filesWithUnexpectedErrors(List.of(brokenPath, failurePath))
+                .totalFormattingTimeNanos(400_000_000L)
+                .filesWithUnexpectedErrors(List.of())
                 .stopTriggerPaths(List.of())
                 .statusCounts(Map.of())
                 .build();
@@ -85,23 +76,12 @@ class ProcessingStatisticsPrintServiceTest {
 
         // Then
         assertThat(report)
-                .startsWith(System.lineSeparator())
-                .containsPattern("(?m)^\\| JHarmonization summary\\s*\\|$")
-                .contains("| Files processed")
-                .contains("| Total size")
-                .contains("| " + WALL_CLOCK_TIME)
-                .contains("| " + TOTAL_CPU_TIME)
-                .contains("| Parsing time (share)")
-                .contains("| Sorting time (share)")
-                .contains("| " + SERIALIZATION_TIME_SHARE)
-                .contains("| " + FORMATTING_TIME_SHARE)
-                .contains("| " + FILES_WITH_UNEXPECTED_ERRORS)
-                .contains(UNEXPECTED_ERROR_FILES_HEADER)
-                .contains("- " + PathDisplayFormatUtil.abbreviatePathForDisplay(failurePath, 120))
-                .contains("- " + PathDisplayFormatUtil.abbreviatePathForDisplay(brokenPath, 120));
-        assertThat(report.indexOf("| " + WALL_CLOCK_TIME)).isLessThan(report.indexOf("| " + TOTAL_CPU_TIME));
-        assertThat(report.indexOf("| " + SERIALIZATION_TIME_SHARE))
-                .isLessThan(report.indexOf("| " + FORMATTING_TIME_SHARE));
+                .containsIgnoringWhitespaces(
+                        Constants.PREPROCESSING_TIME_SHARE + " | 0.500 s (16.67%) |",
+                        Constants.PARSING_TIME_SHARE + " | 1.200 s (40.00%) |",
+                        Constants.SORTING_TIME_SHARE + " | 0.700 s (23.33%) |",
+                        Constants.SERIALIZATION_TIME_SHARE + " | 0.200 s (6.67%) |",
+                        Constants.FORMATTING_TIME_SHARE + " | 0.400 s (13.33%) |");
     }
 
     @Test
@@ -131,8 +111,7 @@ class ProcessingStatisticsPrintServiceTest {
 
         // Then
         assertThat(report)
-                .contains("| " + FILES_WITH_UNEXPECTED_ERRORS)
-                .contains("| Min size")
+                .contains(Constants.FILES_WITH_UNEXPECTED_ERRORS, Constants.MIN_SIZE)
                 .doesNotEndWith("=");
     }
 
@@ -193,10 +172,10 @@ class ProcessingStatisticsPrintServiceTest {
 
         // Then
         assertThat(report)
-                .contains("Size boundary files:")
-                .contains(MIN_SIZE_FILE_PREFIX)
+                .contains(Constants.SIZE_BOUNDARY_FILES_HEADER)
+                .contains(Constants.MIN_SIZE_FILE_PREFIX)
                 .contains("Small.java")
-                .contains(MAX_SIZE_FILE_PREFIX)
+                .contains(Constants.MAX_SIZE_FILE_PREFIX)
                 .contains("Large.java");
     }
 
@@ -223,8 +202,48 @@ class ProcessingStatisticsPrintServiceTest {
         String report = ProcessingStatisticsPrintService.render(stats);
 
         // Then
-        assertThat(report).contains(MIN_SIZE_FILE_PREFIX).contains("Tiny.java");
-        assertThat(report).doesNotContain(MAX_SIZE_FILE_PREFIX);
+        assertThat(report)
+                .contains(Constants.MIN_SIZE_FILE_PREFIX, "Tiny.java")
+                .doesNotContain(Constants.MAX_SIZE_FILE_PREFIX);
+    }
+
+    @Test
+    void render_withUnexpectedErrors_listsMetricsAndErrorPathsInOrder() {
+        // Given
+        Path brokenPath = Path.of("zeta", "Broken.java");
+        Path failurePath = Path.of("alpha", "Failure.java");
+        AggregatedProcessingStatistic stats = AggregatedProcessingStatistic.builder()
+                .fileCount(2)
+                .filesWithUnexpectedErrors(List.of(brokenPath, failurePath))
+                .stopTriggerPaths(List.of())
+                .statusCounts(Map.of())
+                .build();
+
+        // When
+        String report = ProcessingStatisticsPrintService.render(stats);
+
+        // Then
+        assertThat(report)
+                .startsWith(System.lineSeparator())
+                .containsPattern(Constants.SUMMARY_HEADER_PATTERN)
+                .containsSubsequence(
+                        Constants.FILES_PROCESSED,
+                        Constants.TOTAL_SIZE,
+                        Constants.AVERAGE_SIZE,
+                        Constants.MIN_SIZE,
+                        Constants.MAX_SIZE,
+                        Constants.WALL_CLOCK_TIME,
+                        Constants.TOTAL_CPU_TIME,
+                        Constants.PREPROCESSING_TIME_SHARE,
+                        Constants.PARSING_TIME_SHARE,
+                        Constants.SORTING_TIME_SHARE,
+                        Constants.SERIALIZATION_TIME_SHARE,
+                        Constants.FORMATTING_TIME_SHARE,
+                        Constants.AVERAGE_PROCESSING_TIME,
+                        Constants.FILES_WITH_UNEXPECTED_ERRORS,
+                        Constants.UNEXPECTED_ERROR_FILES_HEADER,
+                        "- " + PathDisplayFormatUtil.abbreviatePathForDisplay(failurePath, 120),
+                        "- " + PathDisplayFormatUtil.abbreviatePathForDisplay(brokenPath, 120));
     }
 
     @Test
@@ -247,7 +266,31 @@ class ProcessingStatisticsPrintServiceTest {
         String report = ProcessingStatisticsPrintService.render(stats);
 
         // Then
-        assertThat(report).contains(UNEXPECTED_ERROR_FILES_HEADER + " none");
-        assertThat(report).doesNotContain(UNEXPECTED_ERROR_FILES_HEADER + "\n");
+        assertThat(report)
+                .contains(Constants.UNEXPECTED_ERROR_FILES_HEADER + " none")
+                .doesNotContain(Constants.UNEXPECTED_ERROR_FILES_HEADER + System.lineSeparator());
+    }
+
+    @UtilityClass
+    private static final class Constants {
+        private static final String AVERAGE_PROCESSING_TIME = "| Average processing time";
+        private static final String AVERAGE_SIZE = "| Average size";
+        private static final String FILES_PROCESSED = "| Files processed";
+        private static final String FILES_WITH_UNEXPECTED_ERRORS = "| Files with unexpected errors";
+        private static final String FORMATTING_TIME_SHARE = "| Formatting time (share)";
+        private static final String MAX_SIZE = "| Max size";
+        private static final String MAX_SIZE_FILE_PREFIX = "Max size file:";
+        private static final String MIN_SIZE = "| Min size";
+        private static final String MIN_SIZE_FILE_PREFIX = "Min size file:";
+        private static final String PARSING_TIME_SHARE = "| Parsing time (share)";
+        private static final String PREPROCESSING_TIME_SHARE = "| Preprocessing time (share)";
+        private static final String SERIALIZATION_TIME_SHARE = "| Serialization time (share)";
+        private static final String SIZE_BOUNDARY_FILES_HEADER = "Size boundary files:";
+        private static final String SORTING_TIME_SHARE = "| Sorting time (share)";
+        private static final String SUMMARY_HEADER_PATTERN = "(?m)^\\| JHarmonization summary\\s*\\|$";
+        private static final String TOTAL_CPU_TIME = "| Total CPU time";
+        private static final String TOTAL_SIZE = "| Total size";
+        private static final String UNEXPECTED_ERROR_FILES_HEADER = "Unexpected internal error files:";
+        private static final String WALL_CLOCK_TIME = "| Wall-clock time";
     }
 }
