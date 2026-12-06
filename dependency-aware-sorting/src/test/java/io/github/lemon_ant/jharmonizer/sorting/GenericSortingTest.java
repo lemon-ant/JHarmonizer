@@ -28,10 +28,10 @@ class GenericSortingTest {
         @Test
         void sort_customTypeWithDependency_depConstraintRespected() {
             // Given
-            var deploy = new Task("deploy", 3);
-            var build = new Task("build", 1);
-            var test = new Task("test", 2);
-            var lint = new Task("lint", 1);
+            Task deploy = new Task("deploy", 3);
+            Task build = new Task("build", 1);
+            Task test = new Task("test", 2);
+            Task lint = new Task("lint", 1);
 
             // When
             List<Task> result = SimplifiedDependencyAwareSorter.sort(
@@ -48,11 +48,11 @@ class GenericSortingTest {
         @Test
         void sort_customTypeWithGroupAndDep_bothConstraintsHonoured() {
             // Given
-            var deploy = new Task("deploy", 3);
-            var build = new Task("build", 1);
-            var test = new Task("test", 2);
-            var lint = new Task("lint", 1);
-            var groups = new Groups<>(List.of(Group.of(build, lint)));
+            Task deploy = new Task("deploy", 3);
+            Task build = new Task("build", 1);
+            Task test = new Task("test", 2);
+            Task lint = new Task("lint", 1);
+            Groups<Task> groups = new Groups<>(List.of(Group.of(build, lint)));
 
             // When
             List<Task> result = SimplifiedDependencyAwareSorter.sort(
@@ -79,8 +79,8 @@ class GenericSortingTest {
         void sort_fiveHundredIntegerItems_allDepsRespected() {
             // Given
             int total = 500;
-            var items = IntStream.range(0, total).boxed().collect(Collectors.toList());
-            var depList = IntStream.range(401, 500)
+            List<Integer> items = IntStream.range(0, total).boxed().collect(Collectors.toList());
+            List<Dependencies.Dependency<Integer>> depList = IntStream.range(401, 500)
                     .mapToObj(i -> new Dependencies.Dependency<>(i - 1, i))
                     .toList();
 
@@ -108,8 +108,8 @@ class GenericSortingTest {
         @Test
         void sort_integerGroup_membersKeptTogether() {
             // Given
-            var items = List.of(50, 30, 10, 20, 40);
-            var groups = new Groups<>(List.of(Group.of(50, 30)));
+            List<Integer> items = List.of(50, 30, 10, 20, 40);
+            Groups<Integer> groups = new Groups<>(List.of(Group.of(50, 30)));
 
             // When
             List<Integer> result = SimplifiedDependencyAwareSorter.sort(items, groups, Dependencies.empty(), INT_ORDER);

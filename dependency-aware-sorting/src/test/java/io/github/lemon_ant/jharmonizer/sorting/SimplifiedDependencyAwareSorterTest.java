@@ -23,9 +23,9 @@ class SimplifiedDependencyAwareSorterTest extends AbstractDependencyAwareSorting
     @Test
     void sort_groupMemberIsDependent_throwsSortingException() {
         // Given
-        var members = staticItems("alpha", "beta", "gamma");
-        var groups = grouping(new String[] {"alpha", "beta"});
-        var dependencies = deps("gamma", "alpha");
+        List<SortableTypeMember> members = staticItems("alpha", "beta", "gamma");
+        Groups<SortableTypeMember> groups = grouping(new String[] {"alpha", "beta"});
+        Dependencies<SortableTypeMember> dependencies = deps("gamma", "alpha");
 
         // When
         Throwable thrown = catchThrowable(() ->
@@ -43,9 +43,9 @@ class SimplifiedDependencyAwareSorterTest extends AbstractDependencyAwareSorting
     @Test
     void sort_groupMemberIsProvider_throwsSortingException() {
         // Given
-        var members = staticItems("alpha", "beta", "gamma");
-        var groups = grouping(new String[] {"alpha", "beta"});
-        var dependencies = deps("alpha", "gamma");
+        List<SortableTypeMember> members = staticItems("alpha", "beta", "gamma");
+        Groups<SortableTypeMember> groups = grouping(new String[] {"alpha", "beta"});
+        Dependencies<SortableTypeMember> dependencies = deps("alpha", "gamma");
 
         // When
         Throwable thrown = catchThrowable(() ->
@@ -61,11 +61,11 @@ class SimplifiedDependencyAwareSorterTest extends AbstractDependencyAwareSorting
     @Test
     void sort_groupSizeOfFour_returnsMembersGroupedAndSorted() {
         // Given
-        var members = staticItems("delta", "charlie", "bravo", "alpha", "echo");
-        var groups = grouping(new String[] {"delta", "charlie", "bravo", "alpha"});
+        List<SortableTypeMember> members = staticItems("delta", "charlie", "bravo", "alpha", "echo");
+        Groups<SortableTypeMember> groups = grouping(new String[] {"delta", "charlie", "bravo", "alpha"});
 
         // When
-        var result = SimplifiedDependencyAwareSorter.sort(
+        List<SortableTypeMember> result = SimplifiedDependencyAwareSorter.sort(
                 members, groups, Dependencies.empty(), SortableTypeMember.DEFAULT_ORDER);
 
         // Then
@@ -75,16 +75,16 @@ class SimplifiedDependencyAwareSorterTest extends AbstractDependencyAwareSorting
     @Test
     void sort_groupsAndDepsOnDisjointMembers_noExceptionAndBothConstraintsHonoured() {
         // Given
-        var members = staticItems("delta", "gamma", "beta", "alpha");
-        var groups = grouping(new String[] {"alpha", "beta"});
-        var dependencies = deps("gamma", "delta");
+        List<SortableTypeMember> members = staticItems("delta", "gamma", "beta", "alpha");
+        Groups<SortableTypeMember> groups = grouping(new String[] {"alpha", "beta"});
+        Dependencies<SortableTypeMember> dependencies = deps("gamma", "delta");
 
         // When
-        var result =
+        List<SortableTypeMember> result =
                 SimplifiedDependencyAwareSorter.sort(members, groups, dependencies, SortableTypeMember.DEFAULT_ORDER);
 
         // Then
-        var resultNames = names(result);
+        List<String> resultNames = names(result);
         assertThat(resultNames.indexOf("alpha")).isLessThan(resultNames.indexOf("beta"));
         assertThat(resultNames.indexOf("gamma")).isLessThan(resultNames.indexOf("delta"));
     }
@@ -92,11 +92,11 @@ class SimplifiedDependencyAwareSorterTest extends AbstractDependencyAwareSorting
     @Test
     void sort_largeGroup_returnsMembersGroupedAndSorted() {
         // Given
-        var members = staticItems("a", "b", "c", "d", "e");
-        var groups = grouping(new String[] {"a", "b", "c", "d", "e"});
+        List<SortableTypeMember> members = staticItems("a", "b", "c", "d", "e");
+        Groups<SortableTypeMember> groups = grouping(new String[] {"a", "b", "c", "d", "e"});
 
         // When
-        var result = SimplifiedDependencyAwareSorter.sort(
+        List<SortableTypeMember> result = SimplifiedDependencyAwareSorter.sort(
                 members, groups, Dependencies.empty(), SortableTypeMember.DEFAULT_ORDER);
 
         // Then
@@ -106,16 +106,16 @@ class SimplifiedDependencyAwareSorterTest extends AbstractDependencyAwareSorting
     @Test
     void sort_multipleGroupsWithDepsOnSingletons_allConstraintsHonoured() {
         // Given
-        var members = staticItems("f", "e", "d", "c", "b", "a");
-        var groups = grouping(new String[] {"a", "b"}, new String[] {"e", "f"});
-        var dependencies = deps("d", "c");
+        List<SortableTypeMember> members = staticItems("f", "e", "d", "c", "b", "a");
+        Groups<SortableTypeMember> groups = grouping(new String[] {"a", "b"}, new String[] {"e", "f"});
+        Dependencies<SortableTypeMember> dependencies = deps("d", "c");
 
         // When
-        var result =
+        List<SortableTypeMember> result =
                 SimplifiedDependencyAwareSorter.sort(members, groups, dependencies, SortableTypeMember.DEFAULT_ORDER);
 
         // Then
-        var resultNames = names(result);
+        List<String> resultNames = names(result);
         assertThat(resultNames.indexOf("a")).isLessThan(resultNames.indexOf("b"));
         assertThat(resultNames.indexOf("e")).isLessThan(resultNames.indexOf("f"));
         assertThat(resultNames.indexOf("d")).isLessThan(resultNames.indexOf("c"));
