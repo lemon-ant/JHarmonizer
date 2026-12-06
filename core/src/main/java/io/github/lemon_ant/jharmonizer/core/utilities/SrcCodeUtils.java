@@ -78,15 +78,14 @@ public class SrcCodeUtils {
     }
 
     /**
-     * Finds the end of a run of spaces and tabs within a source range.
+     * Finds the end of the run of spaces and tabs starting at a source offset.
      * @param start first indentation offset to inspect
-     * @param endExclusive end of the source range
      * @param srcCode source code text
-     * @return first offset that is not a space or tab, or {@code endExclusive} if the range contains only indentation
-     * @throws IndexOutOfBoundsException if the range is invalid for the source text
+     * @return first offset at or after {@code start} that is not a space or tab, or the source length
+     * @throws IndexOutOfBoundsException if the offset is outside the source text or its end boundary
      */
-    public static int findIndentationEnd(int start, int endExclusive, @NonNull String srcCode) {
-        return skipCharactersForward(start, endExclusive, srcCode, SrcCodeUtils::isIndentationCharacter);
+    public static int findIndentationEnd(int start, @NonNull String srcCode) {
+        return skipCharactersForward(start, srcCode.length(), srcCode, SrcCodeUtils::isIndentationCharacter);
     }
 
     /**
@@ -148,16 +147,14 @@ public class SrcCodeUtils {
     }
 
     /**
-     * Finds the start of trailing CR and LF characters in a source range.
-     * Spaces, tabs, and other whitespace stop the search and remain in the range.
-     * @param start first source offset
-     * @param endExclusive end of the source range
+     * Finds the start of the run of CR and LF characters immediately before a source offset.
+     * @param endExclusive source offset to scan backward from
      * @param srcCode source code text
-     * @return offset after the last character other than CR or LF, or {@code start} if none remains
-     * @throws IndexOutOfBoundsException if the range is invalid for the source text
+     * @return start of the run, or {@code endExclusive} if no separator immediately precedes it
+     * @throws IndexOutOfBoundsException if the offset is outside the source text or its end boundary
      */
-    public static int findTrailingLineSeparatorsStart(int start, int endExclusive, @NonNull String srcCode) {
-        return skipCharactersBackward(start, endExclusive, srcCode, SrcCodeUtils::isLineSeparatorCharacter);
+    public static int findTrailingLineSeparatorsStart(int endExclusive, @NonNull String srcCode) {
+        return skipCharactersBackward(0, endExclusive, srcCode, SrcCodeUtils::isLineSeparatorCharacter);
     }
 
     private static boolean isIndentationCharacter(int character) {

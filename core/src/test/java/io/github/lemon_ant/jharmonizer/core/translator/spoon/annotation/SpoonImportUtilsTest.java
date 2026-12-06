@@ -5,16 +5,15 @@ package io.github.lemon_ant.jharmonizer.core.translator.spoon.annotation;
 import static io.github.lemon_ant.jharmonizer.core.testutils.SpoonTestCaseUtils.parseCompilationUnitFromJavaFixtureResource;
 import static io.github.lemon_ant.jharmonizer.core.testutils.TestCaseResourceUtils.requireClasspathResourceUrl;
 import static io.github.lemon_ant.jharmonizer.core.translator.spoon.annotation.SpoonImportUtils.collectTypeImportContext;
-import static io.github.lemon_ant.jharmonizer.core.translator.spoon.annotation.SpoonImportUtils.extractCanonicalSingleImportTypeName;
+import static io.github.lemon_ant.jharmonizer.core.translator.spoon.annotation.SpoonImportUtils.extractCanonicalTypeNameFromSingleImport;
+import static io.github.lemon_ant.jharmonizer.core.translator.spoon.annotation.SpoonTypeNameUtils.collectDeclaredTypesByCanonicalName;
 import static io.github.lemon_ant.jharmonizer.core.translator.spoon.annotation.SpoonTypeNameUtils.formatCanonicalTypeName;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.lemon_ant.jharmonizer.core.translator.spoon.SpoonTypeTreeUtils;
 import java.net.URL;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.stream.Collectors;
 import lombok.NonNull;
 import org.junit.jupiter.api.Test;
 import spoon.experimental.CtUnresolvedImport;
@@ -70,9 +69,7 @@ class SpoonImportUtilsTest {
         CtCompilationUnit compilationUnit =
                 parseCompilationUnitFromJavaFixtureResource(WILDCARD_OWNER_SOURCE_DECLARATIONS);
         CtType<?> srcOwnerType = compilationUnit.getDeclaredTypes().getFirst();
-        Map<String, CtType<?>> declaredTypesByCanonicalName = SpoonTypeTreeUtils.streamAllTypes(compilationUnit)
-                .collect(Collectors.toUnmodifiableMap(
-                        srcType -> formatCanonicalTypeName(srcType.getReference()), srcType -> srcType));
+        Map<String, CtType<?>> declaredTypesByCanonicalName = collectDeclaredTypesByCanonicalName(compilationUnit);
         CtImport srcOwnerImport = requireStaticWildcardImportForOwner(
                 compilationUnit, formatCanonicalTypeName(srcOwnerType.getReference()));
         CtImport externalOwnerImport =
@@ -97,14 +94,14 @@ class SpoonImportUtilsTest {
     }
 
     @Test
-    void extractCanonicalSingleImportTypeName_resolvedTypesAndMembers_returnsOnlyTypeNames() {
+    void extractCanonicalTypeNameFromSingleImport_resolvedTypesAndMembers_returnsOnlyTypeNames() {
         // Given
         List<CtImport> typeImports = parseCompilationUnitFromJavaFixtureResource(RESOLVED_MEMBER_IMPORTS)
                 .getImports();
 
         // When
         List<String> typeNames = typeImports.stream()
-                .map(SpoonImportUtils::extractCanonicalSingleImportTypeName)
+                .map(SpoonImportUtils::extractCanonicalTypeNameFromSingleImport)
                 .filter(Objects::nonNull)
                 .toList();
 
@@ -125,7 +122,7 @@ class SpoonImportUtilsTest {
     }
 
     @Test
-    void extractCanonicalSingleImportTypeName_unresolvedOrdinaryImport_retainsWrittenTypeName() {
+    void extractCanonicalTypeNameFromSingleImport_unresolvedOrdinaryImport_retainsWrittenTypeName() {
         // Given
         CtImport typeImport =
                 parseCompilationUnitFromJavaFixtureResource(SINGLE_IMPORT_IDENTITIES).getImports().stream()
@@ -135,21 +132,21 @@ class SpoonImportUtilsTest {
                         .orElseThrow(() -> new IllegalStateException("Missing unresolved ordinary import"));
 
         // When
-        String typeName = extractCanonicalSingleImportTypeName(typeImport);
+        String typeName = extractCanonicalTypeNameFromSingleImport(typeImport);
 
         // Then
         assertThat(typeName).isEqualTo("annotationimportdependencies.ImportedOnlyTag");
     }
 
     @Test
-    void extractCanonicalSingleImportTypeName_unresolvedStaticMember_returnsNull() {
+    void extractCanonicalTypeNameFromSingleImport_unresolvedStaticMember_returnsNull() {
         // Given
         CtImport memberImport = parseCompilationUnitFromJavaFixtureResource(UNRESOLVED_STATIC_IMPORT)
                 .getImports()
                 .getFirst();
 
         // When
-        String typeName = extractCanonicalSingleImportTypeName(memberImport);
+        String typeName = extractCanonicalTypeNameFromSingleImport(memberImport);
 
         // Then
         assertThat(memberImport)

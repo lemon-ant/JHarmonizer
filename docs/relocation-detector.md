@@ -41,7 +41,7 @@ empty diagnostics and `false` change flags.
 ## Inputs
 
 - The original DFS source-order snapshot of `CtTypeMember`s, captured at parse time with
-  `SpoonTypeTreeUtils.streamDeclaredHierarchy(...).toList()` in the parser and stored on
+  `SpoonTypeTreeUtils.streamTypesAndExplicitMembersInDeclarationOrder(...).toList()` in the parser and stored on
   `SpoonAstModel.originalMemberOrder`.
 - The post-sort AST produced by the sorter — i.e. the same Spoon model with
   members reordered in place.

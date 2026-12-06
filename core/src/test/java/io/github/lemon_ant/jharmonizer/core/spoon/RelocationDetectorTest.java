@@ -4,7 +4,7 @@ package io.github.lemon_ant.jharmonizer.core.spoon;
 
 import static io.github.lemon_ant.jharmonizer.core.files_handler.SrcFileCreator.createUnicodeTranslatedSrcFile;
 import static io.github.lemon_ant.jharmonizer.core.spoon.RelocationDetector.findRelocations;
-import static io.github.lemon_ant.jharmonizer.core.translator.spoon.SpoonTypeTreeTestUtils.collectDeclaredHierarchy;
+import static io.github.lemon_ant.jharmonizer.core.translator.spoon.SpoonTypeTreeTestUtils.collectTypesAndExplicitMembersInDeclarationOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.lemon_ant.jharmonizer.core.preprocessor.UnicodeTranslatedSrcFile;
@@ -85,7 +85,8 @@ class RelocationDetectorTest {
                 Path.of("Sample.java"), "public class Sample {\n    public void a() {}\n\n    public void b() {}\n}\n");
         ParsingResult parsingResult = SrcAstTranslator.parse(unicodeTranslatedSrcFile);
         SpoonAstModel spoonAstModel = parsingResult.getSpoonAstModel();
-        List<CtTypeMember> originalMemberOrder = collectDeclaredHierarchy(spoonAstModel.getCompilationUnit());
+        List<CtTypeMember> originalMemberOrder =
+                collectTypesAndExplicitMembersInDeclarationOrder(spoonAstModel.getCompilationUnit());
 
         // When
         List<MemberRelocation> relocations = findRelocations(originalMemberOrder, spoonAstModel.getCompilationUnit());
@@ -143,7 +144,7 @@ class RelocationDetectorTest {
     }
 
     @Test
-    void streamDeclaredHierarchy_multiRootTypeFile_collectsMembersInSourceOrder() {
+    void streamTypesAndExplicitMembersInDeclarationOrder_multiRootTypeFile_collectsMembersInSourceOrder() {
         // Given
         UnicodeTranslatedSrcFile unicodeTranslatedSrcFile = createUnicodeTranslatedSrcFile(
                 Path.of("Sample.java"), "class Alpha { static String label() {} }\nclass Beta {}\n");
@@ -154,7 +155,8 @@ class RelocationDetectorTest {
         CtTypeMember labelMethod = alpha.getMethods().iterator().next();
 
         // When
-        List<CtTypeMember> memberOrder = collectDeclaredHierarchy(spoonAstModel.getCompilationUnit());
+        List<CtTypeMember> memberOrder =
+                collectTypesAndExplicitMembersInDeclarationOrder(spoonAstModel.getCompilationUnit());
 
         // Then — DFS source order: Alpha, Alpha.label, Beta
         assertThat(memberOrder).containsExactly(alpha, labelMethod, beta);

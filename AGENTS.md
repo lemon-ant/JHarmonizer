@@ -58,7 +58,8 @@ SPDX-License-Identifier: Apache-2.0
   when wrapping would change their content or interpretation.
 - Update `CHANGELOG.md` in the same task for user-visible features, fixes, compatibility changes and significant
   performance changes. Include dependency updates affecting compatibility, source processing or security. Omit
-  internal refactoring, internal API changes, tests and quality gates.
+  internal refactoring, internal API changes, tests and quality gates. Describe a new feature and its behavior together
+  under `Added` until its first release. Reserve `Fixed` for defects in previously released behavior.
 - Document a library workaround beside the code with the pinned version, the input, the observed result or exception,
   and the behavior that would allow removal. For a build workaround, identify the upstream component and removal
   condition. Recheck the original case after an upgrade before removing its TODO.

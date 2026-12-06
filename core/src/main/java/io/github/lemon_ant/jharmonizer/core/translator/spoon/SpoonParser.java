@@ -62,7 +62,7 @@ public class SpoonParser {
                 AnnotationSourceScanner.scan(unicodeTranslatedSrcFile, compilationUnit);
         return SpoonAstModel.builder()
                 .originalAnnotationSrcGroups(originalAnnotationSrcGroups)
-                .originalMemberOrder(SpoonTypeTreeUtils.streamDeclaredHierarchy(compilationUnit)
+                .originalMemberOrder(SpoonTypeTreeUtils.streamTypesAndExplicitMembersInDeclarationOrder(compilationUnit)
                         .toList())
                 .compilationUnit(compilationUnit)
                 .mainType(mainType)

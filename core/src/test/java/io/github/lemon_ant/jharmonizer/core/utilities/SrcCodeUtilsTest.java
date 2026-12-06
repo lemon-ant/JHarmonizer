@@ -342,28 +342,32 @@ class SrcCodeUtilsTest {
     @Nested
     class FindIndentationEnd {
 
+        @ParameterizedTest
+        @ValueSource(ints = {-1, 5})
+        void findIndentationEnd_invalidOffset_throwsIndexOutOfBoundsException(int start) {
+            assertThatThrownBy(() -> findIndentationEnd(start, "text")).isInstanceOf(IndexOutOfBoundsException.class);
+        }
+
         @ParameterizedTest(name = "{0}")
-        @MethodSource("provideSourceRanges")
-        void findIndentationEnd_sourceRange_skipsOnlySpacesAndTabs(
-                @NonNull String scenario, @NonNull String srcCode, int start, int endExclusive, int expectedEnd) {
-            assertThat(findIndentationEnd(start, endExclusive, srcCode))
-                    .as(scenario)
-                    .isEqualTo(expectedEnd);
+        @MethodSource("provideSourcePositions")
+        void findIndentationEnd_sourcePosition_skipsOnlySpacesAndTabs(
+                @NonNull String scenario, @NonNull String srcCode, int start, int expectedEnd) {
+            assertThat(findIndentationEnd(start, srcCode)).as(scenario).isEqualTo(expectedEnd);
         }
 
         @NonNull
-        private static Stream<Arguments> provideSourceRanges() {
+        private static Stream<Arguments> provideSourcePositions() {
             return Stream.of(
-                    Arguments.of("empty source", "", 0, 0, 0),
-                    Arguments.of("empty interior range", " \t@A", 2, 2, 2),
-                    Arguments.of("mixed indentation", " \t@A", 0, 4, 2),
-                    Arguments.of("indentation after preceding content", "x \t@A", 1, 5, 3),
-                    Arguments.of("bounded indentation", " \t ", 0, 2, 2),
-                    Arguments.of("indentation reaches EOF", " \t ", 0, 3, 3),
-                    Arguments.of("form feed stops indentation", " \f @A", 0, 5, 1),
-                    Arguments.of("CRLF stops indentation", " \r\n@A", 0, 5, 1),
-                    Arguments.of("Unicode whitespace stops indentation", " \u2003@A", 0, 4, 1),
-                    Arguments.of("no indentation", "@A", 0, 2, 0));
+                    Arguments.of("empty source", "", 0, 0),
+                    Arguments.of("start at EOF", "@A", 2, 2),
+                    Arguments.of("start on content", " \t@A", 2, 2),
+                    Arguments.of("same-line annotations stop at the first annotation", " \t@A @B", 0, 2),
+                    Arguments.of("indentation after preceding content", "x \t@A", 1, 3),
+                    Arguments.of("indentation reaches EOF", " \t ", 0, 3),
+                    Arguments.of("form feed stops indentation", " \f @A", 0, 1),
+                    Arguments.of("CRLF stops indentation", " \r\n@A", 0, 1),
+                    Arguments.of("Unicode whitespace stops indentation", " \u2003@A", 0, 1),
+                    Arguments.of("no indentation", "@A", 0, 0));
         }
     }
 
@@ -512,29 +516,37 @@ class SrcCodeUtilsTest {
     @Nested
     class FindTrailingLineSeparatorsStart {
 
+        @ParameterizedTest
+        @ValueSource(ints = {-1, 5})
+        void findTrailingLineSeparatorsStart_invalidOffset_throwsIndexOutOfBoundsException(int endExclusive) {
+            assertThatThrownBy(() -> findTrailingLineSeparatorsStart(endExclusive, "text"))
+                    .isInstanceOf(IndexOutOfBoundsException.class);
+        }
+
         @ParameterizedTest(name = "{0}")
-        @MethodSource("provideSourceRanges")
-        void findTrailingLineSeparatorsStart_sourceRange_removesOnlyTrailingLineSeparators(
-                @NonNull String scenario, @NonNull String srcCode, int start, int endExclusive, int expectedEnd) {
-            assertThat(findTrailingLineSeparatorsStart(start, endExclusive, srcCode))
+        @MethodSource("provideSourcePositions")
+        void findTrailingLineSeparatorsStart_sourcePosition_findsStartOfPrecedingSeparators(
+                @NonNull String scenario, @NonNull String srcCode, int endExclusive, int expectedStart) {
+            assertThat(findTrailingLineSeparatorsStart(endExclusive, srcCode))
                     .as(scenario)
-                    .isEqualTo(expectedEnd);
+                    .isEqualTo(expectedStart);
         }
 
         @NonNull
-        private static Stream<Arguments> provideSourceRanges() {
+        private static Stream<Arguments> provideSourcePositions() {
             return Stream.of(
-                    Arguments.of("empty source", "", 0, 0, 0),
-                    Arguments.of("empty interior range", "x\n", 1, 1, 1),
-                    Arguments.of("spaces and tabs in a line comment", "// note  \t\r\n", 0, 12, 10),
-                    Arguments.of("LF", "// x\n", 0, 5, 4),
-                    Arguments.of("CR", "// x\r", 0, 5, 4),
-                    Arguments.of("consecutive separators", "x\r\n\n", 0, 4, 1),
-                    Arguments.of("bounded search ignores following text", "x\nnext", 0, 2, 1),
-                    Arguments.of("range contains only separators", "\r\n@A", 0, 2, 0),
-                    Arguments.of("range begins inside CRLF", "x\r\n", 2, 3, 2),
-                    Arguments.of("spaces after a separator remain", "x\n ", 0, 3, 3),
-                    Arguments.of("other whitespace remains", " \f\u2003", 0, 3, 3));
+                    Arguments.of("empty source", "", 0, 0),
+                    Arguments.of("source start", "\n", 0, 0),
+                    Arguments.of("offset before separator", "x\n", 1, 1),
+                    Arguments.of("spaces and tabs in a line comment", "// note  \t\r\n", 12, 10),
+                    Arguments.of("LF", "// x\n", 5, 4),
+                    Arguments.of("CR", "// x\r", 5, 4),
+                    Arguments.of("consecutive separators", "x\r\n\n", 4, 1),
+                    Arguments.of("following text is ignored", "x\nnext", 2, 1),
+                    Arguments.of("separators reach source start", "\r\n@A", 2, 0),
+                    Arguments.of("offset inside CRLF", "x\r\n", 2, 1),
+                    Arguments.of("spaces after a separator remain", "x\n ", 3, 3),
+                    Arguments.of("other whitespace remains", " \f\u2003", 3, 3));
         }
     }
 }

@@ -11,7 +11,7 @@ import static io.github.lemon_ant.jharmonizer.core.testutils.SpoonTestCaseUtils.
 import static io.github.lemon_ant.jharmonizer.core.testutils.TestCaseResourceUtils.requireClasspathResourceUrl;
 import static io.github.lemon_ant.jharmonizer.core.translator.spoon.SpoonAstModelTestCreator.copyWithClonedCompilationUnit;
 import static io.github.lemon_ant.jharmonizer.core.translator.spoon.SpoonAstModelTestCreator.copyWithSharedCompilationUnit;
-import static io.github.lemon_ant.jharmonizer.core.translator.spoon.SpoonTypeTreeTestUtils.collectDeclaredHierarchy;
+import static io.github.lemon_ant.jharmonizer.core.translator.spoon.SpoonTypeTreeTestUtils.collectTypesAndExplicitMembersInDeclarationOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.catchThrowable;
@@ -223,7 +223,8 @@ class SorterTest {
         assertThat(result.isMembersReordered()).isFalse();
         assertThat(result.isReordered()).isFalse();
         assertThat(result.getMemberRelocations()).isEmpty();
-        assertThat(collectDeclaredHierarchy(result.getSortedSpoonAstModel().getCompilationUnit()))
+        assertThat(collectTypesAndExplicitMembersInDeclarationOrder(
+                        result.getSortedSpoonAstModel().getCompilationUnit()))
                 .containsExactlyElementsOf(membersBeforeSorting);
     }
 

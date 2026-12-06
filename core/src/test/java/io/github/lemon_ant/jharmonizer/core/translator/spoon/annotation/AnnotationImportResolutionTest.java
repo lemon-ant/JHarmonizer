@@ -5,14 +5,13 @@ package io.github.lemon_ant.jharmonizer.core.translator.spoon.annotation;
 import static io.github.lemon_ant.jharmonizer.core.testutils.SpoonTestCaseUtils.parseCompilationUnitFromJavaFixtureResource;
 import static io.github.lemon_ant.jharmonizer.core.testutils.TestCaseResourceUtils.requireClasspathResourceUrl;
 import static io.github.lemon_ant.jharmonizer.core.translator.spoon.annotation.SpoonImportUtils.collectTypeImportContext;
+import static io.github.lemon_ant.jharmonizer.core.translator.spoon.annotation.SpoonTypeNameUtils.collectDeclaredTypesByCanonicalName;
 import static io.github.lemon_ant.jharmonizer.core.translator.spoon.annotation.SpoonTypeNameUtils.formatCanonicalTypeName;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.lemon_ant.jharmonizer.core.translator.spoon.SpoonTypeTreeUtils;
 import java.net.URL;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 import lombok.NonNull;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -88,9 +87,7 @@ class AnnotationImportResolutionTest {
         // Given
         CtCompilationUnit compilationUnit = parseCompilationUnitFromJavaFixtureResource(RESOLVED_MEMBER_IMPORTS);
         CtType<?> consumerType = compilationUnit.getDeclaredTypes().getFirst();
-        Map<String, CtType<?>> declaredTypesByCanonicalName = SpoonTypeTreeUtils.streamAllTypes(compilationUnit)
-                .collect(Collectors.toUnmodifiableMap(
-                        srcType -> formatCanonicalTypeName(srcType.getReference()), srcType -> srcType));
+        Map<String, CtType<?>> declaredTypesByCanonicalName = collectDeclaredTypesByCanonicalName(compilationUnit);
 
         // When
         SpoonTypeImportContext typeImportContext =

@@ -8,6 +8,7 @@ import static io.github.lemon_ant.jharmonizer.core.spoon.SpoonGroupSeparatorUtil
 import static io.github.lemon_ant.jharmonizer.core.spoon.SpoonTypeUtils.findEffectiveMemberStart;
 import static io.github.lemon_ant.jharmonizer.core.spoon.SpoonTypeUtils.streamExplicitSrcTypeMembers;
 import static io.github.lemon_ant.jharmonizer.core.translator.spoon.SpoonTypeMemberUtils.findEffectiveMemberEnd;
+import static io.github.lemon_ant.jharmonizer.core.translator.spoon.SpoonTypeMemberUtils.findEffectiveRootTypeEnd;
 import static io.github.lemon_ant.jharmonizer.core.translator.spoon.SpoonTypeMemberUtils.findLeadingTypeCommentStart;
 import static io.github.lemon_ant.jharmonizer.core.translator.spoon.SpoonTypeMemberUtils.hasLeadingCommentOnSeparateLine;
 import static io.github.lemon_ant.jharmonizer.core.translator.spoon.SpoonTypeMemberUtils.hasMatchingLeadingComment;
@@ -89,21 +90,6 @@ public final class SpoonSrcPrinter {
             this.unicodeTranslatedSrcFile = printingInput.getUnicodeTranslatedSrcFile();
             this.sortingSkippedTypes = printingInput.getSortingSkippedTypes();
             this.printerConfig = printerConfig;
-        }
-
-        private int findRootTypeEnd(CtType<?> rootType) {
-            int reportedOriginalEnd = rootType.getPosition().getSourceEnd();
-            String translatedSrcCode = unicodeTranslatedSrcFile.getTranslatedSrcCode();
-            // In compilable Java, a final translated backslash can only occur in a line comment.
-            // TODO(Spoon 11.5.0): In EscapedBackslashFooter (printer scenario 16), the reported type range stops
-            // before the six-character escape ending its attached line comment. printTail would move it to a new line.
-            // Drop this extension once the type range includes the final backslash's full spelling, escaped or literal.
-            if (translatedSrcCode.endsWith("\\")
-                    && reportedOriginalEnd + 1
-                            >= unicodeTranslatedSrcFile.findOriginalOffset(translatedSrcCode.length() - 1)) {
-                return unicodeTranslatedSrcFile.getOriginalSrcCode().length() - 1;
-            }
-            return reportedOriginalEnd;
         }
 
         private boolean needsSeparatorAfter(CtTypeMember member) {
@@ -217,7 +203,7 @@ public final class SpoonSrcPrinter {
                     srcPrinterOutput.writeln();
                 }
                 int typeStart = findEffectiveMemberStart(rootType);
-                int typeEnd = findRootTypeEnd(rootType);
+                int typeEnd = findEffectiveRootTypeEnd(unicodeTranslatedSrcFile, rootType);
                 printType(rootType, typeStart == firstTypeStart ? firstTypeCommentStart : typeStart, typeEnd);
                 lastTypeEnd = Math.max(lastTypeEnd, typeEnd);
                 first = false;

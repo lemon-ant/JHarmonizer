@@ -2,15 +2,32 @@
 // SPDX-License-Identifier: Apache-2.0
 package io.github.lemon_ant.jharmonizer.core.translator.spoon.annotation;
 
+import static io.github.lemon_ant.jharmonizer.core.translator.spoon.SpoonTypeTreeUtils.streamTopLevelAndMemberTypes;
+
+import java.util.Map;
+import java.util.stream.Collectors;
 import lombok.NonNull;
 import lombok.experimental.UtilityClass;
 import spoon.reflect.declaration.CtAnnotationType;
+import spoon.reflect.declaration.CtCompilationUnit;
 import spoon.reflect.declaration.CtType;
 import spoon.reflect.reference.CtTypeReference;
 
 /** Formats type names, matches written prefixes, and validates selected annotation declarations during parsing. */
 @UtilityClass
 class SpoonTypeNameUtils {
+
+    /**
+     * Indexes top-level types and their recursively declared member types by canonical name.
+     * @param compilationUnit Spoon model of the source file to index
+     * @return unmodifiable map from canonical names to their source declarations
+     */
+    @NonNull
+    static Map<String, CtType<?>> collectDeclaredTypesByCanonicalName(@NonNull CtCompilationUnit compilationUnit) {
+        return streamTopLevelAndMemberTypes(compilationUnit)
+                .collect(Collectors.toUnmodifiableMap(
+                        srcType -> formatCanonicalTypeName(srcType.getReference()), srcType -> srcType));
+    }
 
     /**
      * Formats a named, non-array reference using dots between the declaring-type links recorded by Spoon.

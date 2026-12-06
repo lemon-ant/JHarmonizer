@@ -20,6 +20,9 @@ import spoon.reflect.visitor.filter.TypeFilter;
 @UtilityClass
 public class SpoonTypeTreeUtils {
 
+    @NonNull
+    private static final TypeFilter<CtType<?>> TYPE_FILTER = new TypeFilter<>(CtType.class);
+
     /**
      * Finds types whose valid ranges reported by Spoon contain the given offset.
      * @param srcTypes type declarations from one source file
@@ -51,10 +54,10 @@ public class SpoonTypeTreeUtils {
      * @return unmodifiable list of types in Spoon traversal order
      */
     @NonNull
-    public static List<CtType<?>> collectSrcTypes(@NonNull CtCompilationUnit compilationUnit) {
-        TypeFilter<CtType<?>> typeFilter = new TypeFilter<>(CtType.class);
+    public static List<CtType<?>> collectSrcTypesIncludingLocalAndAnonymousClasses(
+            @NonNull CtCompilationUnit compilationUnit) {
         return compilationUnit.getDeclaredTypes().stream()
-                .flatMap(rootType -> rootType.getElements(typeFilter).stream())
+                .flatMap(rootType -> rootType.getElements(TYPE_FILTER).stream())
                 .filter(srcType -> !(srcType instanceof CtTypeParameter))
                 .toList();
     }
@@ -65,8 +68,9 @@ public class SpoonTypeTreeUtils {
      * @return top-level/member declarations in nesting order, without collecting an intermediate list
      */
     @NonNull
-    public static Stream<CtType<?>> streamAllTypes(@NonNull CtCompilationUnit compilationUnit) {
-        return compilationUnit.getDeclaredTypes().stream().flatMap(SpoonTypeTreeUtils::streamTypesTree);
+    public static Stream<CtType<?>> streamTopLevelAndMemberTypes(@NonNull CtCompilationUnit compilationUnit) {
+        return compilationUnit.getDeclaredTypes().stream()
+                .flatMap(SpoonTypeTreeUtils::streamTypeAndMemberTypesRecursively);
     }
 
     /**
@@ -85,21 +89,23 @@ public class SpoonTypeTreeUtils {
      * @return types and members, recursively descending into member types
      */
     @NonNull
-    static Stream<CtTypeMember> streamDeclaredHierarchy(@NonNull CtCompilationUnit compilationUnit) {
-        return compilationUnit.getDeclaredTypes().stream().flatMap(SpoonTypeTreeUtils::streamTypeAndNestedElements);
+    static Stream<CtTypeMember> streamTypesAndExplicitMembersInDeclarationOrder(
+            @NonNull CtCompilationUnit compilationUnit) {
+        return compilationUnit.getDeclaredTypes().stream()
+                .flatMap(SpoonTypeTreeUtils::streamTypeAndExplicitMembersRecursively);
     }
 
     /**
      * Current order for a type: the type, then its members as they are in lists; recurse for nested types.
      */
     @NonNull
-    private static Stream<CtTypeMember> streamTypeAndNestedElements(CtType<?> ownerType) {
+    private static Stream<CtTypeMember> streamTypeAndExplicitMembersRecursively(CtType<?> ownerType) {
         Stream<CtTypeMember> self = Stream.of(ownerType);
         Stream<CtTypeMember> membersAndNested = streamExplicitSrcTypeMembers(ownerType)
                 .flatMap(member -> {
                     if (member instanceof CtType<?> nestedType) {
                         // include the nested type declaration, then descend into its own members
-                        return streamTypeAndNestedElements(nestedType);
+                        return streamTypeAndExplicitMembersRecursively(nestedType);
                     }
                     return Stream.of(member);
                 });
@@ -107,8 +113,9 @@ public class SpoonTypeTreeUtils {
     }
 
     @NonNull
-    private static Stream<CtType<?>> streamTypesTree(CtType<?> type) {
+    private static Stream<CtType<?>> streamTypeAndMemberTypesRecursively(CtType<?> type) {
         return Stream.concat(
-                Stream.of(type), type.getNestedTypes().stream().flatMap(SpoonTypeTreeUtils::streamTypesTree));
+                Stream.of(type),
+                type.getNestedTypes().stream().flatMap(SpoonTypeTreeUtils::streamTypeAndMemberTypesRecursively));
     }
 }

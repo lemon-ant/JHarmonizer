@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package io.github.lemon_ant.jharmonizer.core.translator;
 
-import static io.github.lemon_ant.jharmonizer.core.translator.spoon.SpoonTypeTreeUtils.streamAllTypes;
+import static io.github.lemon_ant.jharmonizer.core.translator.spoon.SpoonTypeTreeUtils.streamTopLevelAndMemberTypes;
 
 import io.github.lemon_ant.jharmonizer.core.preprocessor.UnicodeTranslatedSrcFile;
 import io.github.lemon_ant.jharmonizer.core.translator.spoon.PrinterConfig;
@@ -84,17 +84,19 @@ public final class SrcAstTranslator {
         SpoonAstModel spoonASTModel = parsingTimedResult.getResult();
         CtCompilationUnit compilationUnit = spoonASTModel.getCompilationUnit();
 
-        // Summarize the existing subtree counts in one pass without aggregate type/member lists.
-        // Spoon includes each type itself and implicit members; nested subtrees contribute to each enclosing count.
-        IntSummaryStatistics memberCountsByType = streamAllTypes(compilationUnit)
+        IntSummaryStatistics memberCountsByType = streamTopLevelAndMemberTypes(compilationUnit)
                 .mapToInt(type -> type.getElements(TYPE_MEMBER_FILTER).size())
                 .summaryStatistics();
 
         return new ParsingStatistic(
                 originalSrcCode.length(),
                 originalSrcCode.getBytes(StandardCharsets.UTF_8).length,
+                // Sum the CtTypeMember counts for each type's subtree, including the type itself and implicit members.
+                // For interface Outer { interface Inner {} }, Outer contributes 2 (Outer and Inner) and Inner adds 1.
                 Math.toIntExact(memberCountsByType.getSum()),
+                // getDeclaredTypes() lists only top-level declarations, so this counts Outer once.
                 compilationUnit.getDeclaredTypes().size(),
+                // mapToInt emits one size per top-level or nested member type, so Outer and Inner give a count of 2.
                 Math.toIntExact(memberCountsByType.getCount()),
                 parsingTimedResult.getNanos());
     }

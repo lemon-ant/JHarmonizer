@@ -14,9 +14,10 @@ import spoon.reflect.code.CtComment.CommentType;
 import spoon.reflect.cu.SourcePosition;
 import spoon.reflect.cu.position.BodyHolderSourcePosition;
 import spoon.reflect.declaration.CtCompilationUnit;
+import spoon.reflect.declaration.CtType;
 import spoon.reflect.declaration.CtTypeMember;
 
-/** Inspects member source boundaries and attached comments for printing. */
+/** Inspects source boundaries and attached comments when printing types and their members. */
 @UtilityClass
 class SpoonTypeMemberUtils {
 
@@ -43,6 +44,28 @@ class SpoonTypeMemberUtils {
                 .mapToInt(comment -> comment.getPosition().getSourceEnd())
                 .max()
                 .orElse(memberEnd);
+    }
+
+    /**
+     * Finds the last character to print with a top-level type, including its attached line comment at EOF.
+     * @param unicodeTranslatedSrcFile original source and its Unicode translation
+     * @param rootType top-level type whose source range is being printed
+     * @return inclusive end offset in the original source
+     */
+    static int findEffectiveRootTypeEnd(
+            @NonNull UnicodeTranslatedSrcFile unicodeTranslatedSrcFile, @NonNull CtType<?> rootType) {
+        int reportedOriginalEnd = rootType.getPosition().getSourceEnd();
+        String translatedSrcCode = unicodeTranslatedSrcFile.getTranslatedSrcCode();
+        // In compilable Java, a final translated backslash can only occur in a line comment.
+        // TODO(Spoon 11.5.0): In EscapedBackslashFooter (printer scenario 16), the reported type range stops
+        // before the six-character escape ending its attached line comment. printTail would move it to a new line.
+        // Drop this extension once the type range includes the final backslash's full spelling, escaped or literal.
+        if (translatedSrcCode.endsWith("\\")
+                && reportedOriginalEnd + 1
+                        >= unicodeTranslatedSrcFile.findOriginalOffset(translatedSrcCode.length() - 1)) {
+            return unicodeTranslatedSrcFile.getOriginalSrcCode().length() - 1;
+        }
+        return reportedOriginalEnd;
     }
 
     /**

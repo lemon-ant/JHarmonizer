@@ -8,6 +8,7 @@ import static io.github.lemon_ant.jharmonizer.core.sorter.spoon.SpoonAnnotationS
 import static io.github.lemon_ant.jharmonizer.core.testutils.SpoonTestCaseUtils.parseAstModelFromJavaFixtureResource;
 import static io.github.lemon_ant.jharmonizer.core.testutils.TestCaseResourceUtils.readClasspathResourceAsString;
 import static io.github.lemon_ant.jharmonizer.core.testutils.TestCaseResourceUtils.requireClasspathResourceUrl;
+import static io.github.lemon_ant.jharmonizer.core.translator.spoon.annotation.SpoonTypeNameUtils.collectDeclaredTypesByCanonicalName;
 import static io.github.lemon_ant.jharmonizer.core.translator.spoon.annotation.SpoonTypeNameUtils.formatCanonicalTypeName;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -24,7 +25,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.stream.Collectors;
 import lombok.NonNull;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -198,7 +198,7 @@ class AnnotationTypeNameResolverTest {
 
         // Then
         assertThat(annotationUse.getAnnotationType().getDeclaration()).isNotNull();
-        assertThat(SpoonTypeTreeUtils.streamAllTypes(parsedModel.getCompilationUnit()))
+        assertThat(SpoonTypeTreeUtils.streamTopLevelAndMemberTypes(parsedModel.getCompilationUnit()))
                 .contains(annotationUse.getAnnotationType().getDeclaration());
         assertThat(formatCanonicalTypeName(annotationUse.getAnnotationType()))
                 .isEqualTo("annotationimportidentities.ImportSource.Owner.NestedTag");
@@ -662,7 +662,7 @@ class AnnotationTypeNameResolverTest {
         String dependencyKey = dependencyResolver.resolveOriginalGroupKey(originalOffset, writtenTypeName);
 
         // Then
-        assertThat(SpoonTypeTreeUtils.streamAllTypes(srcQualifiedArrayModel.getCompilationUnit()))
+        assertThat(SpoonTypeTreeUtils.streamTopLevelAndMemberTypes(srcQualifiedArrayModel.getCompilationUnit()))
                 .filteredOn(CtType::isAnnotationType)
                 .extracting(srcType -> formatCanonicalTypeName(srcType.getReference()))
                 .contains(writtenTypeName);
@@ -784,11 +784,9 @@ class AnnotationTypeNameResolverTest {
 
     @NonNull
     private static AnnotationTypeNameResolver createResolver(CtCompilationUnit compilationUnit) {
-        Map<String, CtType<?>> declarationsByName = SpoonTypeTreeUtils.streamAllTypes(compilationUnit)
-                .collect(Collectors.toUnmodifiableMap(
-                        srcType -> formatCanonicalTypeName(srcType.getReference()), srcType -> srcType));
+        Map<String, CtType<?>> declaredTypesByCanonicalName = collectDeclaredTypesByCanonicalName(compilationUnit);
         SpoonTypeImportContext typeImportContext =
-                SpoonImportUtils.collectTypeImportContext(compilationUnit, declarationsByName);
+                SpoonImportUtils.collectTypeImportContext(compilationUnit, declaredTypesByCanonicalName);
         return new AnnotationTypeNameResolver(compilationUnit, typeImportContext);
     }
 

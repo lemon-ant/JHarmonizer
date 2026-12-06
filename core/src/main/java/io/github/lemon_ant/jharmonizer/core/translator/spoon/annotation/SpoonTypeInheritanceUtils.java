@@ -4,7 +4,6 @@ package io.github.lemon_ant.jharmonizer.core.translator.spoon.annotation;
 
 import java.util.ArrayDeque;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.Queue;
 import java.util.Set;
@@ -40,9 +39,10 @@ class SpoonTypeInheritanceUtils {
             @NonNull CtCompilationUnit compilationUnit, @NonNull CtType<?> ownerType, @NonNull String memberTypeName) {
         Queue<CtTypeReference<?>> parentTypesToVisit = new ArrayDeque<>();
         streamParentTypeReferences(ownerType).forEach(parentTypesToVisit::add);
-        Set<String> visitedTypeNames = new HashSet<>();
-        visitedTypeNames.add(ownerType.getQualifiedName());
-        // Spoon's structural equals can consider separate declarations of @interface Tag {} equal.
+        // Different parent references can resolve to the same declaration in this source model.
+        // Spoon's structural equals can treat two owners' empty @interface Tag {} declarations as equal.
+        Set<CtType<?>> expandedTypeDeclarations = Collections.newSetFromMap(new IdentityHashMap<>());
+        expandedTypeDeclarations.add(ownerType);
         Set<CtType<?>> inheritedDeclarations = Collections.newSetFromMap(new IdentityHashMap<>());
         while (!parentTypesToVisit.isEmpty()) {
             CtType<?> parentDeclaration = findSrcParentTypeDeclaration(compilationUnit, parentTypesToVisit.remove());
@@ -64,7 +64,7 @@ class SpoonTypeInheritanceUtils {
                 // Any direct declaration ends this branch; do not inspect its owner's ancestors.
                 continue;
             }
-            if (visitedTypeNames.add(parentDeclaration.getQualifiedName())) {
+            if (expandedTypeDeclarations.add(parentDeclaration)) {
                 streamParentTypeReferences(parentDeclaration).forEach(parentTypesToVisit::add);
             }
         }

@@ -16,25 +16,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Configurable annotation sorting through [`annotations-ordering`](docs/config-dsl.md#annotations-ordering), including
-  annotations on packages, modules, declarations, parameters, record components, and type uses.
-- Checks detect annotation-only ordering violations and report source diffs.
-- The detailed processing report shows source preprocessing time separately from parsing time.
+- Added support for sorting adjacent annotations by multiple criteria. By default, shorter declarations come first.
+  Ties are broken by simple name length (shortest first), then alphabetically by simple name, then by argument text.
+  In the configuration file, set [`annotations-ordering`](docs/config-dsl.md#annotations-ordering) to choose the
+  criteria and their order, or use `[]` to keep source order. Repeatable annotations keep their relative order across
+  qualified names and recognized containers. Attached comments move with their annotations, and reordering preserves
+  Javadoc, file footers, and line endings.
+- Source preprocessing now translates Java Unicode escapes for analysis (e.g., `\u0040` becomes `@`) and preserves
+  their original spelling in the output.
 
 ### Changed
 
-- Annotation sorting is enabled by default: declaration length, name length, alphabetical name, then argument text.
-  Use `annotations-ordering: []` to preserve source order; file and type sorting opt-outs also apply.
-- Faster source printing with reduced memory allocation.
-- Updated Java parsing and formatting engines: Spoon 11.5.0 and Palantir Java Formatter 2.100.0.
+- Improved the source printer. In benchmarks, it printed 1.4–5.1× as fast and allocated 7–66% less memory per batch.
+- Updated Spoon to 11.5.0 and Palantir Java Formatter to 2.103.0.
 
 ### Fixed
 
-- Preserved relative order for repeatable annotations across qualified names and explicit containers.
-  [Library containers with hidden defaults](docs/config-dsl.md#annotations-ordering) may still require
-  a sorting opt-out.
-- Preserved annotations, attached comments, JavaDoc, file footers, and line endings during reordering; fixed extra blank
-  lines and comment indentation.
 - Recognized Unicode-escaped opt-out directives and leading type comment gaps. Comment-shaped annotation strings
   in package and module descriptors no longer disable processing.
 - Files with malformed Java Unicode escapes report the original character offset before parsing or formatting.

@@ -48,7 +48,7 @@ Flow: SortingResult → SpoonPrintingInput → SpoonSrcPrinter → Formatter
 | `SpoonAstModel`                      | Typed processing context with the mutable Spoon AST, immutable annotation groups, original source, opt-outs, and source-order snapshot. |
 | `SpoonPrintingInput`                 | Post-parse printing context with the shared working AST, source data, skipped types, and selected annotation orders. |
 | `JHarmonizerOptOutResolver`          | Resolves file-scope and type-scope directives using translated comment text and the parsed `CtCompilationUnit`. |
-| `SpoonTypeTreeUtils`                  | Traverses source type trees and enclosing types; captures the original DFS order of `CtTypeMember`s with `streamDeclaredHierarchy`. |
+| `SpoonTypeTreeUtils`                  | Traverses source type trees and finds enclosing types. The parser captures the original DFS order of `CtTypeMember`s with `streamTypesAndExplicitMembersInDeclarationOrder`. |
 | `SpoonSrcPrinter` / `SrcPrinterOutput` | Standalone source-fragment printing and member layout; see [source printer](source-printer.md). |
 | `SpoonModelBuildException`           | Wraps Spoon parse failures with the offending source path and a human-readable diagnostic.            |
 

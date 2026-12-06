@@ -3,9 +3,9 @@
 package io.github.lemon_ant.jharmonizer.core.translator.spoon.annotation;
 
 import static io.github.lemon_ant.jharmonizer.core.translator.spoon.annotation.AnnotationDependencyKeyUtils.formatUnconfirmedGroupKey;
+import static io.github.lemon_ant.jharmonizer.core.translator.spoon.annotation.SpoonTypeNameUtils.collectDeclaredTypesByCanonicalName;
 import static io.github.lemon_ant.jharmonizer.core.translator.spoon.annotation.SpoonTypeNameUtils.formatCanonicalTypeName;
 
-import io.github.lemon_ant.jharmonizer.core.translator.spoon.SpoonTypeTreeUtils;
 import java.lang.annotation.Repeatable;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -14,7 +14,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import java.util.stream.Collectors;
 import lombok.NonNull;
 import spoon.reflect.code.CtExpression;
 import spoon.reflect.code.CtFieldRead;
@@ -61,9 +60,7 @@ final class AnnotationDependencyKeyResolver {
     @SuppressWarnings("PMD.UseConcurrentHashMap")
     AnnotationDependencyKeyResolver(@NonNull CtCompilationUnit compilationUnit) {
         this.rootGroupKeyByAnnotationCanonicalTypeName = new HashMap<>();
-        this.declaredTypesByCanonicalName = SpoonTypeTreeUtils.streamAllTypes(compilationUnit)
-                .collect(Collectors.toUnmodifiableMap(
-                        srcType -> formatCanonicalTypeName(srcType.getReference()), srcType -> srcType));
+        this.declaredTypesByCanonicalName = collectDeclaredTypesByCanonicalName(compilationUnit);
         SpoonTypeImportContext typeImportContext =
                 SpoonImportUtils.collectTypeImportContext(compilationUnit, this.declaredTypesByCanonicalName);
         this.annotationTypeNameResolver = new AnnotationTypeNameResolver(compilationUnit, typeImportContext);

@@ -18,7 +18,9 @@ public class SpoonTypeTreeTestUtils {
      * @return immutable list of types and members, recursively descending into member types
      */
     @NonNull
-    public static List<CtTypeMember> collectDeclaredHierarchy(@NonNull CtCompilationUnit compilationUnit) {
-        return SpoonTypeTreeUtils.streamDeclaredHierarchy(compilationUnit).toList();
+    public static List<CtTypeMember> collectTypesAndExplicitMembersInDeclarationOrder(
+            @NonNull CtCompilationUnit compilationUnit) {
+        return SpoonTypeTreeUtils.streamTypesAndExplicitMembersInDeclarationOrder(compilationUnit)
+                .toList();
     }
 }

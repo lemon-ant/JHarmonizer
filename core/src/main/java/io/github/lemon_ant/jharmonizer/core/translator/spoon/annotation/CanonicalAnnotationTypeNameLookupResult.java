@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package io.github.lemon_ant.jharmonizer.core.translator.spoon.annotation;
 
-import static io.github.lemon_ant.jharmonizer.core.translator.spoon.annotation.SpoonImportUtils.extractCanonicalSingleImportTypeName;
+import static io.github.lemon_ant.jharmonizer.core.translator.spoon.annotation.SpoonImportUtils.extractCanonicalTypeNameFromSingleImport;
 import static io.github.lemon_ant.jharmonizer.core.translator.spoon.annotation.SpoonTypeNameUtils.formatCanonicalTypeName;
 import static io.github.lemon_ant.jharmonizer.core.translator.spoon.annotation.SpoonTypeNameUtils.requireAnnotationTypeDeclaration;
 
@@ -41,7 +41,7 @@ class CanonicalAnnotationTypeNameLookupResult {
      * @throws IllegalStateException if an available imported declaration is not an annotation type
      */
     CanonicalAnnotationTypeNameLookupResult(@NonNull CtImport typeImport) {
-        String importedTypeNameCandidate = extractCanonicalSingleImportTypeName(typeImport);
+        String importedTypeNameCandidate = extractCanonicalTypeNameFromSingleImport(typeImport);
         if (importedTypeNameCandidate == null) {
             throw new IllegalArgumentException("Expected a single type import");
         }

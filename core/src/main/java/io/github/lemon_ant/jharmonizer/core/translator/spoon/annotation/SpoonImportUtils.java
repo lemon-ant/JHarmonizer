@@ -45,11 +45,11 @@ class SpoonImportUtils {
         for (CtImport typeImport : compilationUnit.getImports()) {
             if (isWildcardImport(typeImport)) {
                 wildcardImportsInModelOrder.add(typeImport);
-                Optional.ofNullable(findSrcWildcardImportOwnerType(declaredTypesByCanonicalName, typeImport))
+                Optional.ofNullable(findSrcOwnerTypeForWildcardImport(declaredTypesByCanonicalName, typeImport))
                         .ifPresent(srcOwnerType -> srcOwnerTypesByWildcardImport.put(typeImport, srcOwnerType));
                 continue;
             }
-            String canonicalSingleTypeName = extractCanonicalSingleImportTypeName(typeImport);
+            String canonicalSingleTypeName = extractCanonicalTypeNameFromSingleImport(typeImport);
             if (canonicalSingleTypeName == null) {
                 // Wildcards were handled above. These single static imports provide no definite type reference.
                 // import static java.lang.Integer.MAX_VALUE;     -> CtFieldReference
@@ -62,7 +62,7 @@ class SpoonImportUtils {
                 // types, so this import exposes only a field reference. Keep its name to prevent @Deprecated
                 // from being attributed to java.lang.Deprecated. Recheck whether the import also exposes
                 // Base.Deprecated on upgrade so the resolver can select the inherited annotation.
-                unresolvableStaticMemberSimpleNames.add(extractStaticMemberImportSimpleName(typeImport));
+                unresolvableStaticMemberSimpleNames.add(extractSimpleNameFromStaticMemberImport(typeImport));
                 continue;
             }
             canonicalSingleTypeNames.add(canonicalSingleTypeName);
@@ -80,10 +80,11 @@ class SpoonImportUtils {
     /**
      * Reads a single imported type's name from Spoon's type reference or the canonical spelling of an ordinary import.
      * @param typeImport original parsed import
-     * @return type name, or {@code null} for wildcards, field/method references, or unresolved static imports
+     * @return the canonical type name, or {@code null} for wildcards, field or method references,
+     *         or unresolved static imports
      */
     @Nullable
-    static String extractCanonicalSingleImportTypeName(@NonNull CtImport typeImport) {
+    static String extractCanonicalTypeNameFromSingleImport(@NonNull CtImport typeImport) {
         if (typeImport.getReference() instanceof CtTypeReference<?> importedType) {
             return formatCanonicalTypeName(importedType);
         }
@@ -115,7 +116,7 @@ class SpoonImportUtils {
 
     /** Reads the simple name from a field, method, or unresolved single static import. */
     @NonNull
-    private static String extractStaticMemberImportSimpleName(CtImport typeImport) {
+    private static String extractSimpleNameFromStaticMemberImport(CtImport typeImport) {
         if (typeImport instanceof CtUnresolvedImport unresolvedImport && unresolvedImport.isStatic()) {
             // An unavailable owner can contribute a type, field, or method. For library.Owner.Tag, keep Tag.
             // getReference() is null here. Read Tag from the written name library.Owner.Tag.
@@ -131,7 +132,7 @@ class SpoonImportUtils {
 
     /** Finds an available source owner for an import already classified as a wildcard. */
     @Nullable
-    private static CtType<?> findSrcWildcardImportOwnerType(
+    private static CtType<?> findSrcOwnerTypeForWildcardImport(
             Map<String, CtType<?>> declaredTypesByCanonicalName, CtImport wildcardImport) {
         if (wildcardImport.getReference()
                 instanceof CtTypeMemberWildcardImportReference wildcardAllStaticTypeMembersImport) {

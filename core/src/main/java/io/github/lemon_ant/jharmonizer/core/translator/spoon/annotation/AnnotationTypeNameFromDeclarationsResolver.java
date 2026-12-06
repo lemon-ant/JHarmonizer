@@ -46,7 +46,7 @@ final class AnnotationTypeNameFromDeclarationsResolver {
     AnnotationTypeNameFromDeclarationsResolver(
             @NonNull CtCompilationUnit compilationUnit, @NonNull SpoonTypeImportContext typeImportContext) {
         this.compilationUnit = compilationUnit;
-        this.srcTypes = SpoonTypeTreeUtils.collectSrcTypes(compilationUnit);
+        this.srcTypes = SpoonTypeTreeUtils.collectSrcTypesIncludingLocalAndAnonymousClasses(compilationUnit);
         this.wildcardImportsInModelOrder = typeImportContext.getWildcardImportsInModelOrder();
         this.srcOwnerTypesByWildcardImport = typeImportContext.getSrcOwnerTypesByWildcardImport();
     }

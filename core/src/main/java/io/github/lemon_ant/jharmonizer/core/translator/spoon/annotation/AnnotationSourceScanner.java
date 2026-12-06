@@ -76,9 +76,13 @@ public class AnnotationSourceScanner {
         int start = precedingAnnotationSrcFragment.getEndExclusive();
         int contentStart = findFirstNonWhitespace(start, gapEndExclusive, originalSrcCode);
         int lineStart = findLineStart(contentStart, originalSrcCode);
-        // On a line with several annotations, indentation ends before the first annotation.
-        String indentation =
-                originalSrcCode.substring(lineStart, findIndentationEnd(lineStart, contentStart, originalSrcCode));
+        // In both calls, precedingAnnotationSrcFragment spans "@A" at [4, 6), so the gap starts at 6.
+        // gapEndExclusive is the offset of the '@' in @B. Each gap contains only whitespace, so contentStart equals it.
+        //   originalSrcCode       gapEndExclusive   indentation   leadingWhitespace
+        //   "    @A @B"           7                 "    "        " "
+        //   "    @A\n    @B"      11                "    "        "\n    "
+        // On the shared line, the indentation ends at @A. Slicing up to contentStart would also copy "@A ".
+        String indentation = originalSrcCode.substring(lineStart, findIndentationEnd(lineStart, originalSrcCode));
         String leadingWhitespace = originalSrcCode.substring(start, contentStart);
         boolean movesBlankLinesWithComment = precedingAnnotationSrcFragment.requiresBlankLineAfterTrailingComments()
                 && contentStart == gapEndExclusive;
@@ -219,8 +223,7 @@ public class AnnotationSourceScanner {
                 return true;
             }
             // Store a physical line-comment terminator separately so the destination gap can supply it.
-            trailingCommentEndExclusive = findTrailingLineSeparatorsStart(
-                    scanner.getCurrentTokenStartPosition(), scanner.getCurrentTokenEndPosition() + 1, originalSrcCode);
+            trailingCommentEndExclusive = findTrailingLineSeparatorsStart(trailingCommentEndExclusive, originalSrcCode);
             trailingLineSeparatorCount = 1;
             return false;
         }
@@ -485,10 +488,8 @@ public class AnnotationSourceScanner {
                     // Standalone Javadoc stays with the declaration. Already attached inline comments stay attached.
                     commentBlockAdjacentToPrecedingToken = false;
                 }
-                previousCommentEndExclusive = findTrailingLineSeparatorsStart(
-                        scanner.getCurrentTokenStartPosition(),
-                        scanner.getCurrentTokenEndPosition() + 1,
-                        originalSrcCode);
+                previousCommentEndExclusive =
+                        findTrailingLineSeparatorsStart(scanner.getCurrentTokenEndPosition() + 1, originalSrcCode);
                 cumulativeOriginalTokenLength += JavaTokenSourceUtils.measureOriginalTokenLength(
                         unicodeTranslatedSrcFile,
                         scanner.getCurrentTokenStartPosition(),
