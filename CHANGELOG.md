@@ -35,8 +35,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Fixed an internal error that prevented sorting records with initialized static fields or direct reads of component
-  fields in initializers.
 - Recognized Unicode-escaped opt-out directives and leading type comment gaps. Comment-shaped annotation strings
   in package and module descriptors no longer disable processing.
 - Files with malformed Java Unicode escapes report the original character offset before parsing or formatting.
