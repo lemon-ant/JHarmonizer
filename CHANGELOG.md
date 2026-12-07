@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## 1.1.0 - unreleased
+## [1.1.0] - 2026-12-08
 
 ### Added
 
@@ -66,4 +66,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - GitHub Actions Verify workflow (`.github/workflows/verify.yml`) that builds and tests every push and pull request.
 
 [Unreleased]: https://github.com/lemon-ant/JHarmonizer/compare/v1.0.1...HEAD
+[1.1.0]: https://github.com/lemon-ant/JHarmonizer/releases/tag/v1.1.0
 [1.0.1]: https://github.com/lemon-ant/JHarmonizer/releases/tag/v1.0.1

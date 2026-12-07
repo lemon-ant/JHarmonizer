@@ -4,6 +4,7 @@ package io.github.lemon_ant.jharmonizer.core.sorter.spoon.dependency_graph;
 
 import static io.github.lemon_ant.jharmonizer.core.sorter.spoon.dependency_graph.DeclaringTypeFieldReferenceUtils.requireDeclaringType;
 import static io.github.lemon_ant.jharmonizer.core.sorter.spoon.dependency_graph.DeclaringTypeFieldReferenceUtils.requireSrcStart;
+import static io.github.lemon_ant.jharmonizer.core.spoon.SpoonTypeUtils.streamExplicitSrcTypeMembers;
 
 import java.util.List;
 import java.util.Objects;
@@ -184,7 +185,7 @@ abstract class AbstractExplicitInitializerForwardReferenceDependencyProvider imp
             CtField<?> referencedField, boolean relaxedForwardReferences) {
         int referencedFieldSrcStart = requireSrcStart(referencedField);
 
-        return referencedField.getDeclaringType().getTypeMembers().stream()
+        return streamExplicitSrcTypeMembers(referencedField.getDeclaringType())
                 .filter(typeMember -> typeMember instanceof CtField<?>)
                 // In relaxed mode, only include fields declared before the referenced field (position-guarded).
                 // In strict mode (relaxedForwardReferences=false), include all field members regardless of position.
