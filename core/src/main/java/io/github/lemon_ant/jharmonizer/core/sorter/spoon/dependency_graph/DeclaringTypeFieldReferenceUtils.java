@@ -175,8 +175,8 @@ class DeclaringTypeFieldReferenceUtils {
     }
 
     @SuppressWarnings("PMD.CompareObjectsWithEquals")
-    private static boolean isFieldDeclaredInType(CtField<?> field, CtType<?> declaringType) {
-        return field.getDeclaringType() == declaringType;
+    private static boolean isExplicitFieldDeclaredInType(CtType<?> declaringType, CtField<?> field) {
+        return field.getDeclaringType() == declaringType && !field.isImplicit() && !(field instanceof CtEnumValue<?>);
     }
 
     @SuppressWarnings("PMD.CompareObjectsWithEquals")
@@ -240,11 +240,10 @@ class DeclaringTypeFieldReferenceUtils {
             CtElement memberAstRoot, CtType<?> declaringType, Class<T> fieldAccessClass) {
         TypeFilter<T> fieldAccessTypeFilter = new TypeFilter<>(fieldAccessClass);
         return memberAstRoot.getElements(fieldAccessTypeFilter).stream()
-                .filter(fieldAccess -> !(fieldAccess.getVariable().getDeclaration() instanceof CtEnumValue<?>))
                 .filter(fieldAccess -> isInDeclaringTypeScope(declaringType, memberAstRoot, fieldAccess))
                 .filter(fieldAccess -> Optional.ofNullable(
                                 fieldAccess.getVariable().getDeclaration())
-                        .map(field -> isFieldDeclaredInType(field, declaringType))
+                        .map(field -> isExplicitFieldDeclaredInType(declaringType, field))
                         .orElse(false));
     }
 

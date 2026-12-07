@@ -12,6 +12,8 @@ SPDX-License-Identifier: Apache-2.0
 - Detect changes while collecting the final order after grouping and dependency repair. Track declaration moves
   (including top-level types) independently of annotation moves. Compute detailed member relocations only when a
   declaration moved and the caller requested the report.
+- Build declaration-order dependencies between explicit source members. A read of a record component can resolve to
+  an implicit backing field with no independent source position. Keep dependencies on explicit fields in its qualifier.
 
 ## Annotation order
 
