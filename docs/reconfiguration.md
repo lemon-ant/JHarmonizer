@@ -36,7 +36,7 @@ plugin at it explicitly:
 <plugin>
     <groupId>io.github.lemon-ant.jharmonizer</groupId>
     <artifactId>jharmonizer-maven-plugin</artifactId>
-    <version>1.0.1</version>
+    <version>1.1.0</version>
     <configuration>
         <configFile>${project.basedir}/JHarmonizer.yaml</configFile>
     </configuration>
@@ -161,7 +161,7 @@ The CLI uses the same overlay format, but it does not auto-discover a root file.
 the configuration path explicitly:
 
 ```bash
-java -jar jharmonizer-cli-1.0.1.jar reorder --base-dir src/main/java --config jharmonizer.yml
+java -jar jharmonizer-cli-1.1.0.jar reorder --base-dir src/main/java --config jharmonizer.yml
 ```
 
 See [`cli/README.md`](../cli/README.md) for all CLI options and exit codes.

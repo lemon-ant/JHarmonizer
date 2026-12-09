@@ -59,7 +59,7 @@ The plugin loads that default path automatically when the file exists. See the
 <plugin>
     <groupId>io.github.lemon-ant.jharmonizer</groupId>
     <artifactId>jharmonizer-maven-plugin</artifactId>
-    <version>1.0.1</version>
+    <version>1.1.0</version>
     <executions>
         <execution>
             <phase>process-sources</phase>
@@ -80,7 +80,7 @@ before compilation:
 <plugin>
     <groupId>io.github.lemon-ant.jharmonizer</groupId>
     <artifactId>jharmonizer-maven-plugin</artifactId>
-    <version>1.0.1</version>
+    <version>1.1.0</version>
     <executions>
         <execution>
             <goals>
@@ -113,7 +113,7 @@ CI systems set to `true` automatically:
                 <plugin>
                     <groupId>io.github.lemon-ant.jharmonizer</groupId>
                     <artifactId>jharmonizer-maven-plugin</artifactId>
-                    <version>1.0.1</version>
+                    <version>1.1.0</version>
                     <executions>
                         <execution>
                             <phase>process-sources</phase>
@@ -141,7 +141,7 @@ CI systems set to `true` automatically:
                 <plugin>
                     <groupId>io.github.lemon-ant.jharmonizer</groupId>
                     <artifactId>jharmonizer-maven-plugin</artifactId>
-                    <version>1.0.1</version>
+                    <version>1.1.0</version>
                     <executions>
                         <execution>
                             <goals>
