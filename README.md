@@ -44,7 +44,7 @@ Spotless); it runs after `generate-sources` and before `compile`.
         <plugin>
             <groupId>io.github.lemon-ant.jharmonizer</groupId>
             <artifactId>jharmonizer-maven-plugin</artifactId>
-            <version>1.0.1</version>
+            <version>1.1.0</version>
             <executions>
                 <execution>
                     <phase>process-sources</phase>
@@ -69,7 +69,7 @@ before any compilation happens:
         <plugin>
             <groupId>io.github.lemon-ant.jharmonizer</groupId>
             <artifactId>jharmonizer-maven-plugin</artifactId>
-            <version>1.0.1</version>
+            <version>1.1.0</version>
             <executions>
                 <execution>
                     <goals>
@@ -124,13 +124,13 @@ all selector tokens, ordering rules, and YAML fields.
 JHarmonizer is also available as a standalone CLI fat JAR for use outside of Maven.
 
 **Download directly** (no build required):
-[jharmonizer-cli-1.0.1.jar](https://repo1.maven.org/maven2/io/github/lemon-ant/jharmonizer/jharmonizer-cli/1.0.1/jharmonizer-cli-1.0.1.jar)
+[jharmonizer-cli-1.1.0.jar](https://repo1.maven.org/maven2/io/github/lemon-ant/jharmonizer/jharmonizer-cli/1.1.0/jharmonizer-cli-1.1.0.jar)
 
 Browse all versions on
 [Maven Central](https://central.sonatype.com/artifact/io.github.lemon-ant.jharmonizer/jharmonizer-cli).
 
 ```bash
-java -jar jharmonizer-cli-1.0.1.jar reorder --base-dir src/main/java
+java -jar jharmonizer-cli-1.1.0.jar reorder --base-dir src/main/java
 ```
 
 See [`cli/README.md`](cli/README.md) for full command-line usage, all options, exit codes, and CI integration examples.

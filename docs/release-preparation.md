@@ -72,30 +72,28 @@ Add a new top-level section **above** the previous release, following the existi
 - …
 ```
 
-Also add the comparison link at the bottom of the file:
+Update the `[Unreleased]` comparison and add the release link at the bottom of the file.
 
 ```markdown
-[X.Y.Z]: https://github.com/lemon-ant/JHarmonizer/compare/vPREV...vX.Y.Z
+[Unreleased]: https://github.com/lemon-ant/JHarmonizer/compare/vX.Y.Z...HEAD
+[X.Y.Z]: https://github.com/lemon-ant/JHarmonizer/releases/tag/vX.Y.Z
 ```
 
 Use today's date as the release date. Do not leave it as a placeholder.
 
 ---
 
-## 4. Update version references in `README.md`
+## 4. Update version references in the documentation
 
-`README.md` contains installation snippets that pin a concrete version.
-Search for the previous version string and replace every occurrence with `X.Y.Z`:
-
-- Maven dependency snippet (`<version>…</version>`)
-- Gradle dependency snippet (if present)
+Search the root README, module READMEs and guides under `docs/` for the previous release number.
+Update dependency and plugin versions, CLI download links and JAR filenames in commands to `X.Y.Z`.
+Keep historical release references intact.
 
 ---
 
 ## 5. Update supported version in `.github/SECURITY.md`
 
-`.github/SECURITY.md` contains a **Supported versions** section. Replace the pre-release placeholder
-text with a statement that confirms the new version `X.Y.Z` is the supported release:
+Set the supported version in the **Supported versions** section of `.github/SECURITY.md` to `X.Y.Z`.
 
 ```markdown
 The latest stable release is supported. As of now, this means version **X.Y.Z**.
@@ -119,7 +117,7 @@ Fix any failures before proceeding.
 Stage and commit **only** the release-related changes in a single commit:
 
 ```bash
-git add pom.xml CHANGELOG.md README.md .github/SECURITY.md
+git add -p
 git commit -m "chore: prepare release vX.Y.Z"
 ```
 
@@ -176,10 +174,10 @@ Wait up to 30 minutes, then confirm the artifact is searchable:
 https://search.maven.org/search?q=g:io.github.lemon-ant.jharmonizer+AND+v:X.Y.Z
 ```
 
-For example, for version `1.0.0`:
+This example checks release `1.1.0`.
 
 ```
-https://search.maven.org/search?q=g:io.github.lemon-ant.jharmonizer+AND+v:1.0.0
+https://search.maven.org/search?q=g:io.github.lemon-ant.jharmonizer+AND+v:1.1.0
 ```
 
 ---
@@ -229,8 +227,8 @@ git push origin main
 | File | What changes |
 |---|---|
 | `pom.xml` (release commit) | `<version>` → `X.Y.Z`; `<scm><tag>` → `vX.Y.Z` |
-| `CHANGELOG.md` | New `## [X.Y.Z] — YYYY-MM-DD` section + bottom link |
-| `README.md` | Version in Maven and Gradle snippets → `X.Y.Z` |
+| `CHANGELOG.md` | New release section and link, `[Unreleased]` comparison from `vX.Y.Z` |
+| Root and module READMEs, guides under `docs/` | Version in installation snippets, CLI links and commands → `X.Y.Z` |
 | `.github/SECURITY.md` | `version **X.Y.Z**` (supported version) |
 | Git | New tag `vX.Y.Z` pushed to `origin` |
 | GitHub | Release published from tag `vX.Y.Z` |
